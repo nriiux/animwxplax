@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ColeccionRouteImport } from './routes/coleccion'
-import { Route as DescargasRouteImport } from './routes/descargas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,25 +34,18 @@ const ColeccionRoute = ColeccionRouteImport.update({
   path: '/coleccion',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DescargasRoute = DescargasRouteImport.update({
-  id: '/descargas',
-  path: '/descargas',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
-  '/descargas': typeof DescargasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
-  '/descargas': typeof DescargasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,14 +53,13 @@ export interface FileRoutesById {
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
-  '/descargas': typeof DescargasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ajustes' | '/buscar' | '/coleccion' | '/descargas'
+  fullPaths: '/' | '/ajustes' | '/buscar' | '/coleccion'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ajustes' | '/buscar' | '/coleccion' | '/descargas'
-  id: '__root__' | '/' | '/ajustes' | '/buscar' | '/coleccion' | '/descargas'
+  to: '/' | '/ajustes' | '/buscar' | '/coleccion'
+  id: '__root__' | '/' | '/ajustes' | '/buscar' | '/coleccion'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,7 +67,6 @@ export interface RootRouteChildren {
   AjustesRoute: typeof AjustesRoute
   BuscarRoute: typeof BuscarRoute
   ColeccionRoute: typeof ColeccionRoute
-  DescargasRoute: typeof DescargasRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -109,13 +99,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColeccionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/descargas': {
-      id: '/descargas'
-      path: '/descargas'
-      fullPath: '/descargas'
-      preLoaderRoute: typeof DescargasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -124,7 +107,6 @@ const rootRouteChildren: RootRouteChildren = {
   AjustesRoute: AjustesRoute,
   BuscarRoute: BuscarRoute,
   ColeccionRoute: ColeccionRoute,
-  DescargasRoute: DescargasRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

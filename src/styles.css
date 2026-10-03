@@ -152,7 +152,7 @@
 
 @utility bottom-nav-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 30rem;
   margin-inline: auto;
 }
@@ -280,14 +280,22 @@
 @utility settings-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 3.35rem;
+  min-height: 4.2rem;
   align-items: center;
   gap: 0.9rem;
-  padding: 0.65rem 0.78rem;
-  & span { min-width: 0; font-size: 0.91rem; font-weight: 560; }
+  padding: 0.72rem 0.85rem;
   & button { width: 3rem; height: 1.72rem; }
   & button > span { width: 1.4rem; height: 1.4rem; }
   & button[data-state="checked"] > span { transform: translateX(1.18rem); }
+}
+
+@utility settings-row-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+  & strong { font-size: 0.92rem; font-weight: 620; }
+  & span { color: var(--color-muted-foreground); font-size: 0.72rem; line-height: 1.25; }
 }
 
 @utility developer-row {
@@ -295,20 +303,17 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.78rem;
-  min-height: 4.15rem;
-  padding: 0.65rem 0.78rem;
+  min-height: 5.75rem;
+  padding: 0.8rem 0.85rem;
 }
 
-@utility developer-mark {
-  display: grid;
-  width: 2.65rem;
-  height: 2.65rem;
-  place-items: center;
+@utility developer-avatar {
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
-  background: var(--color-foreground);
-  color: var(--color-background);
-  font-size: 1.15rem;
-  font-weight: 800;
+  border: 2px solid var(--color-divider);
+  object-fit: cover;
+  object-position: center;
 }
 
 @utility developer-copy {
@@ -316,8 +321,8 @@
   min-width: 0;
   flex-direction: column;
   gap: 0.13rem;
-  & strong { font-size: 0.96rem; }
-  & span { color: var(--color-muted-foreground); font-size: 0.76rem; }
+  & strong { font-size: 1rem; }
+  & span { color: var(--color-muted-foreground); font-size: 0.78rem; }
 }
 
 @utility settings-link {
@@ -330,8 +335,16 @@
   color: var(--color-foreground);
   text-decoration: none;
   & svg { width: 1.32rem; height: 1.32rem; }
-  & span { font-size: 0.91rem; font-weight: 560; }
   & .settings-chevron { width: 1rem; color: var(--color-muted-foreground); }
+}
+
+@utility settings-link-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.12rem;
+  & strong { font-size: 0.91rem; font-weight: 600; }
+  & small { color: var(--color-muted-foreground); font-size: 0.72rem; }
 }
 
 @media (min-width: 520px) {
