@@ -1,0 +1,145 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { discoveryResultSchema } from "./discovery-types";
+
+const tokenSchema = z.object({ token: z.string().min(10).max(2000) });
+const urlSchema = z
+  .string()
+  .trim()
+  .url()
+  .max(2000)
+  .refine((u) => /^https?:\/\//i.test(u), "Only http(s) URLs are allowed");
+
+async function guard(token: string) {
+  const { requireAdmin } = await import("./admin-auth.server");
+  requireAdmin(token);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
+export const adminLogin = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ password: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data }) => {
+    const { checkPassword, issueToken } = await import("./admin-auth.server");
+    await new Promise((r) => setTimeout(r, 400));
+    if (!checkPassword(data.password)) return { ok: false as const, error: "Incorrect password" };
+    return { ok: true as const, token: issueToken() };
+  });
+
+export const listSources = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: sources, error } = await db.from("sources").select("*").order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    const { data: counts } = await db.from("contents").select("source_id");
+    const countMap: Record<string, number> = {};
+    (counts ?? []).forEach((c) => (countMap[c.source_id] = (countMap[c.source_id] ?? 0) + 1));
+    return (sources ?? []).map((s) => ({ ...s, contentCount: countMap[s.id] ?? 0 }));
+  });
+
+export const saveSource = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    tokenSchema
+      .extend({
+        id: z.string().uuid().optional(),
+        name: z.string().trim().min(1).max(120),
+        url: urlSchema,
+        enabled: z.boolean().optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    if (data.id) {
+      const patch: { name: string; url: string; enabled?: boolean; updated_at: string } = {
+        name: data.name,
+        url: data.url,
+        updated_at: new Date().toISOString(),
+      };
+      if (data.enabled !== undefined) patch.enabled = data.enabled;
+      const { error } = await db.from("sources").update(patch).eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return { id: data.id };
+    }
+    const { data: row, error } = await db
+      .from("sources")
+      .insert({ name: data.name, url: data.url, enabled: data.enabled ?? true })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: row.id };
+  });
+
+export const toggleSource = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid(), enabled: z.boolean() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { error } = await db.from("sources").update({ enabled: data.enabled }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteSource = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { error } = await db.from("sources").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const analyzeUrl = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ url: urlSchema }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { discover } = await import("./discovery.server");
+    try {
+      return { ok: true as const, result: await discover(data.url) };
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message || "Analysis failed" };
+    }
+  });
+
+export const savePreview = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ sourceId: z.string().uuid(), result: discoveryResultSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { saveDiscovery } = await import("./sync.server");
+    const stats = await saveDiscovery(data.sourceId, data.result);
+    await db
+      .from("sources")
+      .update({ last_synced_at: new Date().toISOString(), status: "ok", last_error: null })
+      .eq("id", data.sourceId);
+    await db.from("sync_logs").insert({ source_id: data.sourceId, status: "ok", message: "Saved from preview", stats });
+    return stats;
+  });
+
+export const syncSource = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { runSync } = await import("./sync.server");
+    return runSync(data.id);
+  });
+
+export const getSourceDetail = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const [{ data: contents }, { data: logs }] = await Promise.all([
+      db
+        .from("contents")
+        .select("id, title, cover_url, url, kind, updated_at, episodes(id, season, number, title, url, playback_urls, sort_order)")
+        .eq("source_id", data.id)
+        .order("title"),
+      db.from("sync_logs").select("*").eq("source_id", data.id).order("created_at", { ascending: false }).limit(10),
+    ]);
+    return {
+      contents: (contents ?? []).map((c) => ({
+        ...c,
+        episodes: [...(c.episodes ?? [])].sort((a, b) => a.sort_order - b.sort_order),
+      })),
+      logs: logs ?? [],
+    };
+  });

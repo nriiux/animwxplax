@@ -1,0 +1,648 @@
+import { parse, type HTMLElement } from "node-html-parser";
+import type {
+  DiscoveredContent,
+  DiscoveredEpisode,
+  DiscoveryResult,
+  SyncProgress,
+} from "./discovery-types";
+
+const TIMEOUT_MS = 10_000;
+const MAX_CONTENT_PAGES = 24;
+const MAX_EPISODE_PAGES = 40;
+const CONCURRENCY = 4;
+const UA =
+  "Mozilla/5.0 (compatible; VideoCatalogBot/1.0; +https://lovable.app) AppleWebKit/537.36 (KHTML, like Gecko)";
+
+export class FetchError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+    public status?: number,
+  ) {
+    super(message);
+  }
+}
+
+type Page = { url: string; body: string; contentType: string };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function describeStatus(status: number) {
+  if (status === 403) return "Access denied (403)";
+  if (status === 404) return "Page not found (404)";
+  if (status === 429) return "Too many requests (429)";
+  if (status >= 500) return `Server error (${status})`;
+  return `Unexpected response (${status})`;
+}
+
+async function fetchOnce(url: string): Promise<Page> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "user-agent": UA,
+        accept: "text/html,application/xhtml+xml,application/xml,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "es,en;q=0.8",
+      },
+    });
+    const contentType = res.headers.get("content-type") ?? "";
+    const body = await res.text();
+    const challenged =
+      res.headers.has("cf-mitigated") ||
+      /cf-chl|challenge-platform|Just a moment\.\.\.|captcha/i.test(body.slice(0, 5000));
+    if (challenged && (res.status === 403 || res.status === 503 || res.status === 429)) {
+      throw new FetchError("The site is protected by a security check; it was not bypassed.", "blocked", res.status);
+    }
+    if (!res.ok) throw new FetchError(describeStatus(res.status), "http", res.status);
+    return { url: res.url || url, body, contentType };
+  } catch (err) {
+    if (err instanceof FetchError) throw err;
+    const e = err as { name?: string; message?: string; cause?: { code?: string } };
+    if (e.name === "AbortError") throw new FetchError("Timed out after 10 seconds", "timeout");
+    const code = e.cause?.code ?? "";
+    if (/ENOTFOUND|EAI_AGAIN|DNS/i.test(code + (e.message ?? ""))) {
+      throw new FetchError("Domain could not be resolved (DNS)", "dns");
+    }
+    throw new FetchError(`Connection error: ${e.message ?? "unknown"}`, "network");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchPage(url: string): Promise<Page> {
+  try {
+    return await fetchOnce(url);
+  } catch (err) {
+    const e = err as FetchError;
+    const retryable =
+      e.code === "timeout" || e.code === "network" || (e.code === "http" && (e.status === 429 || (e.status ?? 0) >= 500));
+    if (!retryable) throw e;
+    await sleep(e.status === 429 ? 2500 : 900);
+    return fetchOnce(url);
+  }
+}
+
+/* ---------------- helpers ---------------- */
+
+function absolute(href: string | undefined | null, base: string): string | null {
+  if (!href) return null;
+  const h = href.trim();
+  if (!h || h.startsWith("javascript:") || h.startsWith("mailto:") || h.startsWith("data:") || h === "#") return null;
+  try {
+    const u = new URL(h, base);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    u.hash = "";
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function stableUrlKey(url: string): string {
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/+$/, "").toLowerCase() || "/";
+    return `${u.hostname.replace(/^www\./, "").toLowerCase()}${path}`;
+  } catch {
+    return url.toLowerCase();
+  }
+}
+
+function sameSite(a: string, b: string) {
+  try {
+    const ha = new URL(a).hostname.replace(/^www\./, "");
+    const hb = new URL(b).hostname.replace(/^www\./, "");
+    return ha === hb;
+  } catch {
+    return false;
+  }
+}
+
+const clean = (s: string | null | undefined, max = 500) => {
+  if (!s) return null;
+  const t = s.replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, max) : null;
+};
+
+function decodeEntities(s: string) {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i], i);
+      }
+    }),
+  );
+  return out;
+}
+
+/* ---------------- structured data ---------------- */
+
+type Json = Record<string, unknown>;
+
+function flattenLd(node: unknown, out: Json[] = []): Json[] {
+  if (Array.isArray(node)) node.forEach((n) => flattenLd(n, out));
+  else if (node && typeof node === "object") {
+    const o = node as Json;
+    out.push(o);
+    if (o["@graph"]) flattenLd(o["@graph"], out);
+  }
+  return out;
+}
+
+function ldTypes(o: Json): string[] {
+  const t = o["@type"];
+  return (Array.isArray(t) ? t : [t]).filter((x): x is string => typeof x === "string");
+}
+
+function ldString(v: unknown): string | null {
+  if (typeof v === "string") return v;
+  if (Array.isArray(v)) return ldString(v[0]);
+  if (v && typeof v === "object") {
+    const o = v as Json;
+    return ldString(o["url"] ?? o["contentUrl"] ?? o["@id"] ?? o["name"]);
+  }
+  return null;
+}
+
+function readJsonLd(root: HTMLElement): Json[] {
+  const out: Json[] = [];
+  for (const s of root.querySelectorAll('script[type="application/ld+json"]')) {
+    try {
+      flattenLd(JSON.parse(s.textContent.trim()), out);
+    } catch {
+      /* invalid JSON-LD is ignored */
+    }
+  }
+  return out;
+}
+
+function readEmbeddedJson(root: HTMLElement): unknown[] {
+  const out: unknown[] = [];
+  for (const s of root.querySelectorAll('script#__NEXT_DATA__, script[type="application/json"]')) {
+    try {
+      out.push(JSON.parse(s.textContent));
+    } catch {
+      /* ignore */
+    }
+  }
+  return out;
+}
+
+type Card = { url: string; title: string | null; image: string | null };
+
+function walkEmbedded(node: unknown, base: string, out: Card[], depth = 0) {
+  if (depth > 12 || out.length > 300 || !node) return;
+  if (Array.isArray(node)) {
+    node.forEach((n) => walkEmbedded(n, base, out, depth + 1));
+    return;
+  }
+  if (typeof node !== "object") return;
+  const o = node as Json;
+  const title = typeof o["title"] === "string" ? o["title"] : typeof o["name"] === "string" ? o["name"] : null;
+  const link = ["url", "href", "link", "permalink", "slug"].map((k) => o[k]).find((v) => typeof v === "string") as
+    | string
+    | undefined;
+  const image = ["image", "poster", "cover", "thumbnail", "thumb", "banner"].map((k) => ldString(o[k])).find(Boolean) ?? null;
+  if (title && link && image) {
+    const url = absolute(link, base);
+    if (url && sameSite(url, base)) out.push({ url, title, image: absolute(image, base) });
+  }
+  for (const v of Object.values(o)) if (typeof v === "object") walkEmbedded(v, base, out, depth + 1);
+}
+
+/* ---------------- page analysis ---------------- */
+
+const EP_TEXT = /(?:episod(?:e|io)s?|cap[ií]tulos?|chapters?|\bcap\b|\bep\b|\bE)[\s._\-#:]*(\d{1,4}(?:\.\d)?)/i;
+const EP_HREF = /(?:episod(?:e|io)|capitulo|chapter|\bep|\bcap)[-_/]?(\d{1,4}(?:\.\d)?)(?:\/|$|[-_.?])/i;
+const SEASON = /(?:temporada|season|\bS)[\s._\-]*(\d{1,3})/i;
+const TRAILING_NUM = /[-_/](\d{1,4})\/?$/;
+
+function meta(root: HTMLElement, ...keys: string[]) {
+  for (const k of keys) {
+    const el = root.querySelector(`meta[property="${k}"]`) ?? root.querySelector(`meta[name="${k}"]`);
+    const v = el?.getAttribute("content");
+    if (v && v.trim()) return decodeEntities(v.trim());
+  }
+  return null;
+}
+
+function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
+  const urls = new Set<string>();
+  const add = (v: string | null | undefined) => {
+    const a = absolute(v ?? null, base);
+    if (a) urls.add(a);
+  };
+  root.querySelectorAll("iframe, embed").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
+  root.querySelectorAll("video, video source, audio source").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
+  add(meta(root, "og:video", "og:video:url", "og:video:secure_url", "twitter:player"));
+  for (const o of ld) {
+    add(ldString(o["embedUrl"]));
+    add(ldString(o["contentUrl"]));
+  }
+  const media = raw.match(/https?:\\?\/\\?\/[^"'\s<>]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>]*)?/gi) ?? [];
+  media.slice(0, 15).forEach((m) => add(m.replace(/\\\//g, "/")));
+  return [...urls].filter((u) => !/doubleclick|googlesyndication|google-analytics|facebook\.com\/plugins/i.test(u)).slice(0, 20);
+}
+
+function parseNumber(s: string | null | undefined): number | null {
+  if (!s) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+type PageInfo = {
+  url: string;
+  title: string | null;
+  description: string | null;
+  cover: string | null;
+  isContent: boolean;
+  isMovie: boolean;
+  episodes: DiscoveredEpisode[];
+  playback: string[];
+  cards: Card[];
+  listedUrls: string[];
+  feedLinks: string[];
+};
+
+function episodeKey(season: number | null, number: number | null, url: string | null, title: string | null) {
+  if (number !== null) return `s${season ?? 1}e${number}`;
+  if (url) return `u:${stableUrlKey(url)}`;
+  return `t:${(title ?? "").toLowerCase()}`;
+}
+
+function analyzeHtml(page: Page): PageInfo {
+  const root = parse(page.body, { comment: false });
+  const base = page.url;
+  const ld = readJsonLd(root);
+
+  const contentLd = ld.find((o) =>
+    ldTypes(o).some((t) => ["TVSeries", "Movie", "CreativeWorkSeries", "TVSeason", "VideoObject", "Series", "PodcastSeries"].includes(t)),
+  );
+  const ogType = meta(root, "og:type") ?? "";
+
+  const title = clean(
+    ldString(contentLd?.["name"]) ??
+      meta(root, "og:title", "twitter:title") ??
+      root.querySelector("h1")?.textContent ??
+      root.querySelector("title")?.textContent,
+  );
+  const description = clean(
+    ldString(contentLd?.["description"]) ?? meta(root, "og:description", "description", "twitter:description"),
+    5000,
+  );
+  const cover = absolute(
+    ldString(contentLd?.["image"]) ?? ldString(contentLd?.["thumbnailUrl"]) ?? meta(root, "og:image", "og:image:url", "twitter:image"),
+    base,
+  );
+
+  // episodes from JSON-LD
+  const episodes = new Map<string, DiscoveredEpisode>();
+  const pushEp = (ep: DiscoveredEpisode) => {
+    const prev = episodes.get(ep.key);
+    if (!prev) episodes.set(ep.key, ep);
+    else
+      episodes.set(ep.key, {
+        ...prev,
+        title: prev.title ?? ep.title,
+        url: prev.url ?? ep.url,
+        playback: [...new Set([...prev.playback, ...ep.playback])],
+      });
+  };
+
+  for (const o of ld) {
+    if (!ldTypes(o).some((t) => t === "TVEpisode" || t === "Episode" || t === "PodcastEpisode")) continue;
+    const num = parseNumber(String(o["episodeNumber"] ?? ""));
+    const partOf = o["partOfSeason"] as Json | undefined;
+    const season = parseNumber(String(partOf?.["seasonNumber"] ?? "")) ;
+    const url = absolute(ldString(o["url"]), base);
+    const t = clean(ldString(o["name"]));
+    pushEp({ key: episodeKey(season, num, url, t), season, number: num, title: t, url, playback: [] });
+  }
+  for (const o of ld) {
+    const seasons = (Array.isArray(o["containsSeason"]) ? o["containsSeason"] : o["containsSeason"] ? [o["containsSeason"]] : []) as Json[];
+    for (const s of seasons) {
+      const sn = parseNumber(String(s["seasonNumber"] ?? ""));
+      const eps = (Array.isArray(s["episode"]) ? s["episode"] : s["episode"] ? [s["episode"]] : []) as Json[];
+      for (const e of eps) {
+        const num = parseNumber(String(e["episodeNumber"] ?? ""));
+        const url = absolute(ldString(e["url"]), base);
+        const t = clean(ldString(e["name"]));
+        pushEp({ key: episodeKey(sn, num, url, t), season: sn, number: num, title: t, url, playback: [] });
+      }
+    }
+  }
+
+  // episodes and cards from links
+  const cards: Card[] = [];
+  const pageKey = stableUrlKey(base);
+  let currentSeason: number | null = null;
+  for (const el of root.querySelectorAll("h2, h3, h4, button, li, a, option")) {
+    const tag = el.tagName;
+    if (tag !== "A") {
+      const st = el.childNodes.length < 4 ? el.textContent : "";
+      const m = st && st.length < 40 ? SEASON.exec(st) : null;
+      if (m && /temporada|season/i.test(st)) currentSeason = Number(m[1]);
+      continue;
+    }
+    const url = absolute(el.getAttribute("href"), base);
+    if (!url || !sameSite(url, base) || stableUrlKey(url) === pageKey) continue;
+    const text = clean(decodeEntities(el.textContent)) ?? clean(el.getAttribute("title")) ?? "";
+    const path = new URL(url).pathname;
+    const img = el.querySelector("img");
+    const textMatch = EP_TEXT.exec(text);
+    const hrefMatch = EP_HREF.exec(path);
+    const looksEpisode = !!(textMatch || hrefMatch);
+    if (looksEpisode) {
+      const num = parseNumber(textMatch?.[1] ?? hrefMatch?.[1] ?? TRAILING_NUM.exec(path)?.[1]);
+      const sm = SEASON.exec(text) ?? /(?:temporada|season)[-_/]?(\d{1,3})/i.exec(path);
+      const season = sm ? Number(sm[1]) : currentSeason;
+      const epTitle = text && text.length < 200 ? text : null;
+      pushEp({ key: episodeKey(season, num, url, epTitle), season, number: num, title: epTitle, url, playback: [] });
+    } else if (img) {
+      const image = absolute(img.getAttribute("data-src") ?? img.getAttribute("data-lazy-src") ?? img.getAttribute("src"), base);
+      const t = clean(img.getAttribute("alt")) ?? clean(el.getAttribute("title")) ?? clean(text);
+      if (path.split("/").filter(Boolean).length >= 1) cards.push({ url, title: t, image });
+    }
+  }
+
+  for (const data of readEmbeddedJson(root)) walkEmbedded(data, base, cards);
+
+  const listedUrls: string[] = [];
+  for (const o of ld) {
+    if (!ldTypes(o).includes("ItemList")) continue;
+    const items = (Array.isArray(o["itemListElement"]) ? o["itemListElement"] : []) as Json[];
+    for (const it of items) {
+      const u = absolute(ldString(it["url"]) ?? ldString(it["item"]), base);
+      if (u && sameSite(u, base)) listedUrls.push(u);
+    }
+  }
+
+  const feedLinks = root
+    .querySelectorAll('link[type="application/rss+xml"], link[type="application/atom+xml"]')
+    .map((l) => absolute(l.getAttribute("href"), base))
+    .filter((x): x is string => !!x);
+
+  const playback = extractPlayback(root, page.body, base, ld);
+  const isMovie = !!contentLd && ldTypes(contentLd).some((t) => t === "Movie" || t === "VideoObject") || ogType === "video.movie";
+  const isContent = !!contentLd || ogType.startsWith("video.") || episodes.size >= 2;
+
+  return {
+    url: base,
+    title,
+    description,
+    cover,
+    isContent,
+    isMovie,
+    episodes: [...episodes.values()],
+    playback,
+    cards,
+    listedUrls,
+    feedLinks,
+  };
+}
+
+/* ---------------- feeds and sitemaps ---------------- */
+
+function xmlTag(block: string, tag: string) {
+  const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i").exec(block);
+  if (!m) return null;
+  return decodeEntities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim());
+}
+
+function parseFeed(page: Page): DiscoveredContent | null {
+  const xml = page.body;
+  const isAtom = /<feed[\s>]/i.test(xml);
+  const items = xml.match(isAtom ? /<entry[\s\S]*?<\/entry>/gi : /<item[\s\S]*?<\/item>/gi) ?? [];
+  const head = xml.split(isAtom ? /<entry/i : /<item/i)[0];
+  const title = clean(xmlTag(head, "title"));
+  if (!title || items.length === 0) return null;
+  const episodes: DiscoveredEpisode[] = items.slice(0, 500).map((it, i) => {
+    const t = clean(xmlTag(it, "title"));
+    const link =
+      (isAtom ? /<link[^>]*href="([^"]+)"/i.exec(it)?.[1] : xmlTag(it, "link")) ?? null;
+    const url = absolute(link, page.url);
+    const enclosure = /<enclosure[^>]*url="([^"]+)"/i.exec(it)?.[1] ?? /<media:content[^>]*url="([^"]+)"/i.exec(it)?.[1];
+    const num = parseNumber(EP_TEXT.exec(t ?? "")?.[1]) ?? parseNumber(xmlTag(it, "itunes:episode"));
+    const season = parseNumber(xmlTag(it, "itunes:season"));
+    return {
+      key: episodeKey(season, num, url, t ?? `item-${i}`),
+      season,
+      number: num,
+      title: t,
+      url,
+      playback: enclosure ? [decodeEntities(enclosure)] : [],
+    };
+  });
+  return {
+    key: stableUrlKey(page.url),
+    title,
+    description: clean(xmlTag(head, "description") ?? xmlTag(head, "subtitle"), 5000),
+    cover: absolute(/<itunes:image[^>]*href="([^"]+)"/i.exec(head)?.[1] ?? xmlTag(xmlTag(head, "image") ?? "", "url"), page.url),
+    url: absolute(xmlTag(head, "link"), page.url) ?? page.url,
+    kind: "series",
+    episodes: [...episodes].reverse(),
+  };
+}
+
+async function sitemapUrls(base: string): Promise<string[]> {
+  const origin = new URL(base).origin;
+  try {
+    const page = await fetchPage(`${origin}/sitemap.xml`);
+    let locs = (page.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => decodeEntities(l.replace(/<\/?loc>/gi, "").trim()));
+    if (/<sitemapindex/i.test(page.body) && locs.length) {
+      const child = await fetchPage(locs[0]);
+      locs = (child.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => decodeEntities(l.replace(/<\/?loc>/gi, "").trim()));
+    }
+    return locs.filter((u) => sameSite(u, base));
+  } catch {
+    return [];
+  }
+}
+
+/* ---------------- orchestration ---------------- */
+
+function sortEpisodes(eps: DiscoveredEpisode[]) {
+  return eps
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => {
+      const sa = a.e.season ?? 1;
+      const sb = b.e.season ?? 1;
+      if (sa !== sb) return sa - sb;
+      if (a.e.number !== null && b.e.number !== null && a.e.number !== b.e.number) return a.e.number - b.e.number;
+      if (a.e.number === null && b.e.number !== null) return 1;
+      if (b.e.number === null && a.e.number !== null) return -1;
+      return a.i - b.i;
+    })
+    .map((x) => x.e);
+}
+
+function toContent(info: PageInfo, fallback?: Card): DiscoveredContent | null {
+  const title = info.title ?? fallback?.title ?? null;
+  if (!title) return null;
+  let episodes = info.episodes;
+  if (episodes.length === 0 && info.playback.length > 0) {
+    episodes = [{ key: "s1e1", season: null, number: 1, title, url: info.url, playback: info.playback }];
+  }
+  return {
+    key: stableUrlKey(info.url),
+    title,
+    description: info.description,
+    cover: info.cover ?? fallback?.image ?? null,
+    url: info.url,
+    kind: info.isMovie && episodes.length <= 1 ? "movie" : "series",
+    episodes: sortEpisodes(episodes),
+  };
+}
+
+const isXml = (p: Page) => /xml|rss|atom/i.test(p.contentType) || /^\s*<\?xml/.test(p.body);
+
+export async function discover(url: string, onProgress?: (p: SyncProgress) => void | Promise<void>): Promise<DiscoveryResult> {
+  const warnings: string[] = [];
+  let pagesFetched = 0;
+  const report = async (p: SyncProgress) => {
+    try {
+      await onProgress?.(p);
+    } catch {
+      /* progress is best effort */
+    }
+  };
+
+  await report({ stage: "Fetching page", done: 0, total: 1 });
+  const rootPage = await fetchPage(url);
+  pagesFetched++;
+
+  if (isXml(rootPage)) {
+    const feed = parseFeed(rootPage);
+    if (feed) return { contents: [feed], warnings, pagesFetched };
+    const locs = (rootPage.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => l.replace(/<\/?loc>/gi, "").trim());
+    if (!locs.length) throw new FetchError("The XML document could not be read", "invalid");
+  }
+  if (/json/i.test(rootPage.contentType)) {
+    try {
+      JSON.parse(rootPage.body);
+    } catch {
+      throw new FetchError("Invalid JSON response", "invalid");
+    }
+  }
+
+  const root = isXml(rootPage) ? null : analyzeHtml(rootPage);
+
+  // Single content page
+  if (root && root.isContent && (root.episodes.length >= 2 || root.cards.length < 3)) {
+    const c = toContent(root);
+    if (c) {
+      await enrichPlayback([c], warnings, report, () => pagesFetched++);
+      return { contents: [c], warnings, pagesFetched };
+    }
+  }
+
+  // Catalog: gather candidates
+  const cardsByKey = new Map<string, Card>();
+  const addCandidate = (card: Card) => {
+    const k = stableUrlKey(card.url);
+    const prev = cardsByKey.get(k);
+    cardsByKey.set(k, prev ? { url: prev.url, title: prev.title ?? card.title, image: prev.image ?? card.image } : card);
+  };
+  root?.listedUrls.forEach((u) => addCandidate({ url: u, title: null, image: null }));
+  root?.cards.forEach(addCandidate);
+
+  if (cardsByKey.size === 0 && root?.feedLinks.length) {
+    try {
+      const feedPage = await fetchPage(root.feedLinks[0]);
+      pagesFetched++;
+      const feed = parseFeed(feedPage);
+      if (feed) return { contents: [feed], warnings, pagesFetched };
+    } catch (e) {
+      warnings.push(`Feed: ${(e as Error).message}`);
+    }
+  }
+  if (cardsByKey.size === 0) {
+    const locs = isXml(rootPage)
+      ? (rootPage.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => l.replace(/<\/?loc>/gi, "").trim())
+      : await sitemapUrls(url);
+    locs.filter((u) => !EP_HREF.test(new URL(u).pathname)).slice(0, MAX_CONTENT_PAGES * 2).forEach((u) => addCandidate({ url: u, title: null, image: null }));
+  }
+
+  const candidates = [...cardsByKey.values()].slice(0, MAX_CONTENT_PAGES);
+  if (candidates.length < cardsByKey.size) warnings.push(`Only the first ${MAX_CONTENT_PAGES} items were analyzed in this run.`);
+
+  let done = 0;
+  await report({ stage: "Analyzing content pages", done, total: candidates.length });
+  const infos = await pool(candidates, CONCURRENCY, async (card) => {
+    try {
+      const page = await fetchPage(card.url);
+      pagesFetched++;
+      return { card, info: isXml(page) ? null : analyzeHtml(page) };
+    } catch (e) {
+      warnings.push(`${card.url}: ${(e as Error).message}`);
+      return { card, info: null };
+    } finally {
+      await report({ stage: "Analyzing content pages", done: ++done, total: candidates.length });
+    }
+  });
+
+  const contents = new Map<string, DiscoveredContent>();
+  for (const { card, info } of infos) {
+    if (!info) continue;
+    if (!info.isContent && info.episodes.length === 0 && info.playback.length === 0) continue;
+    const c = toContent(info, card);
+    if (c && !contents.has(c.key)) contents.set(c.key, c);
+  }
+
+  if (contents.size === 0 && root) {
+    const c = toContent(root);
+    if (c && (c.episodes.length > 0 || root.isContent)) contents.set(c.key, c);
+  }
+
+  const list = [...contents.values()];
+  await enrichPlayback(list, warnings, report, () => pagesFetched++);
+  if (list.length === 0) warnings.push("No video content was detected on this page.");
+  return { contents: list, warnings, pagesFetched };
+}
+
+async function enrichPlayback(
+  contents: DiscoveredContent[],
+  warnings: string[],
+  report: (p: SyncProgress) => Promise<void>,
+  countPage: () => void,
+) {
+  const targets = contents
+    .flatMap((c) => c.episodes)
+    .filter((e) => e.url && e.playback.length === 0)
+    .slice(0, MAX_EPISODE_PAGES);
+  if (!targets.length) return;
+  let done = 0;
+  await report({ stage: "Detecting playback", done, total: targets.length });
+  let failures = 0;
+  await pool(targets, CONCURRENCY, async (ep) => {
+    try {
+      const page = await fetchPage(ep.url!);
+      countPage();
+      const root = parse(page.body, { comment: false });
+      ep.playback = extractPlayback(root, page.body, page.url, readJsonLd(root));
+      if (!ep.title) ep.title = clean(meta(root, "og:title") ?? root.querySelector("h1")?.textContent);
+    } catch {
+      failures++;
+    } finally {
+      await report({ stage: "Detecting playback", done: ++done, total: targets.length });
+    }
+  });
+  if (failures) warnings.push(`${failures} chapter page(s) could not be read for playback links.`);
+}
