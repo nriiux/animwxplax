@@ -35,7 +35,7 @@ export function VideoShell({ children }: { children: ReactNode }) {
               <Link
                 key={to}
                 to={to}
-                activeOptions={{ exact }}
+                activeOptions={exact ? { exact: true } : undefined}
                 className="nav-item"
                 activeProps={{ className: "nav-item nav-item-active" }}
               >
