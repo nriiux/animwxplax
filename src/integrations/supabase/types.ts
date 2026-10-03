@@ -14,7 +14,186 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      contents: {
+        Row: {
+          cover_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          last_seen_at: string
+          source_id: string
+          stable_key: string
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          last_seen_at?: string
+          source_id: string
+          stable_key: string
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          cover_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          last_seen_at?: string
+          source_id?: string
+          stable_key?: string
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contents_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      episodes: {
+        Row: {
+          content_id: string
+          created_at: string
+          id: string
+          last_seen_at: string
+          number: number | null
+          playback_urls: Json
+          season: number | null
+          sort_order: number
+          stable_key: string
+          title: string | null
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          content_id: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          number?: number | null
+          playback_urls?: Json
+          season?: number | null
+          sort_order?: number
+          stable_key: string
+          title?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          content_id?: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          number?: number | null
+          playback_urls?: Json
+          season?: number | null
+          sort_order?: number
+          stable_key?: string
+          title?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "episodes_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "contents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sources: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          name: string
+          progress: Json
+          status: string
+          sync_started_at: string | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name: string
+          progress?: Json
+          status?: string
+          sync_started_at?: string | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name?: string
+          progress?: Json
+          status?: string
+          sync_started_at?: string | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      sync_logs: {
+        Row: {
+          created_at: string
+          id: string
+          message: string | null
+          source_id: string | null
+          stats: Json
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          source_id?: string | null
+          stats?: Json
+          status: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string | null
+          source_id?: string | null
+          stats?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_logs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
