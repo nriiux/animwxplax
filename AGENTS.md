@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep the five primary video-app destinations as separate TanStack routes inside a shared persistent mobile shell, so navigation stays type-safe and consistent.
