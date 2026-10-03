@@ -2,14 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ChevronRight, Instagram } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
+import developerProfile from "@/assets/developer-profile.jpeg.asset.json";
 
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
     meta: [
-      { title: "Ajustes — Video" },
-      { name: "description", content: "Preferencias y datos de desarrollo de la aplicación de video." },
-      { property: "og:title", content: "Ajustes — Video" },
-      { property: "og:description", content: "Preferencias y datos de desarrollo de la aplicación de video." },
+      { title: "Settings — Video" },
+      { name: "description", content: "Playback, viewing, and developer information for Video." },
+      { property: "og:title", content: "Settings — Video" },
+      { property: "og:description", content: "Playback, viewing, and developer information for Video." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -17,10 +18,21 @@ export const Route = createFileRoute("/ajustes")({
   component: SettingsPage,
 });
 
-function SettingToggle({ label, defaultChecked = false }: { label: string; defaultChecked?: boolean }) {
+function SettingToggle({
+  label,
+  description,
+  defaultChecked = false,
+}: {
+  label: string;
+  description: string;
+  defaultChecked?: boolean;
+}) {
   return (
     <div className="settings-row">
-      <span>{label}</span>
+      <div className="settings-row-copy">
+        <strong>{label}</strong>
+        <span>{description}</span>
+      </div>
       <Switch aria-label={label} defaultChecked={defaultChecked} />
     </div>
   );
@@ -29,31 +41,32 @@ function SettingToggle({ label, defaultChecked = false }: { label: string; defau
 function SettingsPage() {
   return (
     <VideoShell>
-      <ScreenHeader title="Ajustes" />
+      <ScreenHeader title="Settings" />
       <section className="settings-section">
-        <h2>Reproducción</h2>
+        <h2>Playback</h2>
         <div className="settings-group">
-          <SettingToggle label="Doble toque para avanzar" defaultChecked />
-          <SettingToggle label="Marcas de tiempo" defaultChecked />
-          <SettingToggle label="Reproducción automática" />
+          <SettingToggle label="Autoplay" description="Start the next video automatically" />
+          <SettingToggle label="Double-tap to seek" description="Skip forward or back with two taps" defaultChecked />
+          <SettingToggle label="Show timestamps" description="Display time markers while watching" defaultChecked />
         </div>
       </section>
 
       <section className="settings-section">
-        <h2>Seguimiento</h2>
+        <h2>Viewing</h2>
         <div className="settings-group">
-          <SettingToggle label="Seguimiento automático" defaultChecked />
+          <SettingToggle label="Remember progress" description="Continue videos where you left off" defaultChecked />
+          <SettingToggle label="Reduce motion" description="Limit interface animations" />
         </div>
       </section>
 
       <section className="settings-section">
-        <h2>Desarrollador</h2>
+        <h2>Developer</h2>
         <div className="settings-group">
           <div className="developer-row">
-            <div className="developer-mark" aria-hidden="true">S</div>
+            <img className="developer-avatar" src={developerProfile.url} alt="Sam-Kun" />
             <div className="developer-copy">
               <strong>Sam-Kun</strong>
-              <span>Desarrollador</span>
+              <span>App developer</span>
             </div>
           </div>
           <a
@@ -63,7 +76,10 @@ function SettingsPage() {
             rel="noreferrer"
           >
             <Instagram aria-hidden="true" />
-            <span>Instagram</span>
+            <span className="settings-link-copy">
+              <strong>Instagram</strong>
+              <small>Follow Sam-Kun</small>
+            </span>
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </a>
         </div>

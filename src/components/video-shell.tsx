@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import {
-  Download,
   House,
   LibraryBig,
   Search,
@@ -11,17 +10,16 @@ import type { ReactNode } from "react";
 
 type NavItem = {
   label: string;
-  to: "/" | "/buscar" | "/coleccion" | "/descargas" | "/ajustes";
+  to: "/" | "/buscar" | "/coleccion" | "/ajustes";
   icon: LucideIcon;
   exact?: boolean;
 };
 
 const navItems: NavItem[] = [
-  { label: "Inicio", to: "/", icon: House, exact: true },
-  { label: "Buscar", to: "/buscar", icon: Search },
-  { label: "Colección", to: "/coleccion", icon: LibraryBig },
-  { label: "Descargas", to: "/descargas", icon: Download },
-  { label: "Ajustes", to: "/ajustes", icon: Settings },
+  { label: "Home", to: "/", icon: House, exact: true },
+  { label: "Search", to: "/buscar", icon: Search },
+  { label: "Collection", to: "/coleccion", icon: LibraryBig },
+  { label: "Settings", to: "/ajustes", icon: Settings },
 ];
 
 export function VideoShell({ children }: { children: ReactNode }) {
@@ -29,7 +27,7 @@ export function VideoShell({ children }: { children: ReactNode }) {
     <div className="app-stage">
       <div className="app-frame">
         <main className="app-content">{children}</main>
-        <nav className="bottom-nav" aria-label="Navegación principal">
+        <nav className="bottom-nav" aria-label="Primary navigation">
           <div className="bottom-nav-grid">
             {navItems.map(({ label, to, icon: Icon, exact }) => (
               <Link
