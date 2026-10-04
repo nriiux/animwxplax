@@ -1,33 +1,46 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Search } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
+import { CatalogGrid } from "@/components/catalog-grid";
+import { catalogQuery } from "@/lib/catalog-query";
 
 export const Route = createFileRoute("/buscar")({
   head: () => ({
     meta: [
-      { title: "Buscar — Video" },
-      { name: "description", content: "Pantalla de búsqueda de la aplicación de video." },
-      { property: "og:title", content: "Buscar — Video" },
-      { property: "og:description", content: "Pantalla de búsqueda de la aplicación de video." },
+      { title: "Search — Video" },
+      { name: "description", content: "Search every series and movie in Video." },
+      { property: "og:title", content: "Search — Video" },
+      { property: "og:description", content: "Search every series and movie in Video." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
   component: SearchPage,
 });
 
 function SearchPage() {
+  const { data } = useSuspenseQuery(catalogQuery);
+  const [q, setQ] = useState("");
+  const term = q.trim().toLowerCase();
+  const results = term ? data.filter((c) => c.title.toLowerCase().includes(term)) : [];
   return (
     <VideoShell>
-      <ScreenHeader title="Buscar" />
+      <ScreenHeader title="Search" />
       <div className="search-field" role="search">
         <Search aria-hidden="true" />
-        <input aria-label="Buscar videos" placeholder="Buscar" type="search" />
+        <input aria-label="Search videos" placeholder="Search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <div className="search-empty">
-        <Search aria-hidden="true" />
-        <p>Empieza a escribir para buscar</p>
-      </div>
+      {term && results.length ? (
+        <CatalogGrid items={results} />
+      ) : (
+        <div className="search-empty">
+          <Search aria-hidden="true" />
+          <p>{term ? "No results" : "Start typing to search"}</p>
+        </div>
+      )}
     </VideoShell>
   );
 }
