@@ -145,7 +145,7 @@ async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: number) =>
     Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (next < items.length) {
         const i = next++;
-        out[i] = await fn(items[i], i);
+        out[i] = await fn(items[i] as T, i);
       }
     }),
   );
@@ -423,14 +423,14 @@ function analyzeHtml(page: Page): PageInfo {
 function xmlTag(block: string, tag: string) {
   const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i").exec(block);
   if (!m) return null;
-  return decodeEntities(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim());
+  return decodeEntities((m[1] ?? "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim());
 }
 
 function parseFeed(page: Page): DiscoveredContent | null {
   const xml = page.body;
   const isAtom = /<feed[\s>]/i.test(xml);
   const items = xml.match(isAtom ? /<entry[\s\S]*?<\/entry>/gi : /<item[\s\S]*?<\/item>/gi) ?? [];
-  const head = xml.split(isAtom ? /<entry/i : /<item/i)[0];
+  const head = xml.split(isAtom ? /<entry/i : /<item/i)[0] ?? "";
   const title = clean(xmlTag(head, "title"));
   if (!title || items.length === 0) return null;
   const episodes: DiscoveredEpisode[] = items.slice(0, 500).map((it, i) => {
@@ -467,7 +467,7 @@ async function sitemapUrls(base: string): Promise<string[]> {
     const page = await fetchPage(`${origin}/sitemap.xml`);
     let locs = (page.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => decodeEntities(l.replace(/<\/?loc>/gi, "").trim()));
     if (/<sitemapindex/i.test(page.body) && locs.length) {
-      const child = await fetchPage(locs[0]);
+      const child = await fetchPage(locs[0]!);
       locs = (child.body.match(/<loc>([\s\S]*?)<\/loc>/gi) ?? []).map((l) => decodeEntities(l.replace(/<\/?loc>/gi, "").trim()));
     }
     return locs.filter((u) => sameSite(u, base));
@@ -565,7 +565,7 @@ export async function discover(url: string, onProgress?: (p: SyncProgress) => vo
 
   if (cardsByKey.size === 0 && root?.feedLinks.length) {
     try {
-      const feedPage = await fetchPage(root.feedLinks[0]);
+      const feedPage = await fetchPage(root.feedLinks[0]!);
       pagesFetched++;
       const feed = parseFeed(feedPage);
       if (feed) return { contents: [feed], warnings, pagesFetched };

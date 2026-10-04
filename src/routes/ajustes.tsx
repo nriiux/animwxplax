@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ChevronRight, Instagram } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ChevronRight, Instagram, ShieldCheck } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
 import developerProfile from "@/assets/developer-profile.jpeg.asset.json";
@@ -82,6 +82,20 @@ function SettingsPage() {
             </span>
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </a>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2>Content</h2>
+        <div className="settings-group">
+          <Link className="settings-link" to="/admin">
+            <ShieldCheck aria-hidden="true" />
+            <span className="settings-link-copy">
+              <strong>Admin panel</strong>
+              <small>Manage sources and sync</small>
+            </span>
+            <ChevronRight className="settings-chevron" aria-hidden="true" />
+          </Link>
         </div>
       </section>
     </VideoShell>
