@@ -95,7 +95,7 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
 
 async function log(sourceId: string, status: string, message: string | null, stats: object = {}) {
   const db = await admin();
-  await db.from("sync_logs").insert({ source_id: sourceId, status, message, stats });
+  await db.from("sync_logs").insert({ source_id: sourceId, status, message, stats: stats as never });
 }
 
 /** Run a full discovery + merge for one source. Returns false when already running. */
