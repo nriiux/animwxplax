@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Instagram, ShieldCheck } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { BadgeCheck, ChevronRight, Code, Globe, Instagram, MapPin } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
-import developerProfile from "@/assets/developer-profile.jpeg.asset.json";
+import profile from "@/assets/profile-lain.jpeg.asset.json";
 
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
@@ -38,37 +38,38 @@ function SettingToggle({
   );
 }
 
+function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string; text: string }) {
+  return (
+    <div className="settings-link">
+      <Icon aria-hidden="true" />
+      <span className="settings-link-copy">
+        <strong>{title}</strong>
+        <small>{text}</small>
+      </span>
+      <span />
+    </div>
+  );
+}
+
 function SettingsPage() {
   return (
     <VideoShell>
       <ScreenHeader title="Settings" />
       <section className="settings-section">
-        <h2>Playback</h2>
-        <div className="settings-group">
-          <SettingToggle label="Autoplay" description="Start the next video automatically" />
-          <SettingToggle label="Double-tap to seek" description="Skip forward or back with two taps" defaultChecked />
-          <SettingToggle label="Show timestamps" description="Display time markers while watching" defaultChecked />
-        </div>
-      </section>
-
-      <section className="settings-section">
-        <h2>Viewing</h2>
-        <div className="settings-group">
-          <SettingToggle label="Remember progress" description="Continue videos where you left off" defaultChecked />
-          <SettingToggle label="Reduce motion" description="Limit interface animations" />
-        </div>
-      </section>
-
-      <section className="settings-section">
         <h2>Developer</h2>
         <div className="settings-group">
           <div className="developer-row">
-            <img className="developer-avatar" src={developerProfile.url} alt="Sam-Kun" />
+            <span className="developer-avatar-ring">
+              <img src={profile.url} alt="Marlon Veyr" />
+            </span>
             <div className="developer-copy">
-              <strong>Sam-Kun</strong>
-              <span>App developer</span>
+              <strong>Marlon Veyr <BadgeCheck aria-label="Verified" /></strong>
+              <span>Независимый разработчик современных платформ для просмотра аниме.</span>
             </div>
           </div>
+          <InfoRow icon={Code} title="App Developer" text="Design, code and content engine" />
+          <InfoRow icon={MapPin} title="Honduras" text="Building Video as an independent project" />
+          <InfoRow icon={Globe} title="Video App" text="Version 1.0 · Dark, fast and mobile-first" />
           <a
             className="settings-link"
             href="https://www.instagram.com/nryukx?stkn=MTBxcml3dHR6OXJsaA%3D%3D&utm_source=qr"
@@ -78,7 +79,7 @@ function SettingsPage() {
             <Instagram aria-hidden="true" />
             <span className="settings-link-copy">
               <strong>Instagram</strong>
-              <small>Follow Sam-Kun</small>
+              <small>Instagram</small>
             </span>
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </a>
@@ -86,16 +87,9 @@ function SettingsPage() {
       </section>
 
       <section className="settings-section">
-        <h2>Content</h2>
+        <h2>Viewing</h2>
         <div className="settings-group">
-          <Link className="settings-link" to="/admin">
-            <ShieldCheck aria-hidden="true" />
-            <span className="settings-link-copy">
-              <strong>Admin panel</strong>
-              <small>Manage sources and sync</small>
-            </span>
-            <ChevronRight className="settings-chevron" aria-hidden="true" />
-          </Link>
+          <SettingToggle label="Reduce motion" description="Limit interface animations" defaultChecked />
         </div>
       </section>
     </VideoShell>
