@@ -89,7 +89,7 @@ export const getEpisode = createServerFn({ method: "GET" })
       ...ep,
       playback_urls: playback,
       content: content ?? null,
-      prevId: idx > 0 ? list[idx - 1].id : null,
-      nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1].id : null,
+      prevId: idx > 0 ? list[idx - 1]!.id : null,
+      nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1]!.id : null,
     };
   });

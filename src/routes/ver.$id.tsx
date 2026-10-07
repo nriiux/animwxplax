@@ -91,7 +91,7 @@ function PlayerPage() {
   );
 }
 
-function Player({ src, poster, onFail }: { src: string; poster?: string; onFail: () => void }) {
+function Player({ src, poster, onFail }: { src: string; poster?: string | undefined; onFail: () => void }) {
   const kind = kindOf(src);
   const ref = useRef<HTMLVideoElement>(null);
 
