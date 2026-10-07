@@ -8,7 +8,7 @@ export const Route = createFileRoute("/contenido/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(contentQuery(params.id)),
   head: ({ loaderData }) => {
     const t = loaderData?.title ?? "Content";
-    const d = loaderData?.description?.slice(0, 150) ?? `Episodes of ${t} on AniVell.`;
+    const d = loaderData?.description?.slice(0, 150) ?? `Capítulos de ${t} en AniVell.`;
     return {
       meta: [
         { title: `${t} — AniVell` },
@@ -59,7 +59,7 @@ function ContentPage() {
       {data.description && <p className="content-description">{data.description}</p>}
       {data.episodes.length > 0 && (
         <section className="settings-section">
-          <h2>Episodes</h2>
+          <h2>Capítulos</h2>
           <div className="settings-group">
             {data.episodes.map((e) => (
               <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="episode-row">

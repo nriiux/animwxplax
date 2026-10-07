@@ -1,3 +1,4 @@
+import { chapterNumber } from "./chapter-number";
 import { discover } from "./discovery.server";
 import type { DiscoveryResult } from "./discovery-types";
 

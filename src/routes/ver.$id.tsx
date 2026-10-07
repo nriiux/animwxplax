@@ -9,7 +9,7 @@ import { episodeQuery } from "@/lib/catalog-query";
 export const Route = createFileRoute("/ver/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(episodeQuery(params.id)),
   head: ({ loaderData }) => {
-    const t = `${loaderData?.content?.title ?? "Episode"} · ${`Capítulo ${loaderData?.chapter ?? ""}`}`;
+    const t = `${loaderData?.content?.title ?? "AniVell"} · ${`Capítulo ${loaderData?.chapter ?? ""}`}`;
     return {
       meta: [
         { title: `${t} — AniVell` },
@@ -53,7 +53,7 @@ function PlayerPage() {
   if (!data)
     return (
       <VideoShell>
-        <p className="catalog-note">Episode not found.</p>
+        <p className="catalog-note">Capítulo no encontrado.</p>
       </VideoShell>
     );
   const src = sources[active];
