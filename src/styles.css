@@ -483,3 +483,5 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 }
 .admin-app { padding-bottom: 2rem; }
 .pref-switch > span { translate: none !important; }
+.pref-switch > span, .pref-switch[data-state="checked"] > span { transform: none !important; translate: none !important; transition: left 0.25s cubic-bezier(.3,1.4,.5,1); }
+.pref-switch[data-state="checked"] > span { left: 2.5rem; }
