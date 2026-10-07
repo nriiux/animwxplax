@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, Film } from "lucide-react";
+import { ChevronLeft, Film, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery } from "@/lib/catalog-query";
 
@@ -62,13 +62,14 @@ function ContentPage() {
           <h2>Episodes</h2>
           <div className="settings-group">
             {data.episodes.map((e, i) => (
-              <div key={e.id} className="episode-row">
+              <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="episode-row">
                 <span className="episode-num">
                   {e.season != null ? `S${e.season} · ` : ""}
                   {e.number ?? i + 1}
                 </span>
                 <strong>{e.title || `Episode ${e.number ?? i + 1}`}</strong>
-              </div>
+                <Play className="episode-play" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </section>
