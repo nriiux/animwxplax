@@ -60,11 +60,11 @@ export const getCatalogItem = createServerFn({ method: "GET" })
     if (!content) return null;
     const { data: episodes } = await db
       .from("episodes")
-      .select("id, season, number, title, sort_order")
+      .select("id, season, number, title, url, stable_key, sort_order")
       .eq("content_id", data.id)
-      .order("sort_order")
       .limit(3000);
-    return { ...content, episodes: episodes ?? [] };
+    const sorted = sortChapters(episodes ?? []).map(({ url: _u, stable_key: _k, ...e }) => e);
+    return { ...content, episodes: sorted };
   });
 
 export const getEpisode = createServerFn({ method: "GET" })
@@ -73,20 +73,22 @@ export const getEpisode = createServerFn({ method: "GET" })
     const db = publicClient();
     const { data: ep, error } = await db
       .from("episodes")
-      .select("id, content_id, season, number, title, playback_urls, sort_order")
+      .select("id, content_id, season, number, title, url, stable_key, playback_urls, sort_order")
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error("Could not load episode");
     if (!ep) return null;
     const [{ data: content }, { data: siblings }] = await Promise.all([
       db.from("contents").select("id, title, cover_url").eq("id", ep.content_id).maybeSingle(),
-      db.from("episodes").select("id, sort_order").eq("content_id", ep.content_id).order("sort_order").limit(3000),
+      db.from("episodes").select("id, number, title, url, stable_key, sort_order").eq("content_id", ep.content_id).limit(3000),
     ]);
-    const list = siblings ?? [];
+    const list = sortChapters(siblings ?? []);
     const idx = list.findIndex((s) => s.id === ep.id);
     const playback = Array.isArray(ep.playback_urls) ? (ep.playback_urls as string[]) : [];
+    const { url: _u, stable_key: _k, ...rest } = ep;
     return {
-      ...ep,
+      ...rest,
+      chapter: idx >= 0 ? list[idx]!.chapter : chapterNumber(ep),
       playback_urls: playback,
       content: content ?? null,
       prevId: idx > 0 ? list[idx - 1]!.id : null,

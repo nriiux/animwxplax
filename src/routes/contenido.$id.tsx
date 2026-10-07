@@ -61,13 +61,10 @@ function ContentPage() {
         <section className="settings-section">
           <h2>Episodes</h2>
           <div className="settings-group">
-            {data.episodes.map((e, i) => (
+            {data.episodes.map((e) => (
               <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="episode-row">
-                <span className="episode-num">
-                  {e.season != null ? `S${e.season} · ` : ""}
-                  {e.number ?? i + 1}
-                </span>
-                <strong>{e.title || `Episode ${e.number ?? i + 1}`}</strong>
+                <span className="episode-num">{e.chapter}</span>
+                <strong>Capítulo {e.chapter}</strong>
                 <Play className="episode-play" aria-hidden="true" />
               </Link>
             ))}
