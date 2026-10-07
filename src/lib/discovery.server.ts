@@ -6,12 +6,14 @@ import type {
   SyncProgress,
 } from "./discovery-types";
 
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 15_000;
 const MAX_CONTENT_PAGES = 24;
-const MAX_EPISODE_PAGES = 40;
-const CONCURRENCY = 4;
+const MAX_EPISODE_PAGES = 160;
+const CONCURRENCY = 6;
 const UA =
-  "Mozilla/5.0 (compatible; VideoCatalogBot/1.0; +https://lovable.app) AppleWebKit/537.36 (KHTML, like Gecko)";
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const UA_DESKTOP =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 export class FetchError extends Error {
   constructor(
@@ -35,17 +37,20 @@ function describeStatus(status: number) {
   return `Unexpected response (${status})`;
 }
 
-async function fetchOnce(url: string): Promise<Page> {
+async function fetchOnce(url: string, ua = UA): Promise<Page> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
+    const origin = new URL(url).origin;
     const res = await fetch(url, {
       signal: controller.signal,
       redirect: "follow",
       headers: {
-        "user-agent": UA,
-        accept: "text/html,application/xhtml+xml,application/xml,application/json;q=0.9,*/*;q=0.8",
-        "accept-language": "es,en;q=0.8",
+        "user-agent": ua,
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.8",
+        "accept-language": "es-ES,es;q=0.9,en;q=0.8",
+        referer: origin + "/",
+        "cache-control": "no-cache",
       },
     });
     const contentType = res.headers.get("content-type") ?? "";
@@ -53,15 +58,13 @@ async function fetchOnce(url: string): Promise<Page> {
     const challenged =
       res.headers.has("cf-mitigated") ||
       /cf-chl|challenge-platform|Just a moment\.\.\.|captcha/i.test(body.slice(0, 5000));
-    if (challenged && (res.status === 403 || res.status === 503 || res.status === 429)) {
-      throw new FetchError("The site is protected by a security check; it was not bypassed.", "blocked", res.status);
-    }
+    if (challenged) throw new FetchError("The site is protected by a security check.", "blocked", res.status);
     if (!res.ok) throw new FetchError(describeStatus(res.status), "http", res.status);
     return { url: res.url || url, body, contentType };
   } catch (err) {
     if (err instanceof FetchError) throw err;
     const e = err as { name?: string; message?: string; cause?: { code?: string } };
-    if (e.name === "AbortError") throw new FetchError("Timed out after 10 seconds", "timeout");
+    if (e.name === "AbortError") throw new FetchError("Timed out", "timeout");
     const code = e.cause?.code ?? "";
     if (/ENOTFOUND|EAI_AGAIN|DNS/i.test(code + (e.message ?? ""))) {
       throw new FetchError("Domain could not be resolved (DNS)", "dns");
@@ -72,16 +75,45 @@ async function fetchOnce(url: string): Promise<Page> {
   }
 }
 
+/** Fallback reader that fetches the page from a different network and returns raw HTML. */
+async function fetchViaReader(url: string): Promise<Page> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30_000);
+  try {
+    const res = await fetch(`https://r.jina.ai/${url}`, {
+      signal: controller.signal,
+      headers: { "x-return-format": "html", "x-no-cache": "true", accept: "text/html" },
+    });
+    const body = await res.text();
+    if (!res.ok || body.length < 200) throw new FetchError(describeStatus(res.status), "http", res.status);
+    return { url, body, contentType: "text/html" };
+  } catch (err) {
+    if (err instanceof FetchError) throw err;
+    throw new FetchError("Fallback reader failed", "network");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchPage(url: string): Promise<Page> {
+  let first: FetchError;
   try {
     return await fetchOnce(url);
   } catch (err) {
-    const e = err as FetchError;
-    const retryable =
-      e.code === "timeout" || e.code === "network" || (e.code === "http" && (e.status === 429 || (e.status ?? 0) >= 500));
-    if (!retryable) throw e;
-    await sleep(e.status === 429 ? 2500 : 900);
-    return fetchOnce(url);
+    first = err as FetchError;
+  }
+  if (first.code === "dns") throw first;
+  if (first.code === "http" && first.status === 404) throw first;
+  await sleep(first.status === 429 ? 2500 : 600);
+  try {
+    return await fetchOnce(url, UA_DESKTOP);
+  } catch {
+    /* try the fallback reader */
+  }
+  try {
+    return await fetchViaReader(url);
+  } catch {
+    throw first;
   }
 }
 
@@ -243,22 +275,96 @@ function meta(root: HTMLElement, ...keys: string[]) {
   return null;
 }
 
+const EMBED_HOSTS =
+  /(?:streamtape|streamwish|filemoon|dood|voe\.sx|mp4upload|ok\.ru\/videoembed|mega\.nz\/embed|yourupload|vidhide|streamsb|sbembed|uqload|mixdrop|fembed|vidguard|lulustream|burstcloud|upstream|netu|hqq|youtube\.com\/embed|player\.vimeo|dailymotion\.com\/embed|drive\.google\.com\/file|embed|\/e\/|\/v\/|player)/i;
+
+function tryBase64(s: string): string | null {
+  if (!/^[A-Za-z0-9+/=]{16,}$/.test(s)) return null;
+  try {
+    const d = atob(s);
+    return /^https?:\/\//.test(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
   const urls = new Set<string>();
   const add = (v: string | null | undefined) => {
-    const a = absolute(v ?? null, base);
+    if (!v) return;
+    const b = tryBase64(v.trim());
+    const a = absolute(b ?? v, base);
     if (a) urls.add(a);
   };
   root.querySelectorAll("iframe, embed").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
   root.querySelectorAll("video, video source, audio source").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
+  root
+    .querySelectorAll("[data-video], [data-player], [data-embed], [data-url], [data-link], [data-src]")
+    .forEach((el) => {
+      for (const k of ["data-video", "data-player", "data-embed", "data-url", "data-link", "data-src"]) {
+        const v = el.getAttribute(k);
+        if (!v) continue;
+        const dec = tryBase64(v) ?? v;
+        if (/\.(m3u8|mp4|webm)/i.test(dec) || EMBED_HOSTS.test(dec)) add(dec);
+      }
+    });
+  root.querySelectorAll("option[value]").forEach((el) => {
+    const v = el.getAttribute("value") ?? "";
+    const dec = tryBase64(v) ?? v;
+    if (/^https?:\/\//.test(dec) && EMBED_HOSTS.test(dec)) add(dec);
+  });
   add(meta(root, "og:video", "og:video:url", "og:video:secure_url", "twitter:player"));
   for (const o of ld) {
     add(ldString(o["embedUrl"]));
     add(ldString(o["contentUrl"]));
   }
-  const media = raw.match(/https?:\\?\/\\?\/[^"'\s<>]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>]*)?/gi) ?? [];
-  media.slice(0, 15).forEach((m) => add(m.replace(/\\\//g, "/")));
-  return [...urls].filter((u) => !/doubleclick|googlesyndication|google-analytics|facebook\.com\/plugins/i.test(u)).slice(0, 20);
+  const unescaped = raw.replace(/\\\//g, "/");
+  const media = unescaped.match(/https?:\/\/[^"'\s<>\\]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>\\]*)?/gi) ?? [];
+  media.slice(0, 15).forEach(add);
+  // Player URLs stored inside scripts (e.g. var videos = {...})
+  for (const s of root.querySelectorAll("script")) {
+    const txt = s.textContent.replace(/\\\//g, "/");
+    if (!/video|player|embed|server|iframe/i.test(txt)) continue;
+    const found = txt.match(/https?:\/\/[^"'\s<>\\]+/g) ?? [];
+    found
+      .filter((u) => EMBED_HOSTS.test(u) && !/\.(js|css|png|jpe?g|gif|svg|webp|woff2?)(\?|$)/i.test(u))
+      .slice(0, 15)
+      .forEach(add);
+  }
+  return [...urls]
+    .filter((u) => {
+      try {
+        const x = new URL(u);
+        return x.hostname.includes(".") && x.pathname.length > 2;
+      } catch {
+        return false;
+      }
+    })
+    .filter(
+      (u) =>
+        !/doubleclick|googlesyndication|google-analytics|googletagmanager|facebook\.com\/plugins|disqus|recaptcha|\.(js|css|png|jpe?g|gif|svg|webp)(\?|$)/i.test(u),
+    )
+    .slice(0, 20);
+}
+
+/** Episode lists that are only defined in JavaScript (e.g. `var episodes = [[12,id],...]`). */
+function scriptEpisodes(raw: string, base: string): DiscoveredEpisode[] {
+  const info = /anime_info\s*=\s*\[([^\]]+)\]/.exec(raw);
+  const list = /var\s+episodes\s*=\s*(\[\s*\[[\s\S]*?\]\s*\])\s*;/.exec(raw);
+  if (!info || !list) return [];
+  try {
+    const parts = JSON.parse(`[${info[1]}]`) as string[];
+    const slug = parts[2] ?? parts[parts.length - 1];
+    const arr = JSON.parse(list[1]!) as number[][];
+    const origin = new URL(base).origin;
+    return arr.map((row) => {
+      const n = Number(row[0]);
+      const url = `${origin}/ver/${slug}-${n}`;
+      return { key: `s1e${n}`, season: null, number: n, title: `Episode ${n}`, url, playback: [] };
+    });
+  } catch {
+    return [];
+  }
 }
 
 function parseNumber(s: string | null | undefined): number | null {
@@ -367,7 +473,14 @@ function analyzeHtml(page: Page): PageInfo {
     const path = new URL(url).pathname;
     const img = el.querySelector("img");
     const textMatch = EP_TEXT.exec(text);
-    const hrefMatch = EP_HREF.exec(path);
+    // Child or sibling numbered paths: /series/slug/12 or /ver/slug-12
+    const basePath = new URL(base).pathname.replace(/\/+$/, "");
+    const slug = basePath.split("/").pop() ?? "";
+    const childNum =
+      (basePath && path.replace(/\/+$/, "").startsWith(basePath + "/") && /^\/(\d{1,4})$/.exec(path.replace(/\/+$/, "").slice(basePath.length))) ||
+      (slug.length > 2 && new RegExp(`/${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d{1,4})/?$`).exec(path)) ||
+      null;
+    const hrefMatch = EP_HREF.exec(path) ?? childNum;
     const looksEpisode = !!(textMatch || hrefMatch);
     if (looksEpisode) {
       const num = parseNumber(textMatch?.[1] ?? hrefMatch?.[1] ?? TRAILING_NUM.exec(path)?.[1]);
@@ -383,6 +496,7 @@ function analyzeHtml(page: Page): PageInfo {
   }
 
   for (const data of readEmbeddedJson(root)) walkEmbedded(data, base, cards);
+  for (const ep of scriptEpisodes(page.body, base)) pushEp(ep);
 
   const listedUrls: string[] = [];
   for (const o of ld) {
