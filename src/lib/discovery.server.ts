@@ -275,22 +275,88 @@ function meta(root: HTMLElement, ...keys: string[]) {
   return null;
 }
 
+const EMBED_HOSTS =
+  /(?:streamtape|streamwish|filemoon|dood|voe\.sx|mp4upload|ok\.ru\/videoembed|mega\.nz\/embed|yourupload|vidhide|streamsb|sbembed|uqload|mixdrop|fembed|vidguard|lulustream|burstcloud|upstream|netu|hqq|youtube\.com\/embed|player\.vimeo|dailymotion\.com\/embed|drive\.google\.com\/file|embed|\/e\/|\/v\/|player)/i;
+
+function tryBase64(s: string): string | null {
+  if (!/^[A-Za-z0-9+/=]{16,}$/.test(s)) return null;
+  try {
+    const d = atob(s);
+    return /^https?:\/\//.test(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
   const urls = new Set<string>();
   const add = (v: string | null | undefined) => {
-    const a = absolute(v ?? null, base);
+    if (!v) return;
+    const b = tryBase64(v.trim());
+    const a = absolute(b ?? v, base);
     if (a) urls.add(a);
   };
   root.querySelectorAll("iframe, embed").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
   root.querySelectorAll("video, video source, audio source").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
+  root
+    .querySelectorAll("[data-video], [data-player], [data-embed], [data-url], [data-link], [data-src]")
+    .forEach((el) => {
+      for (const k of ["data-video", "data-player", "data-embed", "data-url", "data-link", "data-src"]) {
+        const v = el.getAttribute(k);
+        if (!v) continue;
+        const dec = tryBase64(v) ?? v;
+        if (/\.(m3u8|mp4|webm)/i.test(dec) || EMBED_HOSTS.test(dec)) add(dec);
+      }
+    });
+  root.querySelectorAll("option[value]").forEach((el) => {
+    const v = el.getAttribute("value") ?? "";
+    const dec = tryBase64(v) ?? v;
+    if (/^https?:\/\//.test(dec) && EMBED_HOSTS.test(dec)) add(dec);
+  });
   add(meta(root, "og:video", "og:video:url", "og:video:secure_url", "twitter:player"));
   for (const o of ld) {
     add(ldString(o["embedUrl"]));
     add(ldString(o["contentUrl"]));
   }
-  const media = raw.match(/https?:\\?\/\\?\/[^"'\s<>]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>]*)?/gi) ?? [];
-  media.slice(0, 15).forEach((m) => add(m.replace(/\\\//g, "/")));
-  return [...urls].filter((u) => !/doubleclick|googlesyndication|google-analytics|facebook\.com\/plugins/i.test(u)).slice(0, 20);
+  const unescaped = raw.replace(/\\\//g, "/");
+  const media = unescaped.match(/https?:\/\/[^"'\s<>\\]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>\\]*)?/gi) ?? [];
+  media.slice(0, 15).forEach(add);
+  // Player URLs stored inside scripts (e.g. var videos = {...})
+  for (const s of root.querySelectorAll("script")) {
+    const txt = s.textContent.replace(/\\\//g, "/");
+    if (!/video|player|embed|server|iframe/i.test(txt)) continue;
+    const found = txt.match(/https?:\/\/[^"'\s<>\\]+/g) ?? [];
+    found
+      .filter((u) => EMBED_HOSTS.test(u) && !/\.(js|css|png|jpe?g|gif|svg|webp|woff2?)(\?|$)/i.test(u))
+      .slice(0, 15)
+      .forEach(add);
+  }
+  return [...urls]
+    .filter(
+      (u) =>
+        !/doubleclick|googlesyndication|google-analytics|googletagmanager|facebook\.com\/plugins|disqus|recaptcha|\.(js|css|png|jpe?g|gif|svg|webp)(\?|$)/i.test(u),
+    )
+    .slice(0, 20);
+}
+
+/** Episode lists that are only defined in JavaScript (e.g. `var episodes = [[12,id],...]`). */
+function scriptEpisodes(raw: string, base: string): DiscoveredEpisode[] {
+  const info = /anime_info\s*=\s*\[([^\]]+)\]/.exec(raw);
+  const list = /var\s+episodes\s*=\s*(\[\s*\[[\s\S]*?\]\s*\])\s*;/.exec(raw);
+  if (!info || !list) return [];
+  try {
+    const parts = JSON.parse(`[${info[1]}]`) as string[];
+    const slug = parts[2] ?? parts[parts.length - 1];
+    const arr = JSON.parse(list[1]!) as number[][];
+    const origin = new URL(base).origin;
+    return arr.map((row) => {
+      const n = Number(row[0]);
+      const url = `${origin}/ver/${slug}-${n}`;
+      return { key: `s1e${n}`, season: null, number: n, title: `Episode ${n}`, url, playback: [] };
+    });
+  } catch {
+    return [];
+  }
 }
 
 function parseNumber(s: string | null | undefined): number | null {
@@ -415,6 +481,7 @@ function analyzeHtml(page: Page): PageInfo {
   }
 
   for (const data of readEmbeddedJson(root)) walkEmbedded(data, base, cards);
+  for (const ep of scriptEpisodes(page.body, base)) pushEp(ep);
 
   const listedUrls: string[] = [];
   for (const o of ld) {
