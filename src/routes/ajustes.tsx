@@ -18,22 +18,15 @@ export const Route = createFileRoute("/ajustes")({
   component: SettingsPage,
 });
 
-function SettingToggle({
-  label,
-  description,
-  defaultChecked = false,
-}: {
-  label: string;
-  description: string;
-  defaultChecked?: boolean;
-}) {
+function SettingToggle({ label, description, pref }: { label: string; description: string; pref: keyof Prefs }) {
+  const prefs = usePrefs();
   return (
     <div className="settings-row">
       <div className="settings-row-copy">
         <strong>{label}</strong>
         <span>{description}</span>
       </div>
-      <Switch aria-label={label} defaultChecked={defaultChecked} />
+      <Switch className="pref-switch" aria-label={label} checked={prefs[pref]} onCheckedChange={(v) => setPref(pref, v)} />
     </div>
   );
 }

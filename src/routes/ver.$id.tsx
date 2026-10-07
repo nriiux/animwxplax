@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
 
@@ -43,6 +44,8 @@ function PlayerPage() {
         .sort((a, b) => rank[kindOf(a)] - rank[kindOf(b)]),
     [data],
   );
+  const prefs = usePrefs();
+  const navigate = useNavigate();
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [id]);
   const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
@@ -64,7 +67,7 @@ function PlayerPage() {
         </Link>
       )}
       <div className="player-frame">
-        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} /> : (
+        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onEnded={() => prefs.autoNext && data.nextId && navigate({ to: "/ver/$id", params: { id: data.nextId } })} /> : (
           <div className="player-empty">No playable video was found for this episode yet. It will appear after the next sync.</div>
         )}
       </div>
@@ -91,7 +94,7 @@ function PlayerPage() {
   );
 }
 
-function Player({ src, poster, onFail }: { src: string; poster?: string | undefined; onFail: () => void }) {
+function Player({ src, poster, onFail, autoPlay, onEnded }: { src: string; poster?: string | undefined; onFail: () => void; autoPlay: boolean; onEnded: () => void }) {
   const kind = kindOf(src);
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -136,7 +139,8 @@ function Player({ src, poster, onFail }: { src: string; poster?: string | undefi
       poster={poster}
       controls
       playsInline
-      autoPlay
+      autoPlay={autoPlay}
+      onEnded={onEnded}
       onError={onFail}
     />
   );
