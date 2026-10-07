@@ -10,6 +10,6 @@
 <!-- LOVABLE:END -->
 
 - Keep the four primary video-app destinations as separate TanStack routes inside a shared persistent mobile shell, so navigation stays type-safe and consistent.
-- Admin features use a password-signed token (no user accounts) verified inside every admin server function, because the app has a single operator.
+- Admin features use an email+password sign-in issuing a signed token (no user accounts) verified inside every admin server function, because the app has a single operator.
 - Sync merges discovered content and never deletes rows, so a failed or partial scrape cannot wipe the catalog.
 - Episodes play only inside the in-app player route (/ver/$id) using stored playback URLs; original source pages are never linked to users, because sources exist only for scraping.

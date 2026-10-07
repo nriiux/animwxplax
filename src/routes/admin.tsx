@@ -46,6 +46,7 @@ function AdminPage() {
 
 function Login({ onToken }: { onToken: (t: string) => void }) {
   const login = useServerFn(adminLogin);
+  const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,15 +57,16 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
         e.preventDefault();
         setBusy(true); setErr("");
         try {
-          const r = await login({ data: { password: pw } });
+          const r = await login({ data: { email, password: pw } });
           if (r.ok) onToken(r.token); else setErr(r.error);
         } catch { setErr("Could not sign in"); }
         setBusy(false);
       }}
     >
-      <input className="admin-input" type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <input className="admin-input" type="email" autoComplete="username" autoCapitalize="none" placeholder="Admin email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input className="admin-input" type="password" autoComplete="current-password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
       {err && <p className="admin-error">{err}</p>}
-      <button className="admin-button" disabled={busy || !pw}>{busy ? "Signing in…" : "Sign in"}</button>
+      <button className="admin-button" disabled={busy || !pw || !email}>{busy ? "Signing in…" : "Sign in"}</button>
     </form>
   );
 }
