@@ -6,7 +6,8 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { usePrefs } from "@/lib/prefs";
 
 type NavItem = {
   label: string;
@@ -23,6 +24,10 @@ const navItems: NavItem[] = [
 ];
 
 export function VideoShell({ children }: { children: ReactNode }) {
+  const { reduceMotion } = usePrefs();
+  useEffect(() => {
+    document.documentElement.classList.toggle("reduce-motion", reduceMotion);
+  }, [reduceMotion]);
   return (
     <div className="app-stage">
       <div className="app-frame">

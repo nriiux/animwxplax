@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, ChevronRight, Code, Globe, Instagram, MapPin } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
+import { setPref, usePrefs, type Prefs } from "@/lib/prefs";
 import profile from "@/assets/profile-lain.jpeg.asset.json";
 
 export const Route = createFileRoute("/ajustes")({
@@ -18,22 +19,15 @@ export const Route = createFileRoute("/ajustes")({
   component: SettingsPage,
 });
 
-function SettingToggle({
-  label,
-  description,
-  defaultChecked = false,
-}: {
-  label: string;
-  description: string;
-  defaultChecked?: boolean;
-}) {
+function SettingToggle({ label, description, pref }: { label: string; description: string; pref: keyof Prefs }) {
+  const prefs = usePrefs();
   return (
     <div className="settings-row">
       <div className="settings-row-copy">
         <strong>{label}</strong>
         <span>{description}</span>
       </div>
-      <Switch aria-label={label} defaultChecked={defaultChecked} />
+      <Switch className="pref-switch" aria-label={label} checked={prefs[pref]} onCheckedChange={(v) => setPref(pref, v)} />
     </div>
   );
 }
@@ -89,7 +83,9 @@ function SettingsPage() {
       <section className="settings-section">
         <h2>Viewing</h2>
         <div className="settings-group">
-          <SettingToggle label="Reduce motion" description="Limit interface animations" defaultChecked />
+          <SettingToggle label="Autoplay" description="Start episodes as soon as they open" pref="autoplay" />
+          <SettingToggle label="Next episode automatically" description="Jump to the next episode when one ends" pref="autoNext" />
+          <SettingToggle label="Reduce motion" description="Limit interface animations" pref="reduceMotion" />
         </div>
       </section>
     </VideoShell>
