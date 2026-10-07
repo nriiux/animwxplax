@@ -9,9 +9,9 @@ export const Route = createFileRoute("/admin")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Admin — Video" },
+      { title: "Admin — AniVell" },
       { name: "description", content: "Manage content sources and synchronization." },
-      { property: "og:title", content: "Admin — Video" },
+      { property: "og:title", content: "Admin — AniVell" },
       { property: "og:description", content: "Manage content sources and synchronization." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -12,10 +12,10 @@ export const Route = createFileRoute("/ver/$id")({
     const t = `${loaderData?.content?.title ?? "Episode"} · ${loaderData?.title ?? `Episode ${loaderData?.number ?? ""}`}`;
     return {
       meta: [
-        { title: `${t} — Video` },
-        { name: "description", content: `Watch ${t} on Video.` },
-        { property: "og:title", content: `${t} — Video` },
-        { property: "og:description", content: `Watch ${t} on Video.` },
+        { title: `${t} — AniVell` },
+        { name: "description", content: `Watch ${t} on AniVell.` },
+        { property: "og:title", content: `${t} — AniVell` },
+        { property: "og:description", content: `Watch ${t} on AniVell.` },
         { property: "og:type", content: "video.episode" },
         { name: "twitter:card", content: "summary" },
       ],

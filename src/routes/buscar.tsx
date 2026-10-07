@@ -9,10 +9,10 @@ import { catalogQuery } from "@/lib/catalog-query";
 export const Route = createFileRoute("/buscar")({
   head: () => ({
     meta: [
-      { title: "Search — Video" },
-      { name: "description", content: "Search every series and movie in Video." },
-      { property: "og:title", content: "Search — Video" },
-      { property: "og:description", content: "Search every series and movie in Video." },
+      { title: "Search — AniVell" },
+      { name: "description", content: "Search every series and movie in AniVell." },
+      { property: "og:title", content: "Search — AniVell" },
+      { property: "og:description", content: "Search every series and movie in AniVell." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

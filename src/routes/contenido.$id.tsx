@@ -8,12 +8,12 @@ export const Route = createFileRoute("/contenido/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(contentQuery(params.id)),
   head: ({ loaderData }) => {
     const t = loaderData?.title ?? "Content";
-    const d = loaderData?.description?.slice(0, 150) ?? `Episodes of ${t} on Video.`;
+    const d = loaderData?.description?.slice(0, 150) ?? `Episodes of ${t} on AniVell.`;
     return {
       meta: [
-        { title: `${t} — Video` },
+        { title: `${t} — AniVell` },
         { name: "description", content: d },
-        { property: "og:title", content: `${t} — Video` },
+        { property: "og:title", content: `${t} — AniVell` },
         { property: "og:description", content: d },
         { property: "og:type", content: "video.tv_show" },
         { name: "twitter:card", content: "summary" },

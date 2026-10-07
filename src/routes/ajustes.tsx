@@ -8,9 +8,9 @@ import profile from "@/assets/profile-lain.jpeg";
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
     meta: [
-      { title: "Settings — Video" },
+      { title: "Settings — AniVell" },
       { name: "description", content: "Playback, viewing, and developer information for Video." },
-      { property: "og:title", content: "Settings — Video" },
+      { property: "og:title", content: "Settings — AniVell" },
       { property: "og:description", content: "Playback, viewing, and developer information for Video." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
