@@ -482,3 +482,4 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important;
 }
 .admin-app { padding-bottom: 2rem; }
+.pref-switch > span { translate: none !important; }
