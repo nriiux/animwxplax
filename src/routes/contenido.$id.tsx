@@ -8,7 +8,7 @@ export const Route = createFileRoute("/contenido/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(contentQuery(params.id)),
   head: ({ loaderData }) => {
     const t = loaderData?.title ?? "Content";
-    const d = loaderData?.description?.slice(0, 150) ?? `Episodes of ${t} on AniVell.`;
+    const d = loaderData?.description?.slice(0, 150) ?? `Capítulos de ${t} en AniVell.`;
     return {
       meta: [
         { title: `${t} — AniVell` },
@@ -53,21 +53,18 @@ function ContentPage() {
         </div>
         <div>
           <h1>{data.title}</h1>
-          <span>{data.episodes.length ? `${data.episodes.length} episodes` : data.kind === "movie" ? "Movie" : "Series"}</span>
+          <span>{data.episodes.length ? `${data.episodes.length} capítulos` : data.kind === "movie" ? "Movie" : "Series"}</span>
         </div>
       </div>
       {data.description && <p className="content-description">{data.description}</p>}
       {data.episodes.length > 0 && (
         <section className="settings-section">
-          <h2>Episodes</h2>
+          <h2>Capítulos</h2>
           <div className="settings-group">
-            {data.episodes.map((e, i) => (
+            {data.episodes.map((e) => (
               <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="episode-row">
-                <span className="episode-num">
-                  {e.season != null ? `S${e.season} · ` : ""}
-                  {e.number ?? i + 1}
-                </span>
-                <strong>{e.title || `Episode ${e.number ?? i + 1}`}</strong>
+                <span className="episode-num">{e.chapter}</span>
+                <strong>Capítulo {e.chapter}</strong>
                 <Play className="episode-play" aria-hidden="true" />
               </Link>
             ))}

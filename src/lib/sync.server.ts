@@ -1,3 +1,4 @@
+import { chapterNumber } from "./chapter-number";
 import { discover } from "./discovery.server";
 import type { DiscoveryResult } from "./discovery-types";
 
@@ -72,15 +73,16 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
       if (old) stats.episodesUpdated++;
       else stats.episodesAdded++;
       const oldPlayback = Array.isArray(old?.playback_urls) ? (old!.playback_urls as string[]) : [];
+      const num = chapterNumber({ number: e.number ?? old?.number ?? null, title: e.title, url: e.url, stable_key: e.key }, i);
       return {
         content_id: contentId,
         stable_key: e.key,
         season: e.season ?? old?.season ?? null,
-        number: e.number ?? old?.number ?? null,
+        number: num,
         title: e.title ?? old?.title ?? null,
         url: e.url ?? old?.url ?? null,
         playback_urls: e.playback.length ? e.playback : oldPlayback,
-        sort_order: i,
+        sort_order: Math.round(num * 100),
         last_seen_at: now,
         updated_at: now,
       };
