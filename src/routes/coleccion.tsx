@@ -8,10 +8,10 @@ import { catalogQuery } from "@/lib/catalog-query";
 export const Route = createFileRoute("/coleccion")({
   head: () => ({
     meta: [
-      { title: "Collection — Video" },
-      { name: "description", content: "The full collection of series and movies in Video." },
-      { property: "og:title", content: "Collection — Video" },
-      { property: "og:description", content: "The full collection of series and movies in Video." },
+      { title: "Collection — AniVell" },
+      { name: "description", content: "The full collection of series and movies in AniVell." },
+      { property: "og:title", content: "Collection — AniVell" },
+      { property: "og:description", content: "The full collection of series and movies in AniVell." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
