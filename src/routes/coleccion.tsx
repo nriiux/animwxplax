@@ -25,7 +25,7 @@ function CollectionPage() {
   const sorted = [...data].sort((a, b) => a.title.localeCompare(b.title));
   return (
     <VideoShell>
-      <ScreenHeader title="Collection" />
+      <ScreenHeader title="collection" />
       {sorted.length ? (
         <CatalogGrid items={sorted} />
       ) : (

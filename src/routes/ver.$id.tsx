@@ -6,6 +6,7 @@ import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
 import { setEpStatus } from "@/lib/progress";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/ver/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(episodeQuery(params.id)),
@@ -46,6 +47,7 @@ function PlayerPage() {
     [data],
   );
   const prefs = usePrefs();
+  const t = useT();
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [id]);
@@ -60,7 +62,7 @@ function PlayerPage() {
       </VideoShell>
     );
   const src = sources[active];
-  const label = `Capítulo ${data.chapter}`;
+  const label = t.chapter(data.chapter);
 
   return (
     <VideoShell>
@@ -71,27 +73,27 @@ function PlayerPage() {
       )}
       <div className="player-frame">
         {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onProgress={finish} onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }} /> : (
-          <div className="player-empty">No playable video was found for this episode yet. It will appear after the next sync.</div>
+          <div className="player-empty">{t("noVideo")}</div>
         )}
       </div>
       <div className="player-title">
         <h1>{label}</h1>
         <span>
-          {data.season != null ? `Season ${data.season} · ` : ""}Capítulo {data.chapter}
+          {data.season != null ? `S${data.season} · ` : ""}{label}
         </span>
       </div>
       {sources.length > 1 && (
         <div className="player-servers">
           {sources.map((s, i) => (
             <button key={s} className="player-chip" data-active={i === active} onClick={() => setActive(i)}>
-              Server {i + 1}
+              {t("server")} {i + 1}
             </button>
           ))}
         </div>
       )}
       <div className="player-nav">
-        {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}>Previous</Link> : <span>Previous</span>}
-        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>Next</Link> : <span>Next</span>}
+        {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}>{t("previous")}</Link> : <span>{t("previous")}</span>}
+        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>{t("next")}</Link> : <span>{t("next")}</span>}
       </div>
     </VideoShell>
   );

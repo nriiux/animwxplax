@@ -23,8 +23,8 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
   errorComponent: () => (
     <VideoShell>
-      <ScreenHeader title="Home" />
-      <p className="catalog-note">Could not load content.</p>
+      <ScreenHeader title="home" />
+      <Note k="couldNotLoad" />
     </VideoShell>
   ),
   component: Index,
@@ -34,10 +34,10 @@ function Index() {
   const { data } = useSuspenseQuery(catalogQuery);
   return (
     <VideoShell>
-      <ScreenHeader title="Home" />
+      <ScreenHeader title="home" />
       {data.length ? (
         <>
-          <h2 className="catalog-heading">Recently updated</h2>
+          <Heading k="recentlyUpdated" />
           <CatalogGrid items={data.slice(0, 60)} />
         </>
       ) : (
