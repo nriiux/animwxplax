@@ -53,7 +53,7 @@ function ContentPage() {
         </div>
         <div>
           <h1>{data.title}</h1>
-          <span>{data.episodes.length ? `${data.episodes.length} episodes` : data.kind === "movie" ? "Movie" : "Series"}</span>
+          <span>{data.episodes.length ? `${data.episodes.length} capítulos` : data.kind === "movie" ? "Movie" : "Series"}</span>
         </div>
       </div>
       {data.description && <p className="content-description">{data.description}</p>}
