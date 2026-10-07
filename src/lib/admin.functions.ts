@@ -18,11 +18,11 @@ async function guard(token: string) {
 }
 
 export const adminLogin = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ password: z.string().min(1).max(200) }).parse(d))
+  .inputValidator((d) => z.object({ email: z.string().max(200), password: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data }) => {
     const { checkPassword, issueToken } = await import("./admin-auth.server");
     await new Promise((r) => setTimeout(r, 400));
-    if (!checkPassword(data.password)) return { ok: false as const, error: "Incorrect password" };
+    if (!checkPassword(data.email, data.password)) return { ok: false as const, error: "Incorrect email or password" };
     return { ok: true as const, token: issueToken() };
   });
 

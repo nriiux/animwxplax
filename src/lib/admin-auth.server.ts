@@ -10,11 +10,14 @@ function secret() {
 
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
 
-export function checkPassword(password: string) {
-  const expected = process.env["ADMIN_PASSWORD"];
-  if (!expected) throw new Error("Server configuration error");
+export function checkPassword(email: string, password: string) {
+  const expected = process.env["ADMIN_LOGIN_PASSWORD"] ?? process.env["ADMIN_PASSWORD"];
+  const expectedEmail = (process.env["ADMIN_EMAIL"] ?? "").trim().toLowerCase();
+  if (!expected || !expectedEmail) throw new Error("Server configuration error");
   const d = (v: string) => createHash("sha256").update(v).digest();
-  return timingSafeEqual(d(password), d(expected));
+  const emailOk = timingSafeEqual(d(email.trim().toLowerCase()), d(expectedEmail));
+  const passOk = timingSafeEqual(d(password), d(expected));
+  return emailOk && passOk;
 }
 
 export function issueToken() {
