@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { VideoShell } from "@/components/video-shell";
@@ -117,7 +117,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     return r;
   };
 
-  const addAndSync = async (e: React.FormEvent) => {
+  const addAndSync = async (e: FormEvent) => {
     e.preventDefault();
     setErr(""); setOk(""); setBusy(true);
     const clean = url.trim();
