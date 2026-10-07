@@ -7,12 +7,17 @@ import { catalogQuery } from "@/lib/catalog-query";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Home — Video" },
-      { name: "description", content: "Latest series and movies synced to Video." },
-      { property: "og:title", content: "Home — Video" },
-      { property: "og:description", content: "Latest series and movies synced to Video." },
+      { title: "AniVell" },
+      { name: "description", content: "AniVell is a modern anime platform crafted by Marlon, built with a clean design, smooth experience, and a passion for discovering great stories." },
+      { property: "og:title", content: "AniVell" },
+      { property: "og:description", content: "AniVell is a modern anime platform crafted by Marlon, built with a clean design, smooth experience, and a passion for discovering great stories." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { property: "og:url", content: "https://animexwo.vercel.app/" },
+      { property: "og:image", content: "https://animexwo.vercel.app/og-cover.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://animexwo.vercel.app/og-cover.jpg" },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
