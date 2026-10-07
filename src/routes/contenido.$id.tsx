@@ -1,8 +1,47 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, Film, Play } from "lucide-react";
+import { useState } from "react";
+import { ChevronLeft, Film, LayoutGrid, List, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery } from "@/lib/catalog-query";
+import { useProgress } from "@/lib/progress";
+
+type Ep = { id: string; chapter: number; title: string | null };
+
+function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null }) {
+  const [grid, setGrid] = useState(false);
+  const progress = useProgress();
+  return (
+    <section className="chapters">
+      <div className="chapters-head">
+        <h2>Capítulos</h2>
+        <div className="chapters-toggle">
+          <button aria-label="Lista" data-active={!grid} onClick={() => setGrid(false)}><List /></button>
+          <button aria-label="Cuadrícula" data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
+        </div>
+      </div>
+      <p className="chapters-meta">{episodes.length} capítulos · Del primero al último</p>
+      <div className={grid ? "chapters-grid" : "chapters-list"}>
+        {episodes.map((e) => {
+          const desc = e.title && !/^\s*(cap[ií]tulo|episod(e|io)|ep\.?)\s*\d+\s*$/i.test(e.title) ? e.title : null;
+          return (
+            <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="chapter-card" data-status={progress[e.id] ?? "none"}>
+              <div className="chapter-thumb">
+                {cover ? <img src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}
+                <span className="chapter-play"><Play aria-hidden="true" /></span>
+              </div>
+              <div className="chapter-text">
+                <strong>Capítulo {e.chapter}</strong>
+                {desc && <span>{desc}</span>}
+                {progress[e.id] && <em>{progress[e.id] === "done" ? "Visto" : "En progreso"}</em>}
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export const Route = createFileRoute("/contenido/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(contentQuery(params.id)),
@@ -57,20 +96,7 @@ function ContentPage() {
         </div>
       </div>
       {data.description && <p className="content-description">{data.description}</p>}
-      {data.episodes.length > 0 && (
-        <section className="settings-section">
-          <h2>Capítulos</h2>
-          <div className="settings-group">
-            {data.episodes.map((e) => (
-              <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="episode-row">
-                <span className="episode-num">{e.chapter}</span>
-                <strong>Capítulo {e.chapter}</strong>
-                <Play className="episode-play" aria-hidden="true" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {data.episodes.length > 0 && <ChapterList episodes={data.episodes} cover={data.cover_url} />}
     </VideoShell>
   );
 }

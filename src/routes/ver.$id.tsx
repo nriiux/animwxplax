@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
+import { setEpStatus } from "@/lib/progress";
 
 export const Route = createFileRoute("/ver/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(episodeQuery(params.id)),
@@ -48,6 +49,8 @@ function PlayerPage() {
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [id]);
+  useEffect(() => setEpStatus(id, "watching"), [id]);
+  const finish = useCallback(() => setEpStatus(id, "done"), [id]);
   const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
 
   if (!data)
@@ -67,7 +70,7 @@ function PlayerPage() {
         </Link>
       )}
       <div className="player-frame">
-        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onEnded={() => prefs.autoNext && data.nextId && navigate({ to: "/ver/$id", params: { id: data.nextId } })} /> : (
+        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onProgress={finish} onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }} /> : (
           <div className="player-empty">No playable video was found for this episode yet. It will appear after the next sync.</div>
         )}
       </div>
@@ -88,13 +91,13 @@ function PlayerPage() {
       )}
       <div className="player-nav">
         {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}>Previous</Link> : <span>Previous</span>}
-        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }}>Next</Link> : <span>Next</span>}
+        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>Next</Link> : <span>Next</span>}
       </div>
     </VideoShell>
   );
 }
 
-function Player({ src, poster, onFail, autoPlay, onEnded }: { src: string; poster?: string | undefined; onFail: () => void; autoPlay: boolean; onEnded: () => void }) {
+function Player({ src, poster, onFail, autoPlay, onEnded, onProgress }: { src: string; poster?: string | undefined; onFail: () => void; autoPlay: boolean; onEnded: () => void; onProgress: () => void }) {
   const kind = kindOf(src);
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -141,6 +144,7 @@ function Player({ src, poster, onFail, autoPlay, onEnded }: { src: string; poste
       playsInline
       autoPlay={autoPlay}
       onEnded={onEnded}
+      onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration && v.currentTime / v.duration > 0.9) onProgress(); }}
       onError={onFail}
     />
   );
