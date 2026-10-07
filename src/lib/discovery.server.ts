@@ -465,7 +465,14 @@ function analyzeHtml(page: Page): PageInfo {
     const path = new URL(url).pathname;
     const img = el.querySelector("img");
     const textMatch = EP_TEXT.exec(text);
-    const hrefMatch = EP_HREF.exec(path);
+    // Child or sibling numbered paths: /series/slug/12 or /ver/slug-12
+    const basePath = new URL(base).pathname.replace(/\/+$/, "");
+    const slug = basePath.split("/").pop() ?? "";
+    const childNum =
+      (basePath && path.replace(/\/+$/, "").startsWith(basePath + "/") && /^\/(\d{1,4})$/.exec(path.replace(/\/+$/, "").slice(basePath.length))) ||
+      (slug.length > 2 && new RegExp(`/${slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}-(\\d{1,4})/?$`).exec(path)) ||
+      null;
+    const hrefMatch = EP_HREF.exec(path) ?? childNum;
     const looksEpisode = !!(textMatch || hrefMatch);
     if (looksEpisode) {
       const num = parseNumber(textMatch?.[1] ?? hrefMatch?.[1] ?? TRAILING_NUM.exec(path)?.[1]);
