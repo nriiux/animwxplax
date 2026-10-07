@@ -307,22 +307,32 @@
   padding: 0.8rem 0.85rem;
 }
 
-@utility developer-avatar {
-  width: 4rem;
-  height: 4rem;
+@utility developer-avatar-ring {
+  display: grid;
+  place-items: center;
+  width: 4.4rem;
+  height: 4.4rem;
   border-radius: 50%;
-  border: 2px solid var(--color-divider);
-  object-fit: cover;
-  object-position: center;
+  padding: 2.5px;
+  background: conic-gradient(from 210deg, oklch(0.55 0.24 264), oklch(0.72 0.16 240), oklch(0.45 0.26 268), oklch(0.55 0.24 264));
+  & img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2.5px solid var(--color-background);
+    object-fit: cover;
+    object-position: center 22%;
+  }
 }
 
 @utility developer-copy {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.13rem;
-  & strong { font-size: 1rem; }
-  & span { color: var(--color-muted-foreground); font-size: 0.78rem; }
+  gap: 0.2rem;
+  & strong { display: flex; align-items: center; gap: 0.35rem; font-size: 1rem; }
+  & strong svg { width: 1rem; height: 1rem; }
+  & span { color: var(--color-muted-foreground); font-size: 0.76rem; line-height: 1.35; }
 }
 
 @utility settings-link {
