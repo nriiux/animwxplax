@@ -332,6 +332,14 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
       .forEach(add);
   }
   return [...urls]
+    .filter((u) => {
+      try {
+        const x = new URL(u);
+        return x.hostname.includes(".") && x.pathname.length > 2;
+      } catch {
+        return false;
+      }
+    })
     .filter(
       (u) =>
         !/doubleclick|googlesyndication|google-analytics|googletagmanager|facebook\.com\/plugins|disqus|recaptcha|\.(js|css|png|jpe?g|gif|svg|webp)(\?|$)/i.test(u),
