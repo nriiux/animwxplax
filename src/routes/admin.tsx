@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { VideoShell } from "@/components/video-shell";
@@ -69,6 +69,8 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   );
 }
 
+type Tab = "add" | "sources" | "library";
+
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const list = useServerFn(listSources);
   const save = useServerFn(saveSource);
@@ -76,11 +78,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const del = useServerFn(deleteSource);
   const sync = useServerFn(syncSource);
   const detailFn = useServerFn(getSourceDetail);
+  const [tab, setTab] = useState<Tab>("add");
   const [sources, setSources] = useState<Source[]>([]);
-  const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
-  const [syncing, setSyncing] = useState<string | null>(null);
+  const [ok, setOk] = useState("");
+  const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<{ id: string; detail: Detail } | null>(null);
 
   const guard = useCallback(async <T,>(p: Promise<T>) => {
@@ -104,72 +107,116 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     return () => clearInterval(t);
   }, [sources, refresh]);
 
+  const runSync = async (id: string) => {
+    setErr("");
+    const p = sync({ data: { token, id } });
+    setTimeout(refresh, 800);
+    const r = await guard(p);
+    if (r?.error) setErr(r.error);
+    void refresh();
+    return r;
+  };
+
+  const addAndSync = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(""); setOk(""); setBusy(true);
+    const clean = url.trim();
+    let name = clean;
+    try { name = new URL(clean).hostname.replace(/^www\./, ""); } catch { /* validated server-side */ }
+    const existing = sources.find((s) => s.url === clean);
+    const r = existing ? { id: existing.id } : await guard(save({ data: { token, name, url: clean } }));
+    if (r) {
+      setUrl("");
+      setOk("Scanning… title, cover, description and episodes are being added automatically.");
+      void refresh();
+      const s = await runSync(r.id);
+      if (s && !s.error) setOk("Done. The content is now in the app.");
+      else setOk("");
+    }
+    setBusy(false);
+  };
+
+  const libraryLoad = async (id: string) => {
+    if (open?.id === id) return setOpen(null);
+    const d = await guard(detailFn({ data: { token, id } }));
+    if (d) setOpen({ id, detail: d });
+  };
+
   return (
     <>
-      <section className="settings-section">
-        <h2>Add source</h2>
-        <form
-          className="admin-form"
-          onSubmit={async (e) => {
-            e.preventDefault(); setErr("");
-            const r = await guard(save({ data: { token, name, url } }));
-            if (r) { setName(""); setUrl(""); void refresh(); }
-          }}
-        >
-          <input className="admin-input" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <input className="admin-input" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button className="admin-button" disabled={!name || !url}>Add source</button>
-        </form>
-        {err && <p className="admin-error">{err}</p>}
-      </section>
+      <div className="admin-tabs" role="tablist">
+        {([["add", "Add"], ["sources", "Sources"], ["library", "Library"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
+        ))}
+      </div>
 
-      <section className="settings-section">
-        <h2>Sources · syncs every 5 hours</h2>
-        <div className="settings-group">
-          {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
-          {sources.map((s) => {
-            const prog = s.progress as { stage?: string; done?: number; total?: number };
-            return (
-              <div key={s.id} className="admin-source">
-                <div className="settings-row-copy">
-                  <strong>{s.name}</strong>
-                  <span>{s.url}</span>
-                  <span>
-                    {s.status === "syncing"
-                      ? `Syncing… ${prog.stage ?? ""} ${prog.total ? `${prog.done ?? 0}/${prog.total}` : ""}`
-                      : `${s.contentCount} items · ${s.last_synced_at ? `last sync ${new Date(s.last_synced_at).toLocaleString()}` : "never synced"}`}
-                  </span>
-                  {s.last_error && <span className="admin-error">{s.last_error}</span>}
+      {tab === "add" && (
+        <section className="settings-section">
+          <h2>Add from link</h2>
+          <form className="admin-form" onSubmit={addAndSync}>
+            <input className="admin-input" placeholder="Paste the original page link" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <button className="admin-button" disabled={!url || busy}>{busy ? "Scanning…" : "Add automatically"}</button>
+          </form>
+          <p className="admin-hint">Everything else is automatic: name, cover, description and every episode are detected and added. Sources also update by themselves every 5 hours.</p>
+          {ok && <p className="admin-ok">{ok}</p>}
+          {err && <p className="admin-error">{err}</p>}
+        </section>
+      )}
+
+      {tab === "sources" && (
+        <section className="settings-section">
+          <h2>Sources · auto-sync every 5 hours</h2>
+          {err && <p className="admin-error">{err}</p>}
+          <div className="settings-group">
+            {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
+            {sources.map((s) => {
+              const prog = s.progress as { stage?: string; done?: number; total?: number };
+              return (
+                <div key={s.id} className="admin-source">
+                  <div className="settings-row-copy">
+                    <strong>{s.name}</strong>
+                    <span>{s.url}</span>
+                    <span>
+                      {s.status === "syncing"
+                        ? `Syncing… ${prog.stage ?? ""} ${prog.total ? `${prog.done ?? 0}/${prog.total}` : ""}`
+                        : `${s.contentCount} items · ${s.last_synced_at ? `last sync ${new Date(s.last_synced_at).toLocaleString()}` : "never synced"}`}
+                    </span>
+                    {s.last_error && <span className="admin-error">{s.last_error}</span>}
+                  </div>
+                  <div className="admin-actions">
+                    <Switch aria-label="Enabled" checked={s.enabled} onCheckedChange={async (v) => { await guard(toggle({ data: { token, id: s.id, enabled: v } })); void refresh(); }} />
+                    <button aria-label="Sync now" disabled={s.status === "syncing"} onClick={() => void runSync(s.id)}>
+                      {s.status === "syncing" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                    </button>
+                    <button aria-label="Delete" onClick={async () => {
+                      if (!confirm(`Delete ${s.name} and all its content?`)) return;
+                      await guard(del({ data: { token, id: s.id } })); void refresh();
+                    }}><Trash2 /></button>
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {tab === "library" && (
+        <section className="settings-section">
+          <h2>Library & activity</h2>
+          <div className="settings-group">
+            {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
+            {sources.map((s) => (
+              <div key={s.id} className="admin-source">
                 <div className="admin-actions">
-                  <Switch aria-label="Enabled" checked={s.enabled} onCheckedChange={async (v) => { await guard(toggle({ data: { token, id: s.id, enabled: v } })); void refresh(); }} />
-                  <button aria-label="Sync now" disabled={syncing === s.id || s.status === "syncing"} onClick={async () => {
-                    setSyncing(s.id); setErr("");
-                    const p = sync({ data: { token, id: s.id } });
-                    setTimeout(refresh, 800);
-                    const r = await guard(p);
-                    if (r?.error) setErr(r.error);
-                    if (r && !r.started) setErr("A sync is already running");
-                    setSyncing(null); void refresh();
-                  }}>
-                    {syncing === s.id ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                  </button>
-                  <button aria-label="Delete" onClick={async () => {
-                    if (!confirm(`Delete ${s.name} and all its content?`)) return;
-                    await guard(del({ data: { token, id: s.id } })); void refresh();
-                  }}><Trash2 /></button>
-                  <button className="admin-link" onClick={async () => {
-                    if (open?.id === s.id) return setOpen(null);
-                    const d = await guard(detailFn({ data: { token, id: s.id } }));
-                    if (d) setOpen({ id: s.id, detail: d });
-                  }}>{open?.id === s.id ? "Hide" : "View"}</button>
+                  <div className="settings-row-copy"><strong>{s.name}</strong><span>{s.contentCount} items</span></div>
+                  <button className="admin-link" onClick={() => void libraryLoad(s.id)}>{open?.id === s.id ? "Hide" : "View"}</button>
                 </div>
                 {open?.id === s.id && (
                   <div className="admin-detail">
                     {open.detail.contents.map((c) => (
                       <details key={c.id}>
                         <summary>{c.title} · {c.episodes.length} eps</summary>
-                        <ol>{c.episodes.map((e) => <li key={e.id}>{e.title || `Episode ${e.number ?? ""}`}</li>)}</ol>
+                        <ol>{c.episodes.map((e) => <li key={e.id}>{e.title || `Episode ${e.number ?? ""}`}{(e.playback_urls as unknown[] | null)?.length ? "" : " · no video found"}</li>)}</ol>
                       </details>
                     ))}
                     <h3>Recent syncs</h3>
@@ -179,10 +226,11 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                   </div>
                 )}
               </div>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
+
       <button className="admin-button admin-secondary" onClick={onLogout}>Sign out</button>
     </>
   );
