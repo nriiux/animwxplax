@@ -66,3 +66,30 @@ export const getCatalogItem = createServerFn({ method: "GET" })
       .limit(3000);
     return { ...content, episodes: episodes ?? [] };
   });
+
+export const getEpisode = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = publicClient();
+    const { data: ep, error } = await db
+      .from("episodes")
+      .select("id, content_id, season, number, title, playback_urls, sort_order")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error("Could not load episode");
+    if (!ep) return null;
+    const [{ data: content }, { data: siblings }] = await Promise.all([
+      db.from("contents").select("id, title, cover_url").eq("id", ep.content_id).maybeSingle(),
+      db.from("episodes").select("id, sort_order").eq("content_id", ep.content_id).order("sort_order").limit(3000),
+    ]);
+    const list = siblings ?? [];
+    const idx = list.findIndex((s) => s.id === ep.id);
+    const playback = Array.isArray(ep.playback_urls) ? (ep.playback_urls as string[]) : [];
+    return {
+      ...ep,
+      playback_urls: playback,
+      content: content ?? null,
+      prevId: idx > 0 ? list[idx - 1].id : null,
+      nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1].id : null,
+    };
+  });
