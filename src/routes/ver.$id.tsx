@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
@@ -45,6 +45,7 @@ function PlayerPage() {
   );
   const [active, setActive] = useState(0);
   useEffect(() => setActive(0), [id]);
+  const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
 
   if (!data)
     return (
@@ -63,7 +64,7 @@ function PlayerPage() {
         </Link>
       )}
       <div className="player-frame">
-        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={() => setActive((i) => (i + 1 < sources.length ? i + 1 : i))} /> : (
+        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} /> : (
           <div className="player-empty">No playable video was found for this episode yet. It will appear after the next sync.</div>
         )}
       </div>

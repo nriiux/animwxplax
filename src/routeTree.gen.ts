@@ -15,6 +15,7 @@ import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ColeccionRouteImport } from './routes/coleccion'
 import { Route as ContenidoIdRouteImport } from './routes/contenido.$id'
+import { Route as VerIdRouteImport } from './routes/ver.$id'
 import { Route as ApiPublicHooksSyncSourcesRouteImport } from './routes/api/public/hooks/sync-sources'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const ContenidoIdRoute = ContenidoIdRouteImport.update({
   path: '/contenido/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VerIdRoute = VerIdRouteImport.update({
+  id: '/ver/$id',
+  path: '/ver/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksSyncSourcesRoute =
   ApiPublicHooksSyncSourcesRouteImport.update({
     id: '/api/public/hooks/sync-sources',
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
+  '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRoutesByTo {
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
+  '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRoutesById {
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
+  '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRouteTypes {
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/coleccion'
     | '/contenido/$id'
+    | '/ver/$id'
     | '/api/public/hooks/sync-sources'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/coleccion'
     | '/contenido/$id'
+    | '/ver/$id'
     | '/api/public/hooks/sync-sources'
   id:
     | '__root__'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/buscar'
     | '/coleccion'
     | '/contenido/$id'
+    | '/ver/$id'
     | '/api/public/hooks/sync-sources'
   fileRoutesById: FileRoutesById
 }
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   BuscarRoute: typeof BuscarRoute
   ColeccionRoute: typeof ColeccionRoute
   ContenidoIdRoute: typeof ContenidoIdRoute
+  VerIdRoute: typeof VerIdRoute
   ApiPublicHooksSyncSourcesRoute: typeof ApiPublicHooksSyncSourcesRoute
 }
 
@@ -166,6 +179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContenidoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ver/$id': {
+      id: '/ver/$id'
+      path: '/ver/$id'
+      fullPath: '/ver/$id'
+      preLoaderRoute: typeof VerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-sources': {
       id: '/api/public/hooks/sync-sources'
       path: '/api/public/hooks/sync-sources'
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuscarRoute: BuscarRoute,
   ColeccionRoute: ColeccionRoute,
   ContenidoIdRoute: ContenidoIdRoute,
+  VerIdRoute: VerIdRoute,
   ApiPublicHooksSyncSourcesRoute: ApiPublicHooksSyncSourcesRoute,
 }
 export const routeTree = rootRouteImport
