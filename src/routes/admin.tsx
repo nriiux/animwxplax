@@ -1,9 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ChevronLeft, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { VideoShell } from "@/components/video-shell";
 import { adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -34,13 +33,14 @@ function AdminPage() {
     setToken(null);
   };
   return (
-    <VideoShell>
-      <Link to="/ajustes" className="back-link">
-        <ChevronLeft aria-hidden="true" /> Settings
-      </Link>
+    <div className="app-stage">
+      <div className="app-frame">
+      <main className="app-content admin-app">
       <header className="screen-header"><h1>Admin</h1></header>
       {token ? <Panel token={token} onLogout={logout} /> : <Login onToken={(t) => { sessionStorage.setItem(KEY, t); setToken(t); }} />}
-    </VideoShell>
+      </main>
+      </div>
+    </div>
   );
 }
 
