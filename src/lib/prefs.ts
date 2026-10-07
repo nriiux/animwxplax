@@ -1,0 +1,34 @@
+import { useSyncExternalStore } from "react";
+
+export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean };
+const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false };
+const KEY = "video-prefs";
+const listeners = new Set<() => void>();
+let cache: Prefs | null = null;
+
+function read(): Prefs {
+  if (cache) return cache;
+  try {
+    cache = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+  } catch {
+    cache = DEFAULTS;
+  }
+  return cache!;
+}
+
+export function setPref<K extends keyof Prefs>(k: K, v: Prefs[K]) {
+  cache = { ...read(), [k]: v };
+  localStorage.setItem(KEY, JSON.stringify(cache));
+  listeners.forEach((l) => l());
+}
+
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    read,
+    () => DEFAULTS,
+  );
+}
