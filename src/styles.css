@@ -653,20 +653,20 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @media (min-width: 640px) { .home-poster { flex-basis: 10rem; } }
 
 /* Splash */
-.splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--background);overflow:hidden;animation:splash-in .6s ease-out both;transition:opacity .8s ease,transform .8s ease}
-.splash-out{opacity:0;transform:scale(1.04);pointer-events:none}
-.splash-glow{position:absolute;width:140vw;height:140vw;max-width:900px;max-height:900px;border-radius:50%;background:radial-gradient(circle,color-mix(in oklab,var(--primary) 35%,transparent),transparent 60%);animation:splash-pulse 2.4s ease-in-out infinite}
-.splash-girl{position:relative;height:min(58vh,520px);width:auto;filter:drop-shadow(0 20px 40px color-mix(in oklab,var(--primary) 40%,transparent));animation:splash-girl 1.4s cubic-bezier(.2,.8,.2,1) both,splash-float 3s ease-in-out 1.4s infinite}
-.splash-brand{position:relative;display:flex;flex-direction:column;align-items:center;gap:.7rem;margin-top:1rem}
-.splash-title{font-size:2.6rem;font-weight:800;letter-spacing:.04em;color:var(--foreground);animation:splash-up .9s ease-out .5s both}
-.splash-icons{display:flex;gap:1.1rem;color:var(--primary)}
-.splash-icons svg{width:1.3rem;height:1.3rem;animation:splash-up .6s ease-out both}
-.splash-icons svg:nth-child(1){animation-delay:.9s}.splash-icons svg:nth-child(2){animation-delay:1.05s}.splash-icons svg:nth-child(3){animation-delay:1.2s}
-.splash-bar{width:120px;height:3px;border-radius:9px;background:color-mix(in oklab,var(--foreground) 12%,transparent);overflow:hidden;animation:splash-up .6s ease-out 1.2s both}
-.splash-bar span{display:block;height:100%;background:var(--primary);animation:splash-load 1.4s ease-in-out 1.2s both}
-@keyframes splash-in{from{opacity:0}to{opacity:1}}
-@keyframes splash-girl{from{opacity:0;transform:translateY(40px) scale(.92);filter:blur(8px)}to{opacity:1;transform:none;filter:drop-shadow(0 20px 40px color-mix(in oklab,var(--primary) 40%,transparent))}}
-@keyframes splash-float{50%{transform:translateY(-8px)}}
-@keyframes splash-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes splash-pulse{50%{transform:scale(1.08);opacity:.75}}
-@keyframes splash-load{from{width:0}to{width:100%}}
+.splash{position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;background:var(--background);overflow:hidden;animation:sp-fade 1.6s ease both;transition:opacity 1.2s ease}
+.splash-out{opacity:0;pointer-events:none}
+.splash-glow{position:absolute;inset:0;background:radial-gradient(ellipse 80% 55% at 50% 30%,color-mix(in oklab,var(--primary) 30%,transparent),transparent 70%);animation:sp-fade 2.4s ease .2s both}
+.splash-girl{position:absolute;left:50%;top:0;height:82dvh;width:auto;max-width:none;transform:translateX(-50%);animation:sp-fade 2s ease .4s both}
+.splash-fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 35%,color-mix(in oklab,var(--background) 85%,transparent) 62%,var(--background) 80%)}
+.splash-brand{position:absolute;left:0;right:0;bottom:0;padding:0 1.5rem calc(env(safe-area-inset-bottom) + 2.2rem);display:flex;flex-direction:column;align-items:center;text-align:center}
+.splash-kicker{font-size:.72rem;letter-spacing:.42em;text-transform:uppercase;color:var(--muted-foreground);animation:sp-fade 1.4s ease 1.4s both}
+.splash-title{margin-top:.35rem;font-size:3.6rem;line-height:1;font-weight:300;letter-spacing:-.02em;color:var(--foreground);animation:sp-fade 1.6s ease 1.8s both}
+.splash-title span{font-weight:800;background:linear-gradient(120deg,var(--primary),color-mix(in oklab,var(--primary) 50%,var(--foreground)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.splash-tag{margin-top:.7rem;font-size:.92rem;color:var(--muted-foreground);animation:sp-fade 1.4s ease 2.4s both}
+.splash-feats{display:flex;gap:.75rem;margin-top:1.5rem;animation:sp-fade 1.4s ease 2.9s both}
+.splash-feats div{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:5.4rem;padding:.8rem 0;border-radius:1rem;border:1px solid color-mix(in oklab,var(--foreground) 10%,transparent);background:color-mix(in oklab,var(--foreground) 4%,transparent);backdrop-filter:blur(12px)}
+.splash-feats svg{width:1.35rem;height:1.35rem;color:var(--primary)}
+.splash-feats small{font-size:.68rem;color:var(--muted-foreground)}
+.splash-enter{margin-top:1.6rem;display:inline-flex;align-items:center;gap:.3rem;padding:.8rem 2.2rem;border-radius:999px;background:var(--primary);color:var(--primary-foreground);font-weight:600;font-size:.95rem;animation:sp-fade 1.4s ease 3.4s both}
+.splash-enter svg{width:1.1rem;height:1.1rem}
+@keyframes sp-fade{from{opacity:0}to{opacity:1}}
