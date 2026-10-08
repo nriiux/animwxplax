@@ -71,7 +71,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   );
 }
 
-type Tab = "add" | "sources" | "library";
+type Tab = "add" | "repos" | "sources" | "library";
 
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const list = useServerFn(listSources);
