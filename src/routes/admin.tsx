@@ -270,36 +270,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "movies" && <Movies token={token} onAuthError={onLogout} />}
 
-      {tab === "library" && (
-        <section className="settings-section">
-          <h2>Library & activity</h2>
-          <div className="settings-group">
-            {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
-            {sources.map((s) => (
-              <div key={s.id} className="admin-source">
-                <div className="admin-actions">
-                  <div className="settings-row-copy"><strong>{s.name}</strong><span>{s.contentCount} items</span></div>
-                  <button className="admin-link" onClick={() => void libraryLoad(s.id)}>{open?.id === s.id ? "Hide" : "View"}</button>
-                </div>
-                {open?.id === s.id && (
-                  <div className="admin-detail">
-                    {open.detail.contents.map((c) => (
-                      <details key={c.id}>
-                        <summary>{c.title} · {c.episodes.length} eps</summary>
-                        <ol>{c.episodes.map((e) => <li key={e.id}>{e.title || `Episode ${e.number ?? ""}`}{(e.playback_urls as unknown[] | null)?.length ? "" : " · no video found"}</li>)}</ol>
-                      </details>
-                    ))}
-                    <h3>Recent syncs</h3>
-                    {open.detail.logs.map((l) => (
-                      <p key={l.id}>{new Date(l.created_at).toLocaleString()} · {l.status}{l.message ? ` · ${l.message}` : ""}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {tab === "library" && <Library token={token} onAuthError={onLogout} />}
 
       <button className="admin-button admin-secondary" onClick={onLogout}>Sign out</button>
     </>
