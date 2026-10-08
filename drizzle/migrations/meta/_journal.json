@@ -8,6 +8,13 @@
       "when": 1791418284100,
       "tag": "0000_extension_repos",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791419591834,
+      "tag": "0001_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }
