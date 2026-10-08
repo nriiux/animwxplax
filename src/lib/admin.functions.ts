@@ -171,3 +171,13 @@ export const deleteRepository = createServerFn({ method: "POST" })
     await db.from("extension_repos").delete().eq("id", data.id);
     return { ok: true };
   });
+
+export const deleteAllSources = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { error } = await db.from("sources").delete().not("id", "is", null);
+    if (error) throw new Error(error.message);
+    await db.from("extension_repos").delete().not("id", "is", null);
+    return { ok: true };
+  });

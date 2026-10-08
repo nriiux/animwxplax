@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -83,6 +83,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const addRepo = useServerFn(addRepository);
   const listRepos = useServerFn(listRepositories);
   const delRepo = useServerFn(deleteRepository);
+  const delAll = useServerFn(deleteAllSources);
   const [repos, setRepos] = useState<Awaited<ReturnType<typeof listRepositories>>>([]);
   const [repoUrl, setRepoUrl] = useState("");
   const [repoMsg, setRepoMsg] = useState("");
@@ -225,6 +226,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
       {tab === "sources" && (
         <section className="settings-section">
           <h2>Sources · auto-sync every 5 hours</h2>
+          {sources.length > 0 && (
+            <button className="admin-button admin-danger" disabled={busy} onClick={async () => {
+              if (!confirm(`Delete ALL ${sources.length} sources, their content and repositories? This cannot be undone.`)) return;
+              setBusy(true); await guard(delAll({ data: { token } })); setBusy(false); void refresh();
+            }}>Delete all</button>
+          )}
           {err && <p className="admin-error">{err}</p>}
           <div className="settings-group">
             {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
