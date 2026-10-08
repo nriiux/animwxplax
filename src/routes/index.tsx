@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { EmptyMediaStructure, ScreenHeader, VideoShell, Note, Heading } from "@/components/video-shell";
-import { CatalogGrid } from "@/components/catalog-grid";
+import { EmptyMediaStructure, ScreenHeader, VideoShell, Note } from "@/components/video-shell";
 import { catalogQuery } from "@/lib/catalog-query";
 import { HomeHero, HomeRow } from "@/components/home-hero";
 import { useT } from "@/lib/i18n";
