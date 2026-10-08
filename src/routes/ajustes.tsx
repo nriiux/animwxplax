@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, ChevronRight, Code, Globe, Instagram, MapPin } from "lucide-react";
+import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin } from "lucide-react";
+import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
+import { ACCENTS } from "@/lib/accents";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
-import { setPref, usePrefs, type Prefs } from "@/lib/prefs";
+import { setPref, usePrefs } from "@/lib/prefs";
 import profile from "@/assets/profile-lain.jpeg";
 
 export const Route = createFileRoute("/ajustes")({
@@ -19,8 +21,11 @@ export const Route = createFileRoute("/ajustes")({
   component: SettingsPage,
 });
 
-function SettingToggle({ label, description, pref }: { label: string; description: string; pref: keyof Prefs }) {
+type BoolPref = "autoplay" | "autoNext" | "reduceMotion" | "notify";
+function SettingToggle({ label: lk, description: dk, pref }: { label: TKey; description: TKey; pref: BoolPref }) {
   const prefs = usePrefs();
+  const t = useT();
+  const label = t(lk), description = t(dk);
   return (
     <div className="settings-row">
       <div className="settings-row-copy">
@@ -46,11 +51,13 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
 }
 
 function SettingsPage() {
+  const t = useT();
+  const prefs = usePrefs();
   return (
     <VideoShell>
-      <ScreenHeader title="Settings" />
+      <ScreenHeader title="settings" />
       <section className="settings-section">
-        <h2>Developer</h2>
+        <h2>{t("developer")}</h2>
         <div className="settings-group">
           <div className="developer-row">
             <span className="developer-avatar-ring">
@@ -81,11 +88,59 @@ function SettingsPage() {
       </section>
 
       <section className="settings-section">
-        <h2>Viewing</h2>
+        <h2>{t("appearance")}</h2>
         <div className="settings-group">
-          <SettingToggle label="Autoplay" description="Start episodes as soon as they open" pref="autoplay" />
-          <SettingToggle label="Next episode automatically" description="Jump to the next episode when one ends" pref="autoNext" />
-          <SettingToggle label="Reduce motion" description="Limit interface animations" pref="reduceMotion" />
+          <label className="settings-row">
+            <div className="settings-row-copy">
+              <strong>{t("language")}</strong>
+              <span>{t("languageDesc")}</span>
+            </div>
+            <span className="lang-select">
+              <Languages aria-hidden="true" />
+              <select aria-label={t("language")} value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>{l.name}</option>
+                ))}
+              </select>
+            </span>
+          </label>
+          <div className="settings-row settings-row-stack">
+            <div className="settings-row-copy">
+              <strong>{t("accentColor")}</strong>
+              <span>{t("accentDesc")}</span>
+            </div>
+            <div className="accent-swatches" role="radiogroup" aria-label={t("accentColor")}>
+              {ACCENTS.map((a) => (
+                <button
+                  key={a.id}
+                  role="radio"
+                  aria-checked={prefs.accent === a.id}
+                  aria-label={a.id}
+                  className="accent-swatch"
+                  style={{ background: a.color, color: a.fg }}
+                  onClick={() => setPref("accent", a.id)}
+                >
+                  {prefs.accent === a.id && <Check aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2>{t("viewing")}</h2>
+        <div className="settings-group">
+          <SettingToggle label="autoplay" description="autoplayDesc" pref="autoplay" />
+          <SettingToggle label="autoNext" description="autoNextDesc" pref="autoNext" />
+          <SettingToggle label="reduceMotion" description="reduceMotionDesc" pref="reduceMotion" />
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2>{t("notifications")}</h2>
+        <div className="settings-group">
+          <SettingToggle label="notifyNew" description="notifyNewDesc" pref="notify" />
         </div>
       </section>
     </VideoShell>
