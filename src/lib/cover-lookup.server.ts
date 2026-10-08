@@ -62,3 +62,13 @@ export async function findAnimeCover(name: string): Promise<string | null> {
   }
   return null;
 }
+
+// Hero: a different, larger poster than the one already saved for the series.
+// Kitsu "original" posters are usually the highest resolution, then AniList extraLarge, then Jikan.
+export async function findHeroCover(name: string, current?: string | null): Promise<string | null> {
+  const q = cleanAnimeName(name);
+  if (q.length < 2) return null;
+  const [k, a, j] = await Promise.all([kitsu(q), anilist(q), jikan(q)]);
+  const list = [k, a, j].filter((u): u is string => !!u && /^https:\/\//.test(u));
+  return list.find((u) => u !== current) ?? list[0] ?? null;
+}
