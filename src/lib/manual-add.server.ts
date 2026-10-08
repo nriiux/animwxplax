@@ -15,7 +15,7 @@ export function seasonFromUrl(url: string): number | null {
 /** Scans one URL and returns its chapters, all assigned to the right season. */
 export async function manualEpisodes(url: string, forcedSeason: number | null): Promise<DiscoveredEpisode[]> {
   const urlSeason = forcedSeason ?? seasonFromUrl(url);
-  const result = await discover(url);
+  const result = await discover(url, undefined, { expand: false });
   let eps = result.contents.flatMap((c) => c.episodes);
   // Episode page: keep the episode matching this URL when present.
   const self = eps.filter((e) => e.url && e.url.replace(/\/+$/, "") === url.replace(/\/+$/, ""));
