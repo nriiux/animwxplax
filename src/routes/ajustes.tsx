@@ -182,7 +182,7 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
 
 const DEV_ICONS = [User, CalendarDays, Terminal, Cpu, Brush, Rocket];
 const DEV_SECTIONS: [string, string][] = [
-  ["About the developer", "Marlon Veyr is an independent software developer from Honduras. He designs, codes and maintains AniVell on his own, with a focus on clean interfaces, speed and a native-feeling mobile experience."],
+  ["About the developer", "Sam Takumi is an independent software developer from Honduras. He designs, codes and maintains AniVell on his own, with a focus on clean interfaces, speed and a native-feeling mobile experience."],
   ["How AniVell was built", "AniVell was planned, designed and developed over several weeks of daily work. It started as a set of mobile screens and grew into a full platform with a catalog, an in-app player, seasons, chapter progress and notifications."],
   ["Development environment", "The app was built on Kali Linux, using a terminal-first workflow, Git for version control and modern web tooling. Every screen was tested on iPhone to feel as close as possible to a native app."],
   ["Technology", "React and TypeScript power the interface, with a fast server layer, a cloud database for the catalog and Web Push for real notifications on iOS when the app is added to the Home Screen."],
@@ -206,7 +206,7 @@ function DeveloperSheet({ onClose }: { onClose: () => void }) {
         <button className="tut-close" aria-label="Close" onClick={onClose}><FlexClose /></button>
       </header>
       <div className="tut-body">
-        <h3>Built by Marlon Veyr</h3>
+        <h3>Built by Sam Takumi</h3>
         <p className="tut-intro">Independent developer · Honduras</p>
         <div className="dev-stats">
           {DEV_STATS.map(([k, v]) => (<div key={k}><strong>{v}</strong><small>{k}</small></div>))}
@@ -275,10 +275,10 @@ function SettingsPage() {
         <div className="settings-group">
           <div className="developer-row" ref={devRef}>
             <span className="developer-avatar-ring">
-              <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Marlon Veyr" />
+              <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi" />
             </span>
             <div className="developer-copy">
-              <strong><span className="developer-name-anim">Marlon Veyr</span> <BadgeCheck aria-label="Verified" /></strong>
+              <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
               <span className="developer-desc"><Code aria-hidden="true" />Software developer and app creator focused on building clean, modern platforms for anime fans. <Sparkles aria-hidden="true" />Creating simple and accessible experiences to discover and <Play aria-hidden="true" />watch anime for free.</span>
               <MusicChip />
             </div>
