@@ -653,8 +653,9 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @media (min-width: 640px) { .home-poster { flex-basis: 10rem; } }
 
 /* Splash */
-.splash{--ice:#A9DDF5;--ice-light:#D8F0FB;--ice-deep:#1E4A63;position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;background:linear-gradient(180deg,var(--ice-light),var(--ice) 70%);overflow:hidden;animation:sp-fade 1.6s ease both;transition:opacity 1.2s ease}
-.splash-out{opacity:0;pointer-events:none}
+.splash{--ice:#A9DDF5;--ice-light:#D8F0FB;--ice-deep:#1E4A63;position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;background:linear-gradient(180deg,var(--ice-light),var(--ice) 70%);overflow:hidden;opacity:1}
+.splash.splash-out{animation:sp-out 1.2s ease forwards!important;pointer-events:none}
+@keyframes sp-out{from{opacity:1;filter:blur(0)}to{opacity:0;filter:blur(6px)}}
 .splash-glow{position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 28%,rgba(255,255,255,.85),transparent 70%);animation:sp-fade 2.4s ease .2s both}
 .splash-girl{position:absolute;left:50%;top:0;height:80dvh;width:auto;max-width:none;transform:translateX(-50%);animation:sp-fade 2s ease .4s both}
 .splash-fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 38%,color-mix(in oklab,var(--ice) 80%,transparent) 60%,var(--ice) 76%)}
