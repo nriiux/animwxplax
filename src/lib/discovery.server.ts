@@ -358,7 +358,7 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
   }
   const unescaped = raw.replace(/\\\//g, "/");
   const media = unescaped.match(/https?:\/\/[^"'\s<>\\]+?\.(?:m3u8|mp4|webm|mpd)(?:\?[^"'\s<>\\]*)?/gi) ?? [];
-  media.slice(0, 15).forEach(add);
+  media.slice(0, 15).forEach((u) => add(u));
   // Player URLs stored inside scripts (e.g. var videos = {...})
   for (const s of root.querySelectorAll("script")) {
     const txt = s.textContent.replace(/\\\//g, "/");
