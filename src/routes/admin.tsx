@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -80,6 +80,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const del = useServerFn(deleteSource);
   const sync = useServerFn(syncSource);
   const detailFn = useServerFn(getSourceDetail);
+  const addRepo = useServerFn(addRepository);
+  const listRepos = useServerFn(listRepositories);
+  const delRepo = useServerFn(deleteRepository);
+  const [repos, setRepos] = useState<Awaited<ReturnType<typeof listRepositories>>>([]);
+  const [repoUrl, setRepoUrl] = useState("");
+  const [repoMsg, setRepoMsg] = useState("");
   const [tab, setTab] = useState<Tab>("add");
   const [sources, setSources] = useState<Source[]>([]);
   const [url, setUrl] = useState("");
@@ -100,7 +106,9 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const refresh = useCallback(async () => {
     const r = await guard(list({ data: { token } }));
     if (r) setSources(r);
-  }, [guard, list, token]);
+    const rr = await guard(listRepos({ data: { token } }));
+    if (rr) setRepos(rr);
+  }, [guard, list, listRepos, token]);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
@@ -138,6 +146,26 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setBusy(false);
   };
 
+  const addRepoAndSync = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(""); setRepoMsg("Reading repository…"); setBusy(true);
+    const r = await guard(addRepo({ data: { token, url: repoUrl.trim() } }));
+    if (r && !r.ok) { setErr(r.error); setRepoMsg(""); }
+    if (r && r.ok) {
+      setRepoUrl("");
+      setRepoMsg(`${r.name} · ${r.format}: ${r.extensions} extensions, ${r.found} sources, ${r.compatible} video sources activated${r.skipped ? ` (${r.skipped} manga/novel skipped)` : ""}.`);
+      await refresh();
+      let i = 0;
+      for (const id of r.newSourceIds) {
+        i++;
+        setRepoMsg((m) => m.split(" · Scanning")[0] + ` · Scanning sources ${i}/${r.newSourceIds.length}…`);
+        await runSync(id);
+      }
+      setRepoMsg((m) => m.split(" · Scanning")[0] + " · Done. New content is in the app; everything re-syncs every 5 hours.");
+    }
+    setBusy(false);
+  };
+
   const libraryLoad = async (id: string) => {
     if (open?.id === id) return setOpen(null);
     const d = await guard(detailFn({ data: { token, id } }));
@@ -147,7 +175,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <div className="admin-tabs" role="tablist">
-        {([["add", "Add"], ["sources", "Sources"], ["library", "Library"]] as const).map(([k, l]) => (
+        {([["add", "Add"], ["repos", "Repos"], ["sources", "Sources"], ["library", "Library"]] as const).map(([k, l]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
         ))}
       </div>
@@ -162,6 +190,35 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
           <p className="admin-hint">Everything else is automatic: name, cover, description and every episode are detected and added. Sources also update by themselves every 5 hours.</p>
           {ok && <p className="admin-ok">{ok}</p>}
           {err && <p className="admin-error">{err}</p>}
+        </section>
+      )}
+
+      {tab === "repos" && (
+        <section className="settings-section">
+          <h2>Extension repositories</h2>
+          <form className="admin-form" onSubmit={addRepoAndSync}>
+            <input className="admin-input" placeholder="Paste a repository link" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
+            <button className="admin-button" disabled={!repoUrl || busy}>{busy ? "Working…" : "Add"}</button>
+          </form>
+          <p className="admin-hint">Reads JSON, index.pb/protobuf and plain lists. Extensions, sources and their sites are detected and activated automatically, then every series and chapter is scanned.</p>
+          {repoMsg && <p className="admin-ok">{repoMsg}</p>}
+          {err && <p className="admin-error">{err}</p>}
+          <div className="settings-group">
+            {repos.length === 0 && <p className="catalog-note">No repositories yet.</p>}
+            {repos.map((r) => (
+              <div key={r.id} className="admin-source">
+                <div className="settings-row-copy">
+                  <strong>{r.name}</strong>
+                  <span>{r.url}</span>
+                  <span>{r.format ?? "—"} · {r.extension_count} extensions · {r.source_count} sources · {r.last_synced_at ? new Date(r.last_synced_at).toLocaleString() : "never"}</span>
+                  {r.last_error && <span className="admin-error">{r.last_error}</span>}
+                </div>
+                <div className="admin-actions">
+                  <button aria-label="Delete" onClick={async () => { if (!confirm(`Remove ${r.name}? Its sources and content stay.`)) return; await guard(delRepo({ data: { token, id: r.id } })); void refresh(); }}><Trash2 /></button>
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

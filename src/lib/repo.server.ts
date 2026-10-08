@@ -267,7 +267,7 @@ export async function scanRepository(input: string): Promise<RepoScan> {
     // Last resort: the page itself through the hardened page fetcher (handles blocks/reader fallback).
     try {
       const page = await fetchPage(input);
-      const r = analyse(new TextEncoder().encode(page.html), input, "text/plain");
+      const r = analyse(new TextEncoder().encode(page.body), input, "text/plain");
       if (r) found.push({ url: input, r });
     } catch { /* ignore */ }
   }
