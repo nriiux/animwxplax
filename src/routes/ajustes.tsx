@@ -167,7 +167,7 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const t = (now - start) / 3000;
+      const t = (now - start) / 1000;
       const i = Math.floor(t) % DEV_COLORS.length;
       const a = DEV_COLORS[i]!, b = DEV_COLORS[(i + 1) % DEV_COLORS.length]!;
       const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
@@ -180,9 +180,53 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
   }, [ref]);
 }
 
+const DEV_SECTIONS: [string, string][] = [
+  ["About the developer", "Marlon Veyr is an independent software developer from Honduras. He designs, codes and maintains AniVell on his own, with a focus on clean interfaces, speed and a native-feeling mobile experience."],
+  ["How AniVell was built", "AniVell was planned, designed and developed over several weeks of daily work. It started as a set of mobile screens and grew into a full platform with a catalog, an in-app player, seasons, chapter progress and notifications."],
+  ["Development environment", "The app was built on Kali Linux, using a terminal-first workflow, Git for version control and modern web tooling. Every screen was tested on iPhone to feel as close as possible to a native app."],
+  ["Technology", "React and TypeScript power the interface, with a fast server layer, a cloud database for the catalog and Web Push for real notifications on iOS when the app is added to the Home Screen."],
+  ["Design principles", "Dark, minimal and fast. No clutter, no distractions: just the content, clear navigation and smooth animations that respect your device settings."],
+  ["Mission", "Make discovering and watching anime simple, accessible and free, with an experience that feels premium on every device."],
+];
+const DEV_STATS: [string, string][] = [["Weeks", "6+"], ["Languages", "15"], ["Platform", "iOS / Web"]];
+
+function DeveloperSheet({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
+  return (
+    <div className="tut-page" role="dialog" aria-modal="true" aria-label="App Developer">
+      <header className="tut-bar">
+        <span className="tut-bar-chrome"><Code aria-hidden="true" /> App Developer</span>
+        <button className="tut-close" aria-label="Close" onClick={onClose}><FlexClose /></button>
+      </header>
+      <div className="tut-body">
+        <h3>Built by Marlon Veyr</h3>
+        <p className="tut-intro">Independent developer · Honduras</p>
+        <div className="dev-stats">
+          {DEV_STATS.map(([k, v]) => (<div key={k}><strong>{v}</strong><small>{k}</small></div>))}
+        </div>
+        <ol className="tut-steps">
+          {DEV_SECTIONS.map(([h, d], i) => (
+            <li key={h} style={{ animationDelay: `${120 + i * 80}ms` }}>
+              <span className="tut-num">{i + 1}</span>
+              <span className="tut-copy"><strong>{h}</strong><small>{d}</small></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 function SettingsPage() {
   const devRef = useRef<HTMLDivElement>(null);
   useDevColor(devRef);
+  const [devOpen, setDevOpen] = useState(false);
   const t = useT();
   const prefs = usePrefs();
   return (
@@ -200,7 +244,14 @@ function SettingsPage() {
               <span className="developer-desc"><Code aria-hidden="true" />Software developer and app creator focused on building clean, modern platforms for anime fans. <Sparkles aria-hidden="true" />Creating simple and accessible experiences to discover and <Play aria-hidden="true" />watch anime for free.</span>
             </div>
           </div>
-          <InfoRow icon={Code} title="App Developer" text="Design, code and content engine" />
+          <button type="button" className="settings-link" style={{ width: "100%", textAlign: "left" }} onClick={() => setDevOpen(true)}>
+            <Code aria-hidden="true" />
+            <span className="settings-link-copy">
+              <strong>App Developer</strong>
+              <small>Design, code and content engine</small>
+            </span>
+            <ChevronRight className="settings-chevron" aria-hidden="true" />
+          </button>
           <InfoRow icon={MapPin} title="Honduras" text="Building Video as an independent project" />
           <InfoRow icon={Globe} title="Video App" text="Version 1.0 · Dark, fast and mobile-first" />
           <a
@@ -275,6 +326,7 @@ function SettingsPage() {
           <PushToggle />
         </div>
       </section>
+    {devOpen && <DeveloperSheet onClose={() => setDevOpen(false)} />}
     </VideoShell>
   );
 }
