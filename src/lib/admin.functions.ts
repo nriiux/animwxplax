@@ -95,7 +95,15 @@ export const analyzeUrl = createServerFn({ method: "POST" })
     await guard(data.token);
     const { discover } = await import("./discovery.server");
     try {
-      return { ok: true as const, result: await discover(data.url) };
+      const result = await discover(data.url);
+      const { findAnimeCover } = await import("./cover-lookup.server");
+      await Promise.all(
+        result.contents.slice(0, 20).map(async (c) => {
+          const ext = await findAnimeCover(c.title).catch(() => null);
+          if (ext) c.cover = ext;
+        }),
+      );
+      return { ok: true as const, result };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message || "Analysis failed" };
     }
@@ -272,6 +280,11 @@ export const addSeriesFromEpisode = createServerFn({ method: "POST" })
           }
         }
       } catch { /* metadata optional */ }
+      try {
+        const { findAnimeCover } = await import("./cover-lookup.server");
+        const ext = (await findAnimeCover(title)) ?? (await findAnimeCover(p.base));
+        if (ext) cover = ext;
+      } catch { /* keep scanned cover as fallback */ }
       const r = await followEpisodes(data.url, skip);
       if (!r.episodes.length && !existing) return { ok: false as const, error: "No playable chapters found at that URL" };
       const { saveDiscovery } = await import("./sync.server");
