@@ -117,15 +117,56 @@ export type Database = {
           },
         ]
       }
+      extension_repos: {
+        Row: {
+          created_at: string
+          extension_count: number
+          format: string | null
+          id: string
+          index_url: string | null
+          last_error: string | null
+          last_synced_at: string | null
+          name: string
+          source_count: number
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          extension_count?: number
+          format?: string | null
+          id?: string
+          index_url?: string | null
+          last_error?: string | null
+          last_synced_at?: string | null
+          name: string
+          source_count?: number
+          url: string
+        }
+        Update: {
+          created_at?: string
+          extension_count?: number
+          format?: string | null
+          id?: string
+          index_url?: string | null
+          last_error?: string | null
+          last_synced_at?: string | null
+          name?: string
+          source_count?: number
+          url?: string
+        }
+        Relationships: []
+      }
       sources: {
         Row: {
           created_at: string
           enabled: boolean
+          ext_meta: Json | null
           id: string
           last_error: string | null
           last_synced_at: string | null
           name: string
           progress: Json
+          repo_id: string | null
           status: string
           sync_started_at: string | null
           updated_at: string
@@ -134,11 +175,13 @@ export type Database = {
         Insert: {
           created_at?: string
           enabled?: boolean
+          ext_meta?: Json | null
           id?: string
           last_error?: string | null
           last_synced_at?: string | null
           name: string
           progress?: Json
+          repo_id?: string | null
           status?: string
           sync_started_at?: string | null
           updated_at?: string
@@ -147,17 +190,27 @@ export type Database = {
         Update: {
           created_at?: string
           enabled?: boolean
+          ext_meta?: Json | null
           id?: string
           last_error?: string | null
           last_synced_at?: string | null
           name?: string
           progress?: Json
+          repo_id?: string | null
           status?: string
           sync_started_at?: string | null
           updated_at?: string
           url?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sources_repo_id_fkey"
+            columns: ["repo_id"]
+            isOneToOne: false
+            referencedRelation: "extension_repos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sync_logs: {
         Row: {
