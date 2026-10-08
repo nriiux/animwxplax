@@ -20,11 +20,24 @@ const navItems: NavItem[] = [
 ];
 
 export function VideoShell({ children }: { children: ReactNode }) {
-  const { reduceMotion, accent, lang } = usePrefs();
+  const { reduceMotion, ultraSmooth, accent, lang } = usePrefs();
   const t = useT();
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", reduceMotion);
   }, [reduceMotion]);
+  useEffect(() => {
+    const h = document.documentElement;
+    h.classList.toggle("ultra-smooth", ultraSmooth && !reduceMotion);
+    if (!ultraSmooth || reduceMotion) { h.classList.remove("us-lite"); return; }
+    let stop = () => {};
+    let alive = true;
+    import("@/lib/ultra-smooth").then(({ measureHz, startGuard }) => {
+      if (!alive) return;
+      measureHz(400).then((hz) => alive && h.style.setProperty("--us-hz", String(hz)));
+      stop = startGuard((lite) => h.classList.toggle("us-lite", lite));
+    });
+    return () => { alive = false; stop(); };
+  }, [ultraSmooth, reduceMotion]);
   useEffect(() => {
     const a = ACCENTS.find((x) => x.id === accent) ?? ACCENTS[0]!;
     const s = document.documentElement.style;

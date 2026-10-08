@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "lucide-react";
+import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -145,6 +145,68 @@ function SettingToggle({ label: lk, description: dk, pref }: { label: TKey; desc
       </div>
       <Switch className="pref-switch" aria-label={label} checked={prefs[pref]} onCheckedChange={(v) => setPref(pref, v)} />
     </div>
+  );
+}
+
+const US_TXT = {
+  es: { title: "Modo Ultra Smooth", desc: "Animaciones fluidas en toda la app, hasta 120 FPS si tu pantalla lo permite.", checking: "Analizando dispositivo…", warnTitle: "Rendimiento no garantizado", lead: "Este dispositivo puede no ofrecer un rendimiento óptimo con Ultra Smooth.", effects: "Posibles efectos", e: ["Mayor consumo de batería.", "Mayor temperatura del dispositivo.", "Posibles retrasos o pequeños tirones.", "Mayor consumo de recursos.", "La experiencia puede variar dependiendo del dispositivo."], go: "Activar de todos modos", cancel: "Cancelar", tier: { high: "Gama alta", mid: "Gama media", low: "Gama baja" } },
+  en: { title: "Ultra Smooth Mode", desc: "Fluid animations across the whole app, up to 120 FPS when your screen supports it.", checking: "Checking device…", warnTitle: "Performance not guaranteed", lead: "This device may not deliver optimal performance with Ultra Smooth.", effects: "Possible effects", e: ["Higher battery usage.", "Higher device temperature.", "Possible delays or small stutters.", "Higher resource usage.", "Experience may vary depending on the device."], go: "Enable anyway", cancel: "Cancel", tier: { high: "High-end", mid: "Mid-range", low: "Low-end" } },
+};
+
+function UltraSmoothToggle() {
+  const prefs = usePrefs();
+  const t = useT();
+  const L = t.lang === "es" ? US_TXT.es : US_TXT.en;
+  const [busy, setBusy] = useState(false);
+  const [warn, setWarn] = useState<{ tier: "high" | "mid" | "low"; hz: number } | null>(null);
+  const onChange = async (v: boolean) => {
+    if (!v) return setPref("ultraSmooth", false);
+    setBusy(true);
+    const { detectDevice } = await import("@/lib/ultra-smooth");
+    const d = await detectDevice();
+    setBusy(false);
+    if (d.tier === "low") setWarn(d);
+    else setPref("ultraSmooth", true);
+  };
+  useEffect(() => {
+    if (!warn) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [warn]);
+  const icons = [BatteryLow, Thermometer, Activity, Gauge, Phone2];
+  return (
+    <>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <strong>{L.title}</strong>
+          <span>{busy ? L.checking : L.desc}</span>
+        </div>
+        <Switch className="pref-switch" aria-label={L.title} disabled={busy} checked={prefs.ultraSmooth} onCheckedChange={onChange} />
+      </div>
+      {warn && (
+        <div className="us-warn" role="dialog" aria-modal="true" aria-label={L.warnTitle}>
+          <div className="us-warn-top">
+            <button className="us-warn-x" aria-label="Close" onClick={() => setWarn(null)}><XIcon strokeWidth={2.4} /></button>
+          </div>
+          <div className="us-warn-hero"><Wind strokeWidth={2} /></div>
+          <h3>{L.warnTitle}</h3>
+          <p className="us-warn-lead">{L.lead}</p>
+          <p className="us-warn-meta">{L.tier[warn.tier]} · {warn.hz} Hz</p>
+          <h4>{L.effects}</h4>
+          <ul>
+            {L.e.map((x, i) => {
+              const I = icons[i]!;
+              return <li key={x} style={{ animationDelay: `${100 + i * 60}ms` }}><I strokeWidth={2.2} aria-hidden="true" />{x}</li>;
+            })}
+          </ul>
+          <div className="us-warn-actions">
+            <button className="us-warn-go" onClick={() => { setPref("ultraSmooth", true); setWarn(null); }}>{L.go}</button>
+            <button className="us-warn-cancel" onClick={() => setWarn(null)}>{L.cancel}</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -415,6 +477,7 @@ function SettingsPage() {
           <SettingToggle label="autoplay" description="autoplayDesc" pref="autoplay" />
           <SettingToggle label="autoNext" description="autoNextDesc" pref="autoNext" />
           <SettingToggle label="reduceMotion" description="reduceMotionDesc" pref="reduceMotion" />
+          <UltraSmoothToggle />
         </div>
       </section>
 
