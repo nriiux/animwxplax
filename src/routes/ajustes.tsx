@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Play, Sparkles } from "lucide-react";
+import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Music, Pause, Play, Sparkles } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -225,6 +225,37 @@ function DeveloperSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
+function MusicChip() {
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [pct, setPct] = useState(0);
+  const toggle = () => {
+    const a = ref.current;
+    if (!a) return;
+    if (a.paused) void a.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    else { a.pause(); setPlaying(false); }
+  };
+  return (
+    <span className="music-chip">
+      <button type="button" className="music-btn" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+      </button>
+      <span className="music-copy">
+        <span className="music-title"><Music aria-hidden="true" />My favorite music</span>
+        <span className="music-bar"><span style={{ width: `${pct}%` }} /></span>
+      </span>
+      <audio
+        ref={ref}
+        src="/favorite-music.mp3"
+        preload="metadata"
+        onTimeUpdate={(e) => { const a = e.currentTarget; setPct(a.duration ? (a.currentTime / a.duration) * 100 : 0); }}
+        onEnded={() => { setPlaying(false); setPct(0); }}
+        onPause={() => setPlaying(false)}
+      />
+    </span>
+  );
+}
+
 function SettingsPage() {
   const devRef = useRef<HTMLDivElement>(null);
   useDevColor(devRef);
@@ -244,6 +275,7 @@ function SettingsPage() {
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Marlon Veyr</span> <BadgeCheck aria-label="Verified" /></strong>
               <span className="developer-desc"><Code aria-hidden="true" />Software developer and app creator focused on building clean, modern platforms for anime fans. <Sparkles aria-hidden="true" />Creating simple and accessible experiences to discover and <Play aria-hidden="true" />watch anime for free.</span>
+              <MusicChip />
             </div>
           </div>
           <button type="button" className="settings-link" style={{ width: "100%", textAlign: "left" }} onClick={() => setDevOpen(true)}>
