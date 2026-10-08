@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Clapperboard, Languages, MonitorPlay } from "lucide-react";
+import { ArrowRight, Bell, House, LayoutGrid } from "lucide-react";
 import girl from "@/assets/splash-girl.png";
 
 export function SplashScreen() {
@@ -25,12 +25,12 @@ export function SplashScreen() {
         </h1>
         <p className="splash-tag">Your anime world, beautifully simple.</p>
         <div className="splash-feats">
-          <div><MonitorPlay strokeWidth={1.5} /><small>Stream</small></div>
-          <div><Clapperboard strokeWidth={1.5} /><small>Series</small></div>
-          <div><Languages strokeWidth={1.5} /><small>15 languages</small></div>
+          <div><House strokeWidth={2.4} /><small>Home</small></div>
+          <div><LayoutGrid strokeWidth={2.4} /><small>Series</small></div>
+          <div><Bell strokeWidth={2.4} /><small>Alerts</small></div>
         </div>
         <button className="splash-enter" onClick={close}>
-          Enter <ChevronRight strokeWidth={2} />
+          <span>Enter</span><ArrowRight strokeWidth={2.4} />
         </button>
       </div>
     </div>
