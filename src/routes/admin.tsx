@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -22,7 +22,6 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Source = Awaited<ReturnType<typeof listSources>>[number];
-type Detail = Awaited<ReturnType<typeof getSourceDetail>>;
 const KEY = "admin-token";
 
 function AdminPage() {
@@ -79,7 +78,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const toggle = useServerFn(toggleSource);
   const del = useServerFn(deleteSource);
   const sync = useServerFn(syncSource);
-  const detailFn = useServerFn(getSourceDetail);
   const addRepo = useServerFn(addRepository);
   const listRepos = useServerFn(listRepositories);
   const delRepo = useServerFn(deleteRepository);
@@ -93,7 +91,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<{ id: string; detail: Detail } | null>(null);
 
   const guard = useCallback(async <T,>(p: Promise<T>) => {
     try { return await p; } catch (e) {
@@ -167,11 +164,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setBusy(false);
   };
 
-  const libraryLoad = async (id: string) => {
-    if (open?.id === id) return setOpen(null);
-    const d = await guard(detailFn({ data: { token, id } }));
-    if (d) setOpen({ id, detail: d });
-  };
 
   return (
     <>
@@ -270,36 +262,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "movies" && <Movies token={token} onAuthError={onLogout} />}
 
-      {tab === "library" && (
-        <section className="settings-section">
-          <h2>Library & activity</h2>
-          <div className="settings-group">
-            {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
-            {sources.map((s) => (
-              <div key={s.id} className="admin-source">
-                <div className="admin-actions">
-                  <div className="settings-row-copy"><strong>{s.name}</strong><span>{s.contentCount} items</span></div>
-                  <button className="admin-link" onClick={() => void libraryLoad(s.id)}>{open?.id === s.id ? "Hide" : "View"}</button>
-                </div>
-                {open?.id === s.id && (
-                  <div className="admin-detail">
-                    {open.detail.contents.map((c) => (
-                      <details key={c.id}>
-                        <summary>{c.title} · {c.episodes.length} eps</summary>
-                        <ol>{c.episodes.map((e) => <li key={e.id}>{e.title || `Episode ${e.number ?? ""}`}{(e.playback_urls as unknown[] | null)?.length ? "" : " · no video found"}</li>)}</ol>
-                      </details>
-                    ))}
-                    <h3>Recent syncs</h3>
-                    {open.detail.logs.map((l) => (
-                      <p key={l.id}>{new Date(l.created_at).toLocaleString()} · {l.status}{l.message ? ` · ${l.message}` : ""}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {tab === "library" && <Library token={token} onAuthError={onLogout} />}
 
       <button className="admin-button admin-secondary" onClick={onLogout}>Sign out</button>
     </>
@@ -415,6 +378,47 @@ function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => v
       </form>
       {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
       <p className="admin-hint">Paste the link of one episode. Only that series is scanned: the next chapters (2, 3, 4…) and then the following seasons. Existing chapters are never duplicated.</p>
+    </section>
+  );
+}
+
+function Library({ token, onAuthError }: { token: string; onAuthError: () => void }) {
+  const list = useServerFn(listMovies);
+  const remove = useServerFn(deleteContent);
+  const [items, setItems] = useState<Movie[] | null>(null);
+  const [q, setQ] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const load = useCallback(async () => {
+    try { setItems(await list({ data: { token } })); }
+    catch (e) { if (/Unauthorized|expired/i.test((e as Error).message)) onAuthError(); setItems([]); }
+  }, [list, token, onAuthError]);
+  useEffect(() => { void load(); }, [load]);
+  const shown = (items ?? []).filter((m) => m.title.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <section className="settings-section">
+      <h2>Library · {items?.length ?? 0} videos</h2>
+      <input className="admin-input" placeholder="Search videos" value={q} onChange={(e) => setQ(e.target.value)} />
+      {err && <p className="admin-error">{err}</p>}
+      <div className="settings-group movie-list">
+        {items === null && <p className="catalog-note"><Loader2 className="animate-spin" /></p>}
+        {items && shown.length === 0 && <p className="catalog-note">No videos yet.</p>}
+        {shown.map((m) => (
+          <div key={m.id} className="movie-row">
+            {m.cover_url ? <img src={m.cover_url} alt="" loading="lazy" /> : <span className="movie-thumb" />}
+            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} season{m.seasons === 1 ? "" : "s"} · {m.episodes} chapters</span></span>
+            <div className="admin-actions">
+              <button aria-label={`Delete ${m.title}`} disabled={busyId === m.id} onClick={async () => {
+                if (!confirm(`Delete "${m.title}" and all its chapters?`)) return;
+                setBusyId(m.id); setErr("");
+                try { await remove({ data: { token, id: m.id } }); setItems((p) => (p ?? []).filter((x) => x.id !== m.id)); }
+                catch (e) { const msg = (e as Error).message; if (/Unauthorized|expired/i.test(msg)) onAuthError(); setErr(msg || "Could not delete"); }
+                setBusyId(null);
+              }}>{busyId === m.id ? <Loader2 className="animate-spin" /> : <Trash2 />}</button>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
