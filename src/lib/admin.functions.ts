@@ -233,3 +233,56 @@ export const addEpisodeUrl = createServerFn({ method: "POST" })
       return { ok: false as const, error: (e as Error).message || "Scan failed" };
     }
   });
+
+export const addSeriesFromEpisode = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ url: urlSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { followEpisodes, parseEpisodeUrl } = await import("./manual-add.server");
+    const p = parseEpisodeUrl(data.url);
+    if (!p) return { ok: false as const, error: "Paste an episode link like …-episodio-1/" };
+    try {
+      const host = new URL(data.url).hostname.replace(/^www\./, "");
+      const key = `manual:${host}:${p.base}`;
+      const srcUrl = p.build(1, 1);
+      let { data: src } = await db.from("sources").select("id").eq("url", srcUrl).maybeSingle();
+      if (!src) {
+        const ins = await db.from("sources").insert({ name: `${host} · ${p.base}`, url: srcUrl, enabled: false }).select("id").single();
+        if (ins.error) throw new Error(ins.error.message);
+        src = ins.data;
+      }
+      const { data: existing } = await db.from("contents").select("id, title, episodes(season, number, playback_urls)").eq("source_id", src.id).eq("stable_key", key).maybeSingle();
+      const skip = new Set(
+        ((existing?.episodes ?? []) as { season: number | null; number: number | null; playback_urls: unknown }[])
+          .filter((e) => Array.isArray(e.playback_urls) && e.playback_urls.length)
+          .map((e) => `s${e.season ?? 1}e${e.number}`),
+      );
+      let title = existing?.title ?? p.base.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      let cover: string | null = null;
+      let description: string | null = null;
+      try {
+        const { discover } = await import("./discovery.server");
+        const meta = (await discover(data.url, undefined, { expand: false })).contents[0];
+        if (meta) {
+          cover = meta.cover;
+          description = meta.description;
+          if (!existing) {
+            const t = meta.title.replace(/\s*[-–|:]?\s*(episodio|episode|cap[ií]tulo|cap|ep)\.?\s*\d+.*$/i, "").trim();
+            if (t.length > 1) title = t;
+          }
+        }
+      } catch { /* metadata optional */ }
+      const r = await followEpisodes(data.url, skip);
+      if (!r.episodes.length && !existing) return { ok: false as const, error: "No playable chapters found at that URL" };
+      const { saveDiscovery } = await import("./sync.server");
+      const stats = await saveDiscovery(src.id, {
+        contents: [{ key, title, description, cover, url: null, kind: "series", episodes: r.episodes }],
+        warnings: [],
+        pagesFetched: r.episodes.length,
+      });
+      const seasons = [...new Set(r.episodes.map((e) => e.season ?? 1))].sort((a, b) => a - b);
+      return { ok: true as const, title, added: stats.episodesAdded, existing: skip.size, seasons, more: r.truncated };
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message || "Scan failed" };
+    }
+  });
