@@ -181,3 +181,44 @@ export const deleteAllSources = createServerFn({ method: "POST" })
     await db.from("extension_repos").delete().not("id", "is", null);
     return { ok: true };
   });
+
+export const listMovies = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: rows, error } = await db
+      .from("contents")
+      .select("id, title, cover_url, episodes(season)")
+      .order("title");
+    if (error) throw new Error(error.message);
+    return (rows ?? []).map((r) => {
+      const eps = (r.episodes ?? []) as { season: number | null }[];
+      return { id: r.id, title: r.title, cover_url: r.cover_url, episodes: eps.length, seasons: new Set(eps.map((e) => e.season ?? 1)).size };
+    });
+  });
+
+export const addEpisodeUrl = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    tokenSchema.extend({ contentId: z.string().uuid(), url: urlSchema, season: z.number().int().min(1).max(99).nullable() }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: content, error } = await db
+      .from("contents").select("id, source_id, stable_key, title").eq("id", data.contentId).single();
+    if (error || !content) return { ok: false as const, error: "Series not found" };
+    const { manualEpisodes } = await import("./manual-add.server");
+    try {
+      const eps = await manualEpisodes(data.url, data.season);
+      if (!eps.length) return { ok: false as const, error: "No chapters detected at that URL" };
+      const { saveDiscovery } = await import("./sync.server");
+      const stats = await saveDiscovery(content.source_id, {
+        contents: [{ key: content.stable_key, title: content.title, description: null, cover: null, url: null, kind: "series", episodes: eps }],
+        warnings: [],
+        pagesFetched: 1,
+      });
+      const seasons = [...new Set(eps.map((e) => e.season ?? 1))].sort((a, b) => a - b);
+      return { ok: true as const, added: stats.episodesAdded, updated: stats.episodesUpdated, seasons };
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message || "Scan failed" };
+    }
+  });
