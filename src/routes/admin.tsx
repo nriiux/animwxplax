@@ -245,7 +245,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
             onPointerMove={(e) => {
               if (dragMode.current === null) return;
               const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-sel-id]") as HTMLElement | null;
-              const id = el?.dataset.selId;
+              const id = el?.dataset["selId"];
               if (!id) return;
               setSelected((prev) => {
                 const has = prev.has(id);
