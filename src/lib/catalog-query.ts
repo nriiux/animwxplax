@@ -6,4 +6,4 @@ export const contentQuery = (id: string) =>
   queryOptions({ queryKey: ["content", id], queryFn: () => getCatalogItem({ data: { id } }) });
 export const episodeQuery = (id: string) =>
   queryOptions({ queryKey: ["episode", id], queryFn: () => getEpisode({ data: { id } }) });
-export const heroQuery = queryOptions({ queryKey: ["hero-covers"], queryFn: () => getHeroCovers(), staleTime: 6 * 60 * 60 * 1000 });
+export const heroQuery = queryOptions({ queryKey: ["hero-covers-v2"], queryFn: () => getHeroCovers(), staleTime: 6 * 60 * 60 * 1000 });

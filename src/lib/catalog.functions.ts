@@ -99,7 +99,7 @@ export const getEpisode = createServerFn({ method: "GET" })
 
 // Home hero: high-quality covers (AniList -> Jikan -> Kitsu) only for series already in the catalog.
 export const getHeroCovers = createServerFn({ method: "GET" }).handler(async () => {
-  const { findAnimeCover } = await import("./cover-lookup.server");
+  const { findHeroCover } = await import("./cover-lookup.server");
   const { data } = await publicClient()
     .from("contents")
     .select("id,title,cover_url")
@@ -107,7 +107,7 @@ export const getHeroCovers = createServerFn({ method: "GET" }).handler(async () 
     .limit(6);
   const rows = data ?? [];
   const out = await Promise.all(
-    rows.map(async (r) => ({ id: r.id, title: r.title, src: (await findAnimeCover(r.title)) ?? r.cover_url })),
+    rows.map(async (r) => ({ id: r.id, title: r.title, src: (await findHeroCover(r.title, r.cover_url)) ?? r.cover_url })),
   );
   return out.filter((r): r is { id: string; title: string; src: string } => !!r.src);
 });
