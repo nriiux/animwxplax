@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronLeft, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
+import { House, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
@@ -121,9 +121,7 @@ function ContentPage() {
     );
   return (
     <VideoShell>
-      <Link to="/coleccion" className="back-link">
-        <ChevronLeft aria-hidden="true" /> {t("collection")}
-      </Link>
+      <Link to="/" className="home-exit"><House aria-hidden="true" /> {t("home")}</Link>
       <div className="content-hero">
         <div className="catalog-cover">
           {data.cover_url ? <img src={data.cover_url} alt={data.title} referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}

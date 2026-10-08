@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Captions, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Captions, Mic, House } from "lucide-react";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
@@ -73,12 +73,8 @@ function PlayerPage() {
 
   return (
     <VideoShell>
-      {data.content && (
-        <Link to="/contenido/$id" params={{ id: data.content.id }} className="back-link">
-          <ChevronLeft aria-hidden="true" /> {data.content.title}
-        </Link>
-      )}
-      <div className="player-frame">
+      <Link to="/" className="home-exit" aria-label="Inicio"><House aria-hidden="true" /> {t("home")}</Link>
+      <div className="player-frame player-big">
         {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onProgress={finish} onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }} /> : (
           <div className="player-empty">{t("noVideo")}</div>
         )}
