@@ -114,8 +114,13 @@ function Player({ src, poster, onFail, autoPlay, onEnded, onProgress }: { src: s
     let cancelled = false;
     void import("hls.js").then(({ default: Hls }) => {
       if (cancelled || !Hls.isSupported()) return;
-      const h = new Hls();
-      h.on(Hls.Events.ERROR, (_e, d) => d.fatal && onFail());
+      const h = new Hls({ manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4, fragLoadingMaxRetry: 6 });
+      let mediaRetry = 0;
+      h.on(Hls.Events.ERROR, (_e, d) => {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 2) return h.recoverMediaError();
+        onFail();
+      });
       h.loadSource(src);
       h.attachMedia(v);
       hls = h;
@@ -133,8 +138,8 @@ function Player({ src, poster, onFail, autoPlay, onEnded, onProgress }: { src: s
         title="Video player"
         allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
         allowFullScreen
-        referrerPolicy="no-referrer"
-        sandbox="allow-scripts allow-same-origin allow-presentation"
+        referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
       />
     );
   return (
