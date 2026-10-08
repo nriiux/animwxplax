@@ -1,32 +1,37 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Film } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { heroQuery } from "@/lib/catalog-query";
 import type { CatalogItem } from "@/lib/catalog.functions";
 
-const SLIDES = [
-  { title: "Re:Zero", match: ["re:zero", "re zero", "rezero"], src: "/hero/rezero.jpg", pos: "50% 30%" },
-  { title: "Mushoku Tensei", match: ["mushoku"], src: "/hero/mushoku.jpg", pos: "50% 35%" },
-  { title: "Black Clover", match: ["black clover"], src: "/hero/black-clover.jpg", pos: "50% 35%" },
+const FALLBACK = [
+  { id: "", title: "Re:Zero", src: "/hero/rezero.jpg" },
+  { id: "", title: "Mushoku Tensei", src: "/hero/mushoku.jpg" },
+  { id: "", title: "Black Clover", src: "/hero/black-clover.jpg" },
 ];
 
-export function HomeHero({ items }: { items: CatalogItem[] }) {
+export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
+  const { data } = useQuery(heroQuery);
+  const slides = data && data.length ? data : FALLBACK;
   const [i, setI] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % SLIDES.length), 5000);
+    setI(0);
+    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 5000);
     return () => clearInterval(t);
-  }, []);
-  const s = SLIDES[i]!;
-  const hit = items.find((c) => s.match.some((m) => c.title.toLowerCase().includes(m)));
+  }, [slides.length]);
+  const s = slides[i % slides.length]!;
   const body = (
     <>
-      {SLIDES.map((x, n) => (
+      {slides.map((x, n) => (
         <img
-          key={x.src}
+          key={x.src + n}
           src={x.src}
           alt={x.title}
           decoding="async"
+          referrerPolicy="no-referrer"
           fetchPriority={n === 0 ? "high" : "low"}
-          style={{ objectPosition: x.pos, opacity: n === i ? 1 : 0 }}
+          style={{ objectPosition: "50% 25%", opacity: n === i ? 1 : 0 }}
           className="home-hero-img"
         />
       ))}
@@ -35,14 +40,14 @@ export function HomeHero({ items }: { items: CatalogItem[] }) {
   );
   return (
     <section className="home-hero">
-      {hit ? (
-        <Link to="/contenido/$id" params={{ id: hit.id }} className="home-hero-link" aria-label={s.title}>{body}</Link>
+      {s.id ? (
+        <Link to="/contenido/$id" params={{ id: s.id }} className="home-hero-link" aria-label={s.title}>{body}</Link>
       ) : (
         <div className="home-hero-link">{body}</div>
       )}
       <div className="home-hero-dots">
-        {SLIDES.map((x, n) => (
-          <button key={x.src} aria-label={x.title} className={n === i ? "active" : ""} onClick={() => setI(n)} />
+        {slides.map((x, n) => (
+          <button key={x.src + n} aria-label={x.title} className={n === i ? "active" : ""} onClick={() => setI(n)} />
         ))}
       </div>
     </section>

@@ -96,3 +96,18 @@ export const getEpisode = createServerFn({ method: "GET" })
       nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1]!.id : null,
     };
   });
+
+// Home hero: high-quality covers (AniList -> Jikan -> Kitsu) only for series already in the catalog.
+export const getHeroCovers = createServerFn({ method: "GET" }).handler(async () => {
+  const { findAnimeCover } = await import("./cover-lookup.server");
+  const { data } = await publicClient()
+    .from("contents")
+    .select("id,title,cover_url")
+    .order("updated_at", { ascending: false })
+    .limit(6);
+  const rows = data ?? [];
+  const out = await Promise.all(
+    rows.map(async (r) => ({ id: r.id, title: r.title, src: (await findAnimeCover(r.title)) ?? r.cover_url })),
+  );
+  return out.filter((r): r is { id: string; title: string; src: string } => !!r.src);
+});
