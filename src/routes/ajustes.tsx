@@ -229,6 +229,8 @@ function MusicChip() {
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pct, setPct] = useState(0);
+  const [time, setTime] = useState({ cur: 0, dur: 0 });
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const toggle = () => {
     const a = ref.current;
     if (!a) return;
@@ -236,19 +238,22 @@ function MusicChip() {
     else { a.pause(); setPlaying(false); }
   };
   return (
-    <span className="music-chip">
+    <span className={`music-chip${playing ? " is-playing" : ""}`}>
+      <span className="music-eq" aria-hidden="true"><i /><i /><i /><i /></span>
+      <span className="music-copy">
+        <span className="music-title">My favorite music</span>
+        <span className="music-bar"><span style={{ width: `${pct}%` }} /></span>
+        <span className="music-time"><span>{fmt(time.cur)}</span><span>{time.dur ? fmt(time.dur) : "--:--"}</span></span>
+      </span>
       <button type="button" className="music-btn" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
         {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </button>
-      <span className="music-copy">
-        <span className="music-title"><Music aria-hidden="true" />My favorite music</span>
-        <span className="music-bar"><span style={{ width: `${pct}%` }} /></span>
-      </span>
       <audio
         ref={ref}
         src="/favorite-music.mp3"
         preload="metadata"
-        onTimeUpdate={(e) => { const a = e.currentTarget; setPct(a.duration ? (a.currentTime / a.duration) * 100 : 0); }}
+        onLoadedMetadata={(e) => setTime((t) => ({ ...t, dur: e.currentTarget.duration || 0 }))}
+        onTimeUpdate={(e) => { const a = e.currentTarget; setPct(a.duration ? (a.currentTime / a.duration) * 100 : 0); setTime({ cur: a.currentTime, dur: a.duration || 0 }); }}
         onEnded={() => { setPlaying(false); setPct(0); }}
         onPause={() => setPlaying(false)}
       />
