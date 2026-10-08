@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin } from "lucide-react";
+import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Play, Sparkles } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useState } from "react";
@@ -175,8 +175,8 @@ function SettingsPage() {
               <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Marlon Veyr" />
             </span>
             <div className="developer-copy">
-              <strong>Marlon Veyr <BadgeCheck aria-label="Verified" /></strong>
-              <span>Независимый разработчик современных платформ для просмотра аниме.</span>
+              <strong><span className="developer-name-anim">Marlon Veyr</span> <BadgeCheck aria-label="Verified" /></strong>
+              <span className="developer-desc"><Code aria-hidden="true" />Software developer and app creator focused on building clean, modern platforms for anime fans. <Sparkles aria-hidden="true" />Creating simple and accessible experiences to discover and <Play aria-hidden="true" />watch anime for free.</span>
             </div>
           </div>
           <InfoRow icon={Code} title="App Developer" text="Design, code and content engine" />
