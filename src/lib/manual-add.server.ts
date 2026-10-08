@@ -36,3 +36,39 @@ export async function manualEpisodes(url: string, forcedSeason: number | null): 
   });
   return out;
 }
+
+/** Replaces the last chapter number in the URL path with each number 1..count. */
+export function patternUrls(url: string, count: number): { n: number; url: string }[] {
+  const u = new URL(url);
+  const re = /(\d{1,4})(?!.*\d)/;
+  if (!re.test(u.pathname)) throw new Error("No chapter number found in the URL");
+  return Array.from({ length: count }, (_, i) => {
+    const c = new URL(u.toString());
+    c.pathname = u.pathname.replace(re, String(i + 1));
+    return { n: i + 1, url: c.toString() };
+  });
+}
+
+/** Scans every generated chapter URL (skipping ones already stored with video). */
+export async function patternEpisodes(url: string, season: number, count: number, skip: Set<number>) {
+  const list = patternUrls(url, count).filter((x) => !skip.has(x.n));
+  const out: DiscoveredEpisode[] = [];
+  const failed: number[] = [];
+  let i = 0;
+  const worker = async () => {
+    while (i < list.length) {
+      const { n, url: link } = list[i++]!;
+      try {
+        const eps = await manualEpisodes(link, season);
+        const match = eps.find((e) => e.number === n) ?? eps[0];
+        const playback = match?.playback ?? [];
+        out.push({ key: `s${season}e${n}`, season, number: n, title: null, url: link, playback });
+        if (!playback.length) failed.push(n);
+      } catch {
+        failed.push(n);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
+  return { episodes: out.sort((a, b) => (a.number ?? 0) - (b.number ?? 0)), failed: failed.sort((a, b) => a - b) };
+}

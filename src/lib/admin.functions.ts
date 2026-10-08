@@ -199,16 +199,27 @@ export const listMovies = createServerFn({ method: "POST" })
 
 export const addEpisodeUrl = createServerFn({ method: "POST" })
   .inputValidator((d) =>
-    tokenSchema.extend({ contentId: z.string().uuid(), url: urlSchema, season: z.number().int().min(1).max(99).nullable() }).parse(d),
+    tokenSchema.extend({ contentId: z.string().uuid(), url: urlSchema, season: z.number().int().min(1).max(99).nullable(), count: z.number().int().min(1).max(500).nullable().optional() }).parse(d),
   )
   .handler(async ({ data }) => {
     const db = await guard(data.token);
     const { data: content, error } = await db
       .from("contents").select("id, source_id, stable_key, title").eq("id", data.contentId).single();
     if (error || !content) return { ok: false as const, error: "Series not found" };
-    const { manualEpisodes } = await import("./manual-add.server");
+    const { manualEpisodes, patternEpisodes, seasonFromUrl } = await import("./manual-add.server");
     try {
-      const eps = await manualEpisodes(data.url, data.season);
+      let eps;
+      let failed: number[] = [];
+      let skipped = 0;
+      if (data.count) {
+        const season = data.season ?? seasonFromUrl(data.url) ?? 1;
+        const { data: have } = await db.from("episodes").select("number, playback_urls").eq("content_id", content.id).eq("season", season);
+        const skip = new Set((have ?? []).filter((e) => Array.isArray(e.playback_urls) && e.playback_urls.length).map((e) => Number(e.number)));
+        skipped = [...skip].filter((n) => n <= data.count!).length;
+        const r = await patternEpisodes(data.url, season, data.count, skip);
+        eps = r.episodes; failed = r.failed;
+        if (!eps.length) return { ok: true as const, added: 0, updated: 0, seasons: [season], failed, skipped };
+      } else eps = await manualEpisodes(data.url, data.season);
       if (!eps.length) return { ok: false as const, error: "No chapters detected at that URL" };
       const { saveDiscovery } = await import("./sync.server");
       const stats = await saveDiscovery(content.source_id, {
@@ -217,7 +228,7 @@ export const addEpisodeUrl = createServerFn({ method: "POST" })
         pagesFetched: 1,
       });
       const seasons = [...new Set(eps.map((e) => e.season ?? 1))].sort((a, b) => a - b);
-      return { ok: true as const, added: stats.episodesAdded, updated: stats.episodesUpdated, seasons };
+      return { ok: true as const, added: stats.episodesAdded, updated: stats.episodesUpdated + skipped, seasons, failed };
     } catch (e) {
       return { ok: false as const, error: (e as Error).message || "Scan failed" };
     }
