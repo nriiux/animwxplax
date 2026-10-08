@@ -1,11 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronLeft, Film, LayoutGrid, List, Play } from "lucide-react";
+import { ChevronLeft, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
+import { toggleFavorite, useFavorites } from "@/lib/favorites";
+
+function FavoriteButton({ id }: { id: string }) {
+  const favs = useFavorites();
+  const on = favs.includes(id);
+  const [pop, setPop] = useState(0);
+  return (
+    <button
+      type="button"
+      className="fav-btn"
+      data-on={on}
+      aria-pressed={on}
+      aria-label={on ? "Remove from favorites" : "Add to favorites"}
+      onClick={() => { toggleFavorite(id); setPop((n) => n + 1); }}
+    >
+      <span key={pop} className="fav-burst" data-anim={pop > 0 && !on ? "off" : pop > 0 ? "on" : ""} />
+      <Heart key={`h${pop}`} className="fav-heart" aria-hidden="true" />
+    </button>
+  );
+}
 
 type Ep = { id: string; chapter: number; title: string | null; season?: number | null };
 
@@ -108,10 +128,11 @@ function ContentPage() {
         <div className="catalog-cover">
           {data.cover_url ? <img src={data.cover_url} alt={data.title} referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}
         </div>
-        <div>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <h1>{data.title}</h1>
           <span>{data.episodes.length ? `${data.episodes.length} ${t("chaptersCount")}` : data.kind === "movie" ? t("movie") : t("series")}</span>
         </div>
+        <FavoriteButton id={data.id} />
       </div>
       {data.description && <p className="content-description">{data.description}</p>}
       {data.episodes.length > 0 && <ChapterList episodes={data.episodes} cover={data.cover_url} />}

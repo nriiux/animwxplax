@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { LibraryBig } from "lucide-react";
+import { Heart } from "lucide-react";
+import { useFavorites } from "@/lib/favorites";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { CatalogGrid } from "@/components/catalog-grid";
 import { catalogQuery } from "@/lib/catalog-query";
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/coleccion")({
 
 function CollectionPage() {
   const { data } = useSuspenseQuery(catalogQuery);
-  const sorted = [...data].sort((a, b) => a.title.localeCompare(b.title));
+  const favs = useFavorites();
+  const sorted = data.filter((c) => favs.includes(c.id)).sort((a, b) => a.title.localeCompare(b.title));
   return (
     <VideoShell>
       <ScreenHeader title="collection" />
@@ -30,7 +32,8 @@ function CollectionPage() {
         <CatalogGrid items={sorted} />
       ) : (
         <div className="quiet-empty">
-          <LibraryBig aria-hidden="true" />
+          <Heart aria-hidden="true" />
+          <p className="catalog-note">Tap the heart on any series to save it here.</p>
         </div>
       )}
     </VideoShell>

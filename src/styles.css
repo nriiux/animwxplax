@@ -602,3 +602,16 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .dev-stats > div { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.75rem 0.4rem; border-radius: 1rem; background: var(--color-card); border: 1px solid var(--color-border); }
 .dev-stats strong { font-size: 1.05rem; color: var(--color-primary); }
 .dev-stats small { font-size: 0.7rem; color: var(--color-muted-foreground); }
+
+.fav-btn { position: relative; flex: none; align-self: flex-start; width: 2.75rem; height: 2.75rem; border-radius: 999px; display: grid; place-items: center; background: var(--color-card); color: var(--color-muted-foreground); border: 1px solid color-mix(in oklab, var(--color-foreground) 10%, transparent); transition: background .3s ease, color .3s ease, border-color .3s ease, transform .2s ease; -webkit-tap-highlight-color: transparent; }
+.fav-btn:active { transform: scale(.9); }
+.fav-btn[data-on="true"] { color: var(--color-primary); border-color: color-mix(in oklab, var(--color-primary) 45%, transparent); background: color-mix(in oklab, var(--color-primary) 14%, var(--color-card)); }
+.fav-heart { width: 1.3rem; height: 1.3rem; position: relative; z-index: 1; transition: fill .3s ease; }
+.fav-btn[data-on="true"] .fav-heart { fill: currentColor; animation: fav-pop .5s cubic-bezier(.34,1.56,.64,1); }
+.fav-btn[data-on="false"] .fav-heart { animation: fav-out .35s ease; }
+.fav-burst { position: absolute; inset: 0; border-radius: 999px; pointer-events: none; }
+.fav-burst[data-anim="on"] { animation: fav-ring .6s ease-out forwards; box-shadow: 0 0 0 0 var(--color-primary); }
+@keyframes fav-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes fav-out { 0% { transform: scale(1); } 40% { transform: scale(.75); } 100% { transform: scale(1); } }
+@keyframes fav-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 60%, transparent); } 100% { box-shadow: 0 0 0 14px transparent; } }
+.fav-btn:not([data-on]) .fav-heart { animation: none; }

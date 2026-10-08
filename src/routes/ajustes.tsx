@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Play, Sparkles } from "lucide-react";
+import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Play, Sparkles } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -180,6 +180,7 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
   }, [ref]);
 }
 
+const DEV_ICONS = [User, CalendarDays, Terminal, Cpu, Brush, Rocket];
 const DEV_SECTIONS: [string, string][] = [
   ["About the developer", "Marlon Veyr is an independent software developer from Honduras. He designs, codes and maintains AniVell on his own, with a focus on clean interfaces, speed and a native-feeling mobile experience."],
   ["How AniVell was built", "AniVell was planned, designed and developed over several weeks of daily work. It started as a set of mobile screens and grew into a full platform with a catalog, an in-app player, seasons, chapter progress and notifications."],
@@ -214,6 +215,7 @@ function DeveloperSheet({ onClose }: { onClose: () => void }) {
           {DEV_SECTIONS.map(([h, d], i) => (
             <li key={h} style={{ animationDelay: `${120 + i * 80}ms` }}>
               <span className="tut-num">{i + 1}</span>
+              <span className="tut-icon">{(() => { const I = DEV_ICONS[i] ?? Layers; return <I aria-hidden="true" strokeWidth={2.2} />; })()}</span>
               <span className="tut-copy"><strong>{h}</strong><small>{d}</small></span>
             </li>
           ))}
