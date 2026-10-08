@@ -533,3 +533,24 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .accent-swatch svg { width: 1rem; height: 1rem; }
 .app-toast { background: color-mix(in oklab, var(--color-card) 88%, transparent) !important; backdrop-filter: blur(18px); border: 1px solid var(--color-border) !important; border-left: 3px solid var(--color-primary) !important; border-radius: 1rem !important; color: var(--color-foreground) !important; }
 .admin-danger { background: var(--color-destructive) !important; color: var(--color-destructive-foreground) !important; margin-bottom: 0.75rem; width: 100%; }
+
+/* Install tutorial sheet */
+.tut-backdrop { position: fixed; inset: 0; z-index: 80; background: oklch(0 0 0 / 55%); backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center; animation: tut-fade .3s ease; }
+.tut-sheet { position: relative; width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto; background: var(--color-card); border-radius: 1.6rem 1.6rem 0 0; padding: 0.6rem 1.35rem calc(1.4rem + env(safe-area-inset-bottom)); animation: tut-up .45s cubic-bezier(.22,1,.36,1); }
+.tut-grabber { width: 2.4rem; height: 0.3rem; border-radius: 999px; background: var(--color-border); margin: 0 auto 0.9rem; }
+.tut-close { position: absolute; top: 0.9rem; right: 0.9rem; width: 2rem; height: 2rem; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--color-surface-raised); color: var(--color-muted-foreground); }
+.tut-close svg { width: 1rem; height: 1rem; }
+.tut-hero { width: 3.6rem; height: 3.6rem; border-radius: 1.1rem; margin: 0.4rem auto 0.9rem; display: grid; place-items: center; background: color-mix(in oklab, var(--color-primary) 18%, transparent); color: var(--color-primary); }
+.tut-hero svg { width: 1.7rem; height: 1.7rem; }
+.tut-sheet h3 { text-align: center; font-size: 1.25rem; font-weight: 700; margin: 0; }
+.tut-intro { text-align: center; color: var(--color-muted-foreground); font-size: 0.88rem; line-height: 1.45; margin: 0.45rem 0 1.2rem; }
+.tut-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.tut-steps li { display: flex; gap: 0.9rem; align-items: center; padding: 0.8rem; border-radius: 1rem; background: var(--color-surface-raised); }
+.tut-icon { position: relative; flex: 0 0 2.6rem; height: 2.6rem; border-radius: 0.8rem; display: grid; place-items: center; background: var(--color-background); color: var(--color-primary); }
+.tut-icon svg { width: 1.25rem; height: 1.25rem; }
+.tut-icon b { position: absolute; top: -0.35rem; left: -0.35rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; font-size: 0.62rem; display: grid; place-items: center; background: var(--color-primary); color: var(--color-primary-foreground); }
+.tut-steps strong { display: block; font-size: 0.93rem; font-weight: 640; }
+.tut-steps small { display: block; color: var(--color-muted-foreground); font-size: 0.8rem; line-height: 1.4; margin-top: 0.15rem; }
+.tut-ok { width: 100%; margin-top: 1.2rem; padding: 0.9rem; border: 0; border-radius: 0.95rem; font-weight: 650; background: var(--color-primary); color: var(--color-primary-foreground); }
+@keyframes tut-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes tut-fade { from { opacity: 0; } to { opacity: 1; } }

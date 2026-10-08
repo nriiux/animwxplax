@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; notify: boolean; lang: string; accent: string };
-const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, notify: true, lang: "es", accent: "green" };
+const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, notify: false, lang: "es", accent: "green" };
 const KEY = "video-prefs";
 const listeners = new Set<() => void>();
 let cache: Prefs | null = null;
