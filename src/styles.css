@@ -314,14 +314,16 @@
   height: 4.4rem;
   border-radius: 50%;
   padding: 2.5px;
-  background: conic-gradient(from 210deg, oklch(0.55 0.24 264), oklch(0.72 0.16 240), oklch(0.45 0.26 268), oklch(0.55 0.24 264));
-  & img {
+  background: oklch(0.68 0.2 250);
+  animation: ring-pink-blue 2s steps(1, end) infinite;
+  & img, & video {
     width: 100%;
     height: 100%;
     border-radius: 50%;
     border: 2.5px solid var(--color-background);
     object-fit: cover;
-    object-position: center 22%;
+    object-position: center;
+    display: block;
   }
 }
 

@@ -117,7 +117,6 @@ function PushToggle() {
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
 import { setPref, usePrefs } from "@/lib/prefs";
-import profile from "@/assets/profile-lain.jpeg";
 
 export const Route = createFileRoute("/ajustes")({
   head: () => ({
@@ -173,7 +172,7 @@ function SettingsPage() {
         <div className="settings-group">
           <div className="developer-row">
             <span className="developer-avatar-ring">
-              <img src={profile} alt="Marlon Veyr" />
+              <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Marlon Veyr" />
             </span>
             <div className="developer-copy">
               <strong>Marlon Veyr <BadgeCheck aria-label="Verified" /></strong>
