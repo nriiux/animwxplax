@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Film } from "lucide-react";
+import { Check, ChevronRight, Clapperboard, Film, Info, Play, Plus, Sparkles } from "lucide-react";
+import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { useQuery } from "@tanstack/react-query";
 import { heroQuery } from "@/lib/catalog-query";
 import type { CatalogItem } from "@/lib/catalog.functions";
@@ -8,37 +9,48 @@ import type { CatalogItem } from "@/lib/catalog.functions";
 export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
   const { data } = useQuery(heroQuery);
   const slides = data ?? [];
+  const favs = useFavorites();
   const [i, setI] = useState(0);
   useEffect(() => {
-    setI(0);
-    const t = setInterval(() => setI((v) => (v + 1) % Math.max(1, slides.length)), 3500);
+    if (slides.length < 2) return;
+    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 5000);
     return () => clearInterval(t);
-  }, [slides.length]);
-  if (!slides.length) return <section className="home-hero" aria-hidden="true" />;
-  const body = (
-    <>
-      {slides.map((x, n) => (
-        <img
-          key={x.src + n}
-          src={x.src}
-          alt={x.title}
-          decoding="async"
-          referrerPolicy="no-referrer"
-          fetchPriority={n === 0 ? "high" : "low"}
-          style={{ objectPosition: "50% 25%" }}
-          data-on={n === i}
-          className="home-hero-img"
-        />
-      ))}
-      <div className="home-hero-shade" />
-    </>
-  );
+  }, [slides.length, i]);
+  if (!slides.length) return <section className="hx" aria-hidden="true" />;
+  const cur = slides[Math.min(i, slides.length - 1)]!;
+  const fav = favs.includes(cur.id);
   return (
-    <section className="home-hero home-hero-v3" aria-label="Portadas">
-      <div className="home-hero-link">{body}</div>
-      <div className="home-hero-bars">
+    <section className="hx" aria-label="Destacados">
+      {slides.map((x, n) => (
+        <img key={x.id} src={x.src} alt="" decoding="async" referrerPolicy="no-referrer" fetchPriority={n === 0 ? "high" : "low"} data-on={n === i} className="hx-img" />
+      ))}
+      <div className="hx-shade" />
+      <div className="hx-body" key={cur.id}>
+        <div className="hx-tags">
+          <span className="hx-badge"><Sparkles strokeWidth={2.4} />Destacado</span>
+          <span className="hx-meta-soft">{cur.kind === "movie" ? "Película" : "Serie · TV"}</span>
+        </div>
+        <h2 className="hx-title">{cur.title}</h2>
+        {cur.episodeCount > 0 && (
+          <div className="hx-meta"><Clapperboard strokeWidth={2.2} />{cur.episodeCount} episodios</div>
+        )}
+        {cur.description && <p className="hx-desc">{cur.description}</p>}
+        <div className="hx-actions">
+          <Link to="/contenido/$id" params={{ id: cur.id }} className="hx-btn hx-btn-main"><Play fill="currentColor" strokeWidth={0} />Ver ahora</Link>
+          <Link to="/contenido/$id" params={{ id: cur.id }} className="hx-btn hx-btn-glass"><Info strokeWidth={2.2} />Más info</Link>
+        </div>
+        <button type="button" className="hx-btn hx-btn-glass hx-btn-sm" data-on={fav} onClick={() => toggleFavorite(cur.id)}>
+          {fav ? <Check strokeWidth={2.6} /> : <Plus strokeWidth={2.4} />}Mi lista
+        </button>
+      </div>
+      {slides.length > 1 && (
+        <button type="button" className="hx-next" aria-label="Siguiente portada" onClick={() => setI((v) => (v + 1) % slides.length)}>
+          <ChevronRight strokeWidth={2.6} />
+        </button>
+      )}
+      <div className="hx-dots">
         {slides.map((x, n) => (
-          <button key={x.src + n + (n === i ? "on" : "")} aria-label={x.title} data-on={n === i} data-done={n < i} onClick={() => setI(n)}><i /></button>
+          <button key={x.id} type="button" aria-label={x.title} data-on={n === i} onClick={() => setI(n)} />
         ))}
       </div>
     </section>
