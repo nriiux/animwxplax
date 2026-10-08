@@ -291,9 +291,15 @@ function tryBase64(s: string): string | null {
 const DUB_RE = /\b(dub|dubbed|doblaje|doblad[oa]|latino|lat|castellano|cast|espa[ñn]ol|esp|audio[ _-]?latino|spanish)\b/i;
 const SUB_RE = /\b(sub|subs|subbed|subtitulad[oa]|vose|japon[ée]s|jap|raw)\b/i;
 /** Classifies a hint string as dubbed or subtitled audio. */
+/** Servers known to carry Spanish subtitles (e.g. "Yuki") or labelled "Sub Español". */
+const ES_SUB_RE = /\b(yuki|vose|sub(?:s|titulad[oa]s?|titulos?)?\s*(?:en\s*)?(?:espa[ñn]ol|esp))\b/i;
+export function isSpanishSub(t: string | null | undefined): boolean {
+  return !!t && ES_SUB_RE.test(t.replace(/[_-]+/g, " "));
+}
 export function langFromText(t: string | null | undefined): "dub" | "sub" | null {
   if (!t) return null;
   const s = t.replace(/[_-]+/g, " ");
+  if (ES_SUB_RE.test(s)) return "sub";
   if (DUB_RE.test(s)) return "dub";
   if (SUB_RE.test(s)) return "sub";
   return null;
@@ -312,10 +318,23 @@ function elLang(el: HTMLElement | null): "dub" | "sub" | null {
 
 function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
   const urls = new Map<string, "dub" | "sub" | null>();
+  const esSub = new Set<string>();
+  let curEl: HTMLElement | null = null;
+  const labelOf = (el: HTMLElement | null) => {
+    let out = "";
+    for (let cur = el, i = 0; cur && i < 4; i++, cur = cur.parentNode as HTMLElement | null) {
+      const attrs = (cur as unknown as { attributes?: Record<string, string> }).attributes ?? {};
+      out += " " + Object.entries(attrs).filter(([k]) => !/^(src|href)$/i.test(k)).map(([, v]) => v).join(" ");
+      if (i === 0) out += " " + (cur.textContent ?? "").slice(0, 60);
+    }
+    return out;
+  };
   const add = (v: string | null | undefined, lang: "dub" | "sub" | null = null) => {
     if (!v) return;
     const b = tryBase64(v.trim());
     const a = absolute(b ?? v, base);
+    if (a && lang !== "dub" && (isSpanishSub(a) || (curEl && isSpanishSub(labelOf(curEl))))) esSub.add(a);
+    curEl = null;
     if (a && (!urls.has(a) || (!urls.get(a) && lang))) urls.set(a, lang ?? langFromText(a));
   };
   // Tab panels (e.g. "SUB" / "LATINO") — map panel id → language from its tab label.
@@ -326,6 +345,7 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
     if (id && l) panelLang.set(id, l);
   });
   const ctxLang = (el: HTMLElement) => {
+    curEl = el;
     const l = elLang(el);
     if (l) return l;
     for (let cur: HTMLElement | null = el; cur; cur = cur.parentNode as HTMLElement | null) {
@@ -371,10 +391,16 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
       // Nearest preceding key like "SUB": [...] or "LAT": [...]
       const before = txt.slice(Math.max(0, (m.index ?? 0) - 400), m.index);
       const keys = [...before.matchAll(/["']?([A-Za-z\u00C0-\u017F_]{2,20})["']?\s*[:=]\s*[\[{]/g)];
-      add(u, langFromText(keys.at(-1)?.[1]));
+      const key = keys.at(-1)?.[1];
+      if (isSpanishSub(key) || isSpanishSub(txt.slice(Math.max(0, (m.index ?? 0) - 80), m.index))) esSub.add(u);
+      add(u, langFromText(key));
     }
   }
+  curEl = null;
+  // Spanish-subtitle servers (e.g. Yuki) replace every other subtitled server.
+  const keepSub = (u: string) => urls.get(u) === "dub" || !esSub.size || esSub.has(u);
   return [...urls.keys()]
+    .filter(keepSub)
     .filter((u) => {
       try {
         const x = new URL(u);
