@@ -357,7 +357,7 @@ function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => v
         total += r.added;
         const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
         if (!r.more) { setMsg({ ok: true, text: `${text}. Listo, ya está en la app.` }); setUrl(""); break; }
-        setMsg({ ok: true, text: `${text} · continuing…` });
+        setMsg({ ok: true, text: `${text} · continuando…` });
       }
     } catch (err) {
       const m = (err as Error).message;
