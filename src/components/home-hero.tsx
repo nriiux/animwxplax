@@ -1,14 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, Clapperboard, Film, Info, Play, Plus, Sparkles } from "lucide-react";
+import { ChevronRight, Film, Info, Play, Plus } from "lucide-react";
+import { FlexEpisodes, FlexSaved, FlexStar } from "@/components/flex-icons";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { useQuery } from "@tanstack/react-query";
 import { heroQuery } from "@/lib/catalog-query";
 import type { CatalogItem } from "@/lib/catalog.functions";
 
-export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
+export function HomeHero({ items }: { items: CatalogItem[] }) {
   const { data } = useQuery(heroQuery);
-  const slides = data ?? [];
+  // Show the series' own saved covers instantly; swap to the HD covers once they arrive.
+  const fallback = [...items.filter((c) => c.kind !== "movie"), ...items.filter((c) => c.kind === "movie")]
+    .filter((c) => c.cover_url)
+    .slice(0, 6)
+    .map((c) => ({ ...c, src: c.cover_url! }));
+  const slides = data?.length ? data : fallback;
   const favs = useFavorites();
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -27,12 +33,12 @@ export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
       <div className="hx-shade" />
       <div className="hx-body" key={cur.id}>
         <div className="hx-tags">
-          <span className="hx-badge"><Sparkles strokeWidth={2.4} />Destacado</span>
+          <span className="hx-badge"><FlexStar />Destacado</span>
           <span className="hx-meta-soft">{cur.kind === "movie" ? "Película" : "Serie · TV"}</span>
         </div>
         <h2 className="hx-title">{cur.title}</h2>
         {cur.episodeCount > 0 && (
-          <div className="hx-meta"><Clapperboard strokeWidth={2.2} />{cur.episodeCount} episodios</div>
+          <div className="hx-meta"><FlexEpisodes />{cur.episodeCount} episodios</div>
         )}
         {cur.description && <p className="hx-desc">{cur.description}</p>}
         <div className="hx-actions">
@@ -40,7 +46,7 @@ export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
           <Link to="/contenido/$id" params={{ id: cur.id }} className="hx-btn hx-btn-glass"><Info strokeWidth={2.2} />Más info</Link>
         </div>
         <button type="button" className="hx-btn hx-btn-glass hx-btn-sm" data-on={fav} onClick={() => toggleFavorite(cur.id)}>
-          {fav ? <Check strokeWidth={2.6} /> : <Plus strokeWidth={2.4} />}Mi lista
+          {fav ? <FlexSaved /> : <Plus strokeWidth={2.4} />}Mi lista
         </button>
       </div>
       {slides.length > 1 && (

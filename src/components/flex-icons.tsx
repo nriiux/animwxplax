@@ -65,3 +65,28 @@ export const ChromeLogo = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="24" cy="24" r="7.4" fill="#4285F4" />
   </svg>
 );
+
+/** Four-point spark with a small companion star. */
+export const FlexStar = (p: SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...p}>
+    <path fill="currentColor" d="M10 3.2c.3 0 .5.2.6.5l.9 3.1c.4 1.4 1.5 2.5 2.9 2.9l3.1.9c.6.2.6 1 0 1.2l-3.1.9c-1.4.4-2.5 1.5-2.9 2.9l-.9 3.1c-.2.6-1 .6-1.2 0l-.9-3.1c-.4-1.4-1.5-2.5-2.9-2.9l-3.1-.9c-.6-.2-.6-1 0-1.2l3.1-.9c1.4-.4 2.5-1.5 2.9-2.9l.9-3.1c.1-.3.3-.5.6-.5Z" />
+    <path fill="currentColor" opacity=".7" d="M18.5 14.6c.2 0 .3.1.4.3l.3 1c.2.6.6 1 1.2 1.2l1 .3c.4.1.4.6 0 .7l-1 .3c-.6.2-1 .6-1.2 1.2l-.3 1c-.1.4-.6.4-.7 0l-.3-1c-.2-.6-.6-1-1.2-1.2l-1-.3c-.4-.1-.4-.6 0-.7l1-.3c.6-.2 1-.6 1.2-1.2l.3-1c.1-.2.2-.3.3-.3Z" />
+  </svg>
+);
+
+/** Stacked screens with a play mark: a list of episodes. */
+export const FlexEpisodes = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base({ strokeWidth: 1.9, ...p })}>
+    <path d="M7 3.6h10" opacity=".55" />
+    <path d="M3.4 9.6c.1-2 1.5-3.4 3.5-3.5 3.4-.2 6.8-.2 10.2 0 2 .1 3.4 1.5 3.5 3.5.2 2.6.2 5.2 0 7.8-.1 2-1.5 3.4-3.5 3.5-3.4.2-6.8.2-10.2 0-2-.1-3.4-1.5-3.5-3.5-.2-2.6-.2-5.2 0-7.8Z" />
+    <path d="M10.4 10.6c0-.6.6-.9 1.1-.6l3 1.9c.5.3.5.9 0 1.2l-3 1.9c-.5.3-1.1 0-1.1-.6v-3.8Z" fill="currentColor" />
+  </svg>
+);
+
+/** Bookmark with a check: saved to my list. */
+export const FlexSaved = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base({ strokeWidth: 2, ...p })}>
+    <path d="M5.6 6.4c.1-1.6 1.3-2.8 2.9-2.9 2.3-.1 4.7-.1 7 0 1.6.1 2.8 1.3 2.9 2.9.2 4.3.2 8.6 0 12.9-.1.9-1.1 1.4-1.8.9l-3.7-2.6c-.6-.4-1.3-.4-1.8 0l-3.7 2.6c-.7.5-1.7 0-1.8-.9-.2-4.3-.2-8.6 0-12.9Z" />
+    <path d="m9.2 10.4 1.9 1.9 3.7-3.7" />
+  </svg>
+);

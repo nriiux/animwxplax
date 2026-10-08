@@ -26,22 +26,42 @@ export function cleanAnimeName(name: string): string {
     .trim();
 }
 
+const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, " ").trim();
+const words = (x: string) => new Set(norm(x).split(" ").filter((w) => w.length > 1));
+// Only accept a result whose title clearly matches the series name, so the cover always belongs to it.
+export function matches(query: string, titles: (string | null | undefined)[]): boolean {
+  const q = words(query);
+  if (!q.size) return false;
+  return titles.some((t) => {
+    if (!t) return false;
+    if (norm(t) === norm(query)) return true;
+    const w = words(t);
+    let hit = 0;
+    q.forEach((x) => w.has(x) && hit++);
+    return hit / q.size >= 0.8 && hit / Math.max(w.size, 1) >= 0.6;
+  });
+}
+
 async function anilist(q: string): Promise<string | null> {
   const j = await getJson("https://graphql.anilist.co", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      query: "query($s:String){Media(search:$s,type:ANIME){coverImage{extraLarge large}}}",
+      query: "query($s:String){Media(search:$s,type:ANIME){title{romaji english native} synonyms coverImage{extraLarge large}}}",
       variables: { s: q },
     }),
   });
-  const c = j?.data?.Media?.coverImage;
+  const m = j?.data?.Media;
+  if (!m || !matches(q, [m.title?.romaji, m.title?.english, ...(m.synonyms ?? [])])) return null;
+  const c = m.coverImage;
   return c?.extraLarge || c?.large || null;
 }
 
 async function jikan(q: string): Promise<string | null> {
   const j = await getJson(`https://api.jikan.moe/v4/anime?limit=1&q=${encodeURIComponent(q)}`);
-  const i = j?.data?.[0]?.images;
+  const d = j?.data?.[0];
+  if (!d || !matches(q, [d.title, d.title_english, ...(d.titles ?? []).map((t: any) => t?.title)])) return null;
+  const i = d.images;
   return i?.webp?.large_image_url || i?.jpg?.large_image_url || i?.jpg?.image_url || null;
 }
 
@@ -49,7 +69,9 @@ async function kitsu(q: string): Promise<string | null> {
   const j = await getJson(`https://kitsu.io/api/edge/anime?page[limit]=1&filter[text]=${encodeURIComponent(q)}`, {
     headers: { Accept: "application/vnd.api+json" },
   });
-  const p = j?.data?.[0]?.attributes?.posterImage;
+  const at = j?.data?.[0]?.attributes;
+  if (!at || !matches(q, [at.canonicalTitle, ...Object.values(at.titles ?? {}), ...(at.abbreviatedTitles ?? [])] as string[])) return null;
+  const p = at.posterImage;
   return p?.original || p?.large || null;
 }
 
