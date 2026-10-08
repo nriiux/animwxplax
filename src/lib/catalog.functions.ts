@@ -102,10 +102,12 @@ export const getHeroCovers = createServerFn({ method: "GET" }).handler(async () 
   const { findHeroCover } = await import("./cover-lookup.server");
   const { data } = await publicClient()
     .from("contents")
-    .select("id,title,cover_url")
+    .select("id,title,cover_url,kind")
     .order("updated_at", { ascending: false })
-    .limit(6);
-  const rows = data ?? [];
+    .limit(30);
+  const all = data ?? [];
+  // Series first; movies only fill remaining slots.
+  const rows = [...all.filter((r) => r.kind !== "movie"), ...all.filter((r) => r.kind === "movie")].slice(0, 6);
   const out = await Promise.all(
     rows.map(async (r) => ({ id: r.id, title: r.title, src: (await findHeroCover(r.title, r.cover_url)) ?? r.cover_url })),
   );
