@@ -1,11 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { House, LibraryBig, Search, Settings, type LucideIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { Toaster, toast } from "sonner";
 import { usePrefs } from "@/lib/prefs";
-import { translate, useT, type TKey } from "@/lib/i18n";
-import { catalogQuery } from "@/lib/catalog-query";
+import { useT, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 
 type NavItem = {
@@ -21,38 +18,6 @@ const navItems: NavItem[] = [
   { label: "collection", to: "/coleccion", icon: LibraryBig },
   { label: "settings", to: "/ajustes", icon: Settings },
 ];
-
-const SNAP_KEY = "catalog-snapshot";
-
-/** Polls the catalog and shows a gentle toast when new anime / chapters / updates appear. */
-function ContentNotifier() {
-  const { notify, lang } = usePrefs();
-  const { data } = useQuery({ ...catalogQuery, refetchInterval: notify ? 60_000 : false });
-  useEffect(() => {
-    if (!data) return;
-    const next: Record<string, [number, string]> = {};
-    for (const c of data) next[c.id] = [c.episodeCount, c.title];
-    let prev: Record<string, [number, string]> | null = null;
-    try {
-      prev = JSON.parse(localStorage.getItem(SNAP_KEY) ?? "null");
-    } catch {
-      prev = null;
-    }
-    localStorage.setItem(SNAP_KEY, JSON.stringify(next));
-    if (!prev || !notify) return;
-    const events: { k: TKey; title: string }[] = [];
-    for (const c of data) {
-      const p = prev[c.id];
-      if (!p) events.push({ k: "newAnime", title: c.title });
-      else if (c.episodeCount > p[0]) events.push({ k: "newChapter", title: c.title });
-      else if (c.title !== p[1]) events.push({ k: "seriesUpdate", title: c.title });
-    }
-    events.slice(0, 3).forEach((e, i) =>
-      setTimeout(() => toast(translate(lang, e.k), { description: e.title, duration: 4500 }), i * 700),
-    );
-  }, [data, notify, lang]);
-  return null;
-}
 
 export function VideoShell({ children }: { children: ReactNode }) {
   const { reduceMotion, accent, lang } = usePrefs();
@@ -92,14 +57,6 @@ export function VideoShell({ children }: { children: ReactNode }) {
           </div>
         </nav>
       </div>
-      <ContentNotifier />
-      <Toaster
-        theme="dark"
-        position="top-center"
-        toastOptions={{ className: "app-toast" }}
-        offset={14}
-        visibleToasts={3}
-      />
     </div>
   );
 }

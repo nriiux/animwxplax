@@ -2,6 +2,103 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
+import { useEffect, useState } from "react";
+import { Bell, Plus, Share, SquarePlus, X } from "lucide-react";
+import { disablePush, enablePush, isStandalone, refreshPush } from "@/lib/push";
+
+const TUT: Record<string, { title: string; intro: string; steps: [string, string][]; ok: string; denied: string; unsupported: string }> = {
+  es: {
+    title: "Agrega AniVell a tu inicio",
+    intro: "En iPhone, las notificaciones solo funcionan cuando AniVell está instalada en la pantalla de inicio.",
+    steps: [
+      ["Toca Compartir", "En Chrome, toca el ícono de compartir junto a la barra de direcciones (arriba a la derecha)."],
+      ["Agregar a inicio", "Desliza hacia abajo en el menú y elige «Agregar a pantalla de inicio»."],
+      ["Confirma", "Toca «Agregar» en la esquina superior derecha."],
+      ["Abre la app", "Abre AniVell desde tu pantalla de inicio, entra a Ajustes y activa las notificaciones."],
+    ],
+    ok: "Entendido",
+    denied: "Las notificaciones están bloqueadas. Actívalas en Ajustes de iOS › Notificaciones › AniVell.",
+    unsupported: "Este dispositivo no admite notificaciones. Requiere iOS 16.4 o superior.",
+  },
+  en: {
+    title: "Add AniVell to your Home Screen",
+    intro: "On iPhone, notifications only work when AniVell is installed on your Home Screen.",
+    steps: [
+      ["Tap Share", "In Chrome, tap the share icon next to the address bar (top right)."],
+      ["Add to Home Screen", "Scroll down the menu and choose “Add to Home Screen”."],
+      ["Confirm", "Tap “Add” in the top-right corner."],
+      ["Open the app", "Open AniVell from your Home Screen, go to Settings and turn on notifications."],
+    ],
+    ok: "Got it",
+    denied: "Notifications are blocked. Turn them on in iOS Settings › Notifications › AniVell.",
+    unsupported: "This device doesn’t support notifications. iOS 16.4 or later is required.",
+  },
+};
+const STEP_ICONS = [Share, SquarePlus, Plus, Bell];
+
+function InstallTutorial({ lang, onClose }: { lang: string; onClose: () => void }) {
+  const c = TUT[lang] ?? TUT["en"]!;
+  return (
+    <div className="tut-backdrop" role="dialog" aria-modal="true" aria-label={c.title} onClick={onClose}>
+      <div className="tut-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="tut-grabber" />
+        <button className="tut-close" aria-label="Close" onClick={onClose}><X /></button>
+        <div className="tut-hero"><Bell aria-hidden="true" /></div>
+        <h3>{c.title}</h3>
+        <p className="tut-intro">{c.intro}</p>
+        <ol className="tut-steps">
+          {c.steps.map(([h, d], i) => {
+            const Icon = STEP_ICONS[i]!;
+            return (
+              <li key={h}>
+                <span className="tut-icon"><Icon aria-hidden="true" /><b>{i + 1}</b></span>
+                <span><strong>{h}</strong><small>{d}</small></span>
+              </li>
+            );
+          })}
+        </ol>
+        <button className="tut-ok" onClick={onClose}>{c.ok}</button>
+      </div>
+    </div>
+  );
+}
+
+function PushToggle() {
+  const prefs = usePrefs();
+  const t = useT();
+  const [tut, setTut] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const c = TUT[prefs.lang] ?? TUT["en"]!;
+  useEffect(() => {
+    if (!prefs.notify) return;
+    void refreshPush(prefs.lang).then((alive) => { if (!alive && isStandalone()) setPref("notify", false); });
+  }, [prefs.lang, prefs.notify]);
+  const change = async (v: boolean) => {
+    setMsg("");
+    if (!v) { setPref("notify", false); await disablePush(); return; }
+    if (!isStandalone()) { setTut(true); return; }
+    setBusy(true);
+    try {
+      const r = await enablePush(prefs.lang);
+      if (r === "ok") setPref("notify", true);
+      else setMsg(r === "denied" ? c.denied : c.unsupported);
+    } catch { setMsg(c.unsupported); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div className="settings-row">
+        <div className="settings-row-copy">
+          <strong>{t("notifyNew")}</strong>
+          <span>{msg || t("notifyNewDesc")}</span>
+        </div>
+        <Switch className="pref-switch" aria-label={t("notifyNew")} disabled={busy} checked={prefs.notify} onCheckedChange={change} />
+      </div>
+      {tut && <InstallTutorial lang={prefs.lang} onClose={() => setTut(false)} />}
+    </>
+  );
+}
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Switch } from "@/components/ui/switch";
 import { setPref, usePrefs } from "@/lib/prefs";
@@ -140,7 +237,7 @@ function SettingsPage() {
       <section className="settings-section">
         <h2>{t("notifications")}</h2>
         <div className="settings-group">
-          <SettingToggle label="notifyNew" description="notifyNewDesc" pref="notify" />
+          <PushToggle />
         </div>
       </section>
     </VideoShell>

@@ -1,6 +1,7 @@
 import { chapterNumber } from "./chapter-number";
 import { discover } from "./discovery.server";
 import type { DiscoveryResult } from "./discovery-types";
+import { broadcast, type PushEvent } from "./webpush.server";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -14,6 +15,7 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
   const db = await admin();
   const now = new Date().toISOString();
   const stats = { contentsAdded: 0, contentsUpdated: 0, episodesAdded: 0, episodesUpdated: 0 };
+  const events: PushEvent[] = [];
 
   for (const c of result.contents) {
     const { data: existing, error: selErr } = await db
@@ -27,6 +29,11 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
     let contentId: string;
     if (existing) {
       contentId = existing.id;
+      const changed =
+        (c.title && c.title !== existing.title) ||
+        (c.cover && c.cover !== existing.cover_url) ||
+        (c.description && c.description !== existing.description);
+      if (changed) events.push({ kind: "seriesUpdate", title: c.title || existing.title, cover: c.cover ?? existing.cover_url, contentId: existing.id });
       const { error } = await db
         .from("contents")
         .update({
@@ -58,6 +65,7 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
       if (error) throw error;
       contentId = data.id;
       stats.contentsAdded++;
+      events.push({ kind: "newAnime", title: c.title, cover: c.cover, contentId });
     }
 
     if (!c.episodes.length) continue;
@@ -68,6 +76,14 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
     if (epErr) throw epErr;
     const byKey = new Map((oldEps ?? []).map((e) => [e.stable_key, e]));
 
+    const isNewContent = !existing;
+    const hadEpisodes = (oldEps ?? []).length > 0;
+    const added = c.episodes.filter((e) => !byKey.has(e.key)).length;
+    if (!isNewContent && hadEpisodes && added > 0) {
+      const i = events.findIndex((x) => x.contentId === contentId);
+      if (i >= 0) events.splice(i, 1);
+      events.unshift({ kind: "newChapter", title: c.title || existing!.title, cover: c.cover ?? existing!.cover_url, contentId, chapters: added });
+    }
     const rows = c.episodes.map((e, i) => {
       const old = byKey.get(e.key);
       if (old) stats.episodesUpdated++;
@@ -92,6 +108,9 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
       if (error) throw error;
     }
   }
+  // Real events only; skip first-ever import of a source to avoid a flood.
+  const firstImport = stats.contentsUpdated === 0 && stats.contentsAdded > 3;
+  await broadcast(firstImport ? events.filter((e) => e.kind !== "newAnime").concat(events.filter((e) => e.kind === "newAnime").slice(0, 1)) : events);
   return stats;
 }
 

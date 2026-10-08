@@ -22,7 +22,7 @@ function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null
           <button aria-label={t("grid")} data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
         </div>
       </div>
-      <p className="chapters-meta">{episodes.length} {t("chaptersCount")} · {t("fromFirst")}</p>
+      <p className="chapters-meta">{episodes.length} {t("chaptersCount")}</p>
       <div className={grid ? "chapters-grid" : "chapters-list"}>
         {episodes.map((e) => {
           const desc = e.title && !/^\s*(cap[ií]tulo|episod(e|io)|ep\.?)\s*\d+\s*$/i.test(e.title) ? e.title : null;
