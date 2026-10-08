@@ -162,7 +162,7 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
 }
 
 const DEV_COLORS = ["#E83B73", "#F34B82", "#C72F62", "#65C9D2", "#78D9E0", "#4EABB7"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-function useDevColor(ref: React.RefObject<HTMLDivElement | null>) {
+function useDevColor(ref: { current: HTMLDivElement | null }) {
   useEffect(() => {
     let raf = 0;
     const start = performance.now();
