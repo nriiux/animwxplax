@@ -248,7 +248,7 @@ export const addSeriesFromEpisode = createServerFn({ method: "POST" })
     const db = await guard(data.token);
     const { followEpisodes, parseEpisodeUrl } = await import("./manual-add.server");
     const p = parseEpisodeUrl(data.url);
-    if (!p) return { ok: false as const, error: "Paste an episode link like …-episodio-1/" };
+    if (!p) return { ok: false as const, error: "El enlace debe incluir el número del episodio (por ejemplo …-episodio-1/ o ?ep=1)" };
     try {
       const host = new URL(data.url).hostname.replace(/^www\./, "");
       const key = `manual:${host}:${p.base}`;
