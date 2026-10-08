@@ -57,7 +57,7 @@ export async function patternEpisodes(url: string, season: number, count: number
   let i = 0;
   const worker = async () => {
     while (i < list.length) {
-      const { n, url: link } = list[i++];
+      const { n, url: link } = list[i++]!;
       try {
         const eps = await manualEpisodes(link, season);
         const match = eps.find((e) => e.number === n) ?? eps[0];
