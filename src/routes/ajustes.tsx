@@ -351,7 +351,7 @@ function SettingsPage() {
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </button>
           <InfoRow icon={MapPin} title="Honduras" text="Building Video as an independent project" />
-          <InfoRow icon={Globe} title="Video App" text="Version 1.0 · Dark, fast and mobile-first" />
+          <InfoRow icon={Globe} title="Video App" text="Versión 5.1+Plus And Mobile & Linux" />
           <a
             className="settings-link"
             href="https://www.instagram.com/nryukx?stkn=MTBxcml3dHR6OXJsaA%3D%3D&utm_source=qr"
