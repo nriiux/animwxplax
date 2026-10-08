@@ -633,10 +633,10 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .fav-btn:not([data-on]) .fav-heart { animation: none; }
 
 .home-hero { position: relative; margin: calc(-1 * max(1.25rem, env(safe-area-inset-top))) -1.15rem 0; }
-.home-hero-link { position: relative; display: block; height: min(62dvh, 34rem); overflow: hidden; background: var(--color-surface-raised); color: var(--color-foreground); text-decoration: none; }
-.home-hero-link img { width: 100%; height: 100%; object-fit: cover; animation: hero-fade 0.6s ease; }
+.home-hero-link { position: relative; display: block; height: min(72dvh, 40rem); overflow: hidden; background: var(--color-surface-raised); color: var(--color-foreground); text-decoration: none; }
+.home-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.8s ease; image-rendering: auto; }
 .home-hero-empty { display: grid; place-items: center; height: 100%; color: var(--color-muted-foreground); }
-.home-hero-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--color-background) 85%, transparent) 100%); }
+.home-hero-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 70%, var(--color-background) 100%); }
 .home-hero-link h2 { position: absolute; left: 1.15rem; right: 1.15rem; bottom: 2.4rem; margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.05; text-transform: uppercase; letter-spacing: -0.02em; text-shadow: 0 2px 12px rgb(0 0 0 / 0.5); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .home-hero-dots { position: absolute; bottom: 0.9rem; left: 0; right: 0; display: flex; justify-content: center; gap: 0.4rem; }
 .home-hero-dots button { width: 0.42rem; height: 0.42rem; padding: 0; border: 0; border-radius: 999px; background: color-mix(in oklab, var(--color-foreground) 45%, transparent); cursor: pointer; transition: all 0.3s; }

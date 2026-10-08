@@ -34,14 +34,13 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data } = useSuspenseQuery(catalogQuery);
   const t = useT();
-  const withCover = data.filter((c) => c.cover_url);
   const series = data.filter((c) => c.kind !== "movie");
   const movies = data.filter((c) => c.kind === "movie");
   return (
     <VideoShell>
       {data.length ? (
         <>
-          <HomeHero items={(withCover.length ? withCover : data).slice(0, 8)} />
+          <HomeHero items={data} />
           <HomeRow title={t("recentlyUpdated")} items={data.slice(0, 20)} />
           <HomeRow title={t("series")} items={series.slice(20, 40).length ? series.slice(20, 40) : series.slice(0, 20)} />
           {movies.length > 0 && <HomeRow title={t("movie")} items={movies.slice(0, 20)} />}
