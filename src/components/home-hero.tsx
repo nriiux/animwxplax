@@ -11,11 +11,10 @@ export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     setI(0);
-    const t = setInterval(() => setI((v) => (v + 1) % Math.max(1, slides.length)), 5000);
+    const t = setInterval(() => setI((v) => (v + 1) % Math.max(1, slides.length)), 3500);
     return () => clearInterval(t);
   }, [slides.length]);
   if (!slides.length) return <section className="home-hero" aria-hidden="true" />;
-  const s = slides[i % slides.length]!;
   const body = (
     <>
       {slides.map((x, n) => (
@@ -26,7 +25,8 @@ export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
           decoding="async"
           referrerPolicy="no-referrer"
           fetchPriority={n === 0 ? "high" : "low"}
-          style={{ objectPosition: "50% 25%", opacity: n === i ? 1 : 0 }}
+          style={{ objectPosition: "50% 25%" }}
+          data-on={n === i}
           className="home-hero-img"
         />
       ))}
@@ -34,15 +34,11 @@ export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
     </>
   );
   return (
-    <section className="home-hero">
-      {s.id ? (
-        <Link to="/contenido/$id" params={{ id: s.id }} className="home-hero-link" aria-label={s.title}>{body}</Link>
-      ) : (
-        <div className="home-hero-link">{body}</div>
-      )}
-      <div className="home-hero-dots">
+    <section className="home-hero home-hero-v3" aria-label="Portadas">
+      <div className="home-hero-link">{body}</div>
+      <div className="home-hero-bars">
         {slides.map((x, n) => (
-          <button key={x.src + n} aria-label={x.title} className={n === i ? "active" : ""} onClick={() => setI(n)} />
+          <button key={x.src + n + (n === i ? "on" : "")} aria-label={x.title} data-on={n === i} data-done={n < i} onClick={() => setI(n)}><i /></button>
         ))}
       </div>
     </section>
