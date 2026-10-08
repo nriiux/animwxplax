@@ -288,16 +288,54 @@ function tryBase64(s: string): string | null {
   }
 }
 
+const DUB_RE = /\b(dub|dubbed|doblaje|doblad[oa]|latino|lat|castellano|cast|espa[ñn]ol|esp|audio[ _-]?latino|spanish)\b/i;
+const SUB_RE = /\b(sub|subs|subbed|subtitulad[oa]|vose|japon[ée]s|jap|raw)\b/i;
+/** Classifies a hint string as dubbed or subtitled audio. */
+export function langFromText(t: string | null | undefined): "dub" | "sub" | null {
+  if (!t) return null;
+  const s = t.replace(/[_-]+/g, " ");
+  if (DUB_RE.test(s)) return "dub";
+  if (SUB_RE.test(s)) return "sub";
+  return null;
+}
+function elLang(el: HTMLElement | null): "dub" | "sub" | null {
+  let cur: HTMLElement | null = el;
+  for (let i = 0; cur && i < 6; i++, cur = cur.parentNode as HTMLElement | null) {
+    const attrs = (cur as unknown as { attributes?: Record<string, string> }).attributes ?? {};
+    const hint = Object.entries(attrs).filter(([k]) => !/^(src|href|data-src)$/i.test(k)).map(([k, v]) => `${k} ${v}`).join(" ");
+    const own = i === 0 ? (cur.textContent ?? "").slice(0, 80) : "";
+    const l = langFromText(`${hint} ${own}`);
+    if (l) return l;
+  }
+  return null;
+}
+
 function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
-  const urls = new Set<string>();
-  const add = (v: string | null | undefined) => {
+  const urls = new Map<string, "dub" | "sub" | null>();
+  const add = (v: string | null | undefined, lang: "dub" | "sub" | null = null) => {
     if (!v) return;
     const b = tryBase64(v.trim());
     const a = absolute(b ?? v, base);
-    if (a) urls.add(a);
+    if (a && (!urls.has(a) || (!urls.get(a) && lang))) urls.set(a, lang ?? langFromText(a));
   };
-  root.querySelectorAll("iframe, embed").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
-  root.querySelectorAll("video, video source, audio source").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src")));
+  // Tab panels (e.g. "SUB" / "LATINO") — map panel id → language from its tab label.
+  const panelLang = new Map<string, "dub" | "sub">();
+  root.querySelectorAll("a[href^='#'], [data-target], [data-tab], [aria-controls]").forEach((t) => {
+    const id = (t.getAttribute("aria-controls") ?? t.getAttribute("data-target") ?? t.getAttribute("data-tab") ?? t.getAttribute("href") ?? "").replace(/^#/, "");
+    const l = langFromText(t.textContent);
+    if (id && l) panelLang.set(id, l);
+  });
+  const ctxLang = (el: HTMLElement) => {
+    const l = elLang(el);
+    if (l) return l;
+    for (let cur: HTMLElement | null = el; cur; cur = cur.parentNode as HTMLElement | null) {
+      const id = cur.getAttribute?.("id");
+      if (id && panelLang.has(id)) return panelLang.get(id)!;
+    }
+    return null;
+  };
+  root.querySelectorAll("iframe, embed").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src"), ctxLang(el)));
+  root.querySelectorAll("video, video source, audio source").forEach((el) => add(el.getAttribute("src") ?? el.getAttribute("data-src"), ctxLang(el)));
   root
     .querySelectorAll("[data-video], [data-player], [data-embed], [data-url], [data-link], [data-src]")
     .forEach((el) => {
@@ -305,13 +343,13 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
         const v = el.getAttribute(k);
         if (!v) continue;
         const dec = tryBase64(v) ?? v;
-        if (/\.(m3u8|mp4|webm)/i.test(dec) || EMBED_HOSTS.test(dec)) add(dec);
+        if (/\.(m3u8|mp4|webm)/i.test(dec) || EMBED_HOSTS.test(dec)) add(dec, ctxLang(el));
       }
     });
   root.querySelectorAll("option[value]").forEach((el) => {
     const v = el.getAttribute("value") ?? "";
     const dec = tryBase64(v) ?? v;
-    if (/^https?:\/\//.test(dec) && EMBED_HOSTS.test(dec)) add(dec);
+    if (/^https?:\/\//.test(dec) && EMBED_HOSTS.test(dec)) add(dec, ctxLang(el));
   });
   add(meta(root, "og:video", "og:video:url", "og:video:secure_url", "twitter:player"));
   for (const o of ld) {
@@ -325,13 +363,18 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
   for (const s of root.querySelectorAll("script")) {
     const txt = s.textContent.replace(/\\\//g, "/");
     if (!/video|player|embed|server|iframe/i.test(txt)) continue;
-    const found = txt.match(/https?:\/\/[^"'\s<>\\]+/g) ?? [];
-    found
-      .filter((u) => EMBED_HOSTS.test(u) && !/\.(js|css|png|jpe?g|gif|svg|webp|woff2?)(\?|$)/i.test(u))
-      .slice(0, 15)
-      .forEach(add);
+    let n = 0;
+    for (const m of txt.matchAll(/https?:\/\/[^"'\s<>\\]+/g)) {
+      const u = m[0];
+      if (!EMBED_HOSTS.test(u) || /\.(js|css|png|jpe?g|gif|svg|webp|woff2?)(\?|$)/i.test(u)) continue;
+      if (n++ >= 15) break;
+      // Nearest preceding key like "SUB": [...] or "LAT": [...]
+      const before = txt.slice(Math.max(0, (m.index ?? 0) - 400), m.index);
+      const keys = [...before.matchAll(/["']?([A-Za-z\u00C0-\u017F_]{2,20})["']?\s*[:=]\s*[\[{]/g)];
+      add(u, langFromText(keys.at(-1)?.[1]));
+    }
   }
-  return [...urls]
+  return [...urls.keys()]
     .filter((u) => {
       try {
         const x = new URL(u);
@@ -344,7 +387,8 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
       (u) =>
         !/doubleclick|googlesyndication|google-analytics|googletagmanager|facebook\.com\/plugins|disqus|recaptcha|\.(js|css|png|jpe?g|gif|svg|webp)(\?|$)/i.test(u),
     )
-    .slice(0, 20);
+    .slice(0, 30)
+    .map((u) => (urls.get(u) === "dub" ? `${u}#av-lang=dub` : u));
 }
 
 /** Episode lists that are only defined in JavaScript (e.g. `var episodes = [[12,id],...]`). */
