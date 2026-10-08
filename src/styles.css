@@ -678,7 +678,7 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 /* ===== Ultra Smooth mode (GPU-friendly: transform/opacity only) ===== */
 html.ultra-smooth { --us-ease: cubic-bezier(.22,1,.36,1); --us-spring: cubic-bezier(.34,1.32,.64,1); scroll-behavior: smooth; }
 html.ultra-smooth body { -webkit-font-smoothing: antialiased; }
-html.ultra-smooth .app-content > * { animation: us-in .42s var(--us-ease) both; }
+html.ultra-smooth .app-content > * { animation: us-in .42s var(--us-ease) backwards; }
 html.ultra-smooth .app-content > *:nth-child(2) { animation-delay: .04s; }
 html.ultra-smooth .app-content > *:nth-child(3) { animation-delay: .08s; }
 html.ultra-smooth .app-content > *:nth-child(n+4) { animation-delay: .12s; }
