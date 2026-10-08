@@ -299,3 +299,14 @@ export const addSeriesFromEpisode = createServerFn({ method: "POST" })
       return { ok: false as const, error: (e as Error).message || "Scan failed" };
     }
   });
+
+export const deleteContent = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const e1 = await db.from("episodes").delete().eq("content_id", data.id);
+    if (e1.error) throw new Error(e1.error.message);
+    const e2 = await db.from("contents").delete().eq("id", data.id);
+    if (e2.error) throw new Error(e2.error.message);
+    return { ok: true as const };
+  });
