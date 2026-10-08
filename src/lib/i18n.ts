@@ -35,7 +35,7 @@ const DICTS: Record<string, Record<TKey, string>> = Object.fromEntries(
 );
 
 export function translate(lang: string, k: TKey): string {
-  return (DICTS[lang] ?? DICTS.es!)[k];
+  return (DICTS[lang] ?? DICTS['es']!)[k];
 }
 
 /** Chapter label: some languages put the number in the middle (第 3 話). */
