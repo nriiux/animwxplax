@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -71,7 +71,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   );
 }
 
-type Tab = "add" | "repos" | "sources" | "library";
+type Tab = "add" | "repos" | "sources" | "movies" | "library";
 
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const list = useServerFn(listSources);
@@ -176,7 +176,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <div className="admin-tabs" role="tablist">
-        {([["add", "Add"], ["repos", "Repos"], ["sources", "Sources"], ["library", "Library"]] as const).map(([k, l]) => (
+        {([["add", "Add"], ["repos", "Repos"], ["sources", "Sources"], ["movies", "Movies"], ["library", "Library"]] as const).map(([k, l]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
         ))}
       </div>
@@ -266,6 +266,8 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
         </section>
       )}
 
+      {tab === "movies" && <Movies token={token} onAuthError={onLogout} />}
+
       {tab === "library" && (
         <section className="settings-section">
           <h2>Library & activity</h2>
@@ -299,5 +301,76 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       <button className="admin-button admin-secondary" onClick={onLogout}>Sign out</button>
     </>
+  );
+}
+
+type Movie = Awaited<ReturnType<typeof listMovies>>[number];
+
+function Movies({ token, onAuthError }: { token: string; onAuthError: () => void }) {
+  const list = useServerFn(listMovies);
+  const add = useServerFn(addEpisodeUrl);
+  const [items, setItems] = useState<Movie[] | null>(null);
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState<Movie | null>(null);
+  const [url, setUrl] = useState("");
+  const [season, setSeason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    try { setItems(await list({ data: { token } })); }
+    catch (e) { if (/Unauthorized|expired/i.test((e as Error).message)) onAuthError(); setItems([]); }
+  }, [list, token, onAuthError]);
+  useEffect(() => { void load(); }, [load]);
+
+  if (sel) {
+    const submit = async (e: FormEvent) => {
+      e.preventDefault();
+      setBusy(true); setMsg(null);
+      try {
+        const n = parseInt(season, 10);
+        const r = await add({ data: { token, contentId: sel.id, url: url.trim(), season: Number.isFinite(n) && n > 0 ? n : null } });
+        if (r.ok) {
+          setUrl("");
+          setMsg({ ok: true, text: `Season ${r.seasons.join(", ")} · ${r.added} new chapter${r.added === 1 ? "" : "s"} added${r.updated ? `, ${r.updated} already existed` : ""}.` });
+          void load();
+        } else setMsg({ ok: false, text: r.error });
+      } catch (e) { setMsg({ ok: false, text: (e as Error).message || "Scan failed" }); }
+      setBusy(false);
+    };
+    return (
+      <section className="settings-section movie-editor">
+        <button className="admin-link movie-back" onClick={() => { setSel(null); setMsg(null); setUrl(""); setSeason(""); }}><ChevronLeft size={18} /> Movies</button>
+        <h2 className="movie-title">{sel.title}</h2>
+        <form className="admin-form" onSubmit={submit}>
+          <label className="movie-label">Add URL</label>
+          <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-2-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <label className="movie-label">Season <span>(optional · auto-detected)</span></label>
+          <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="Auto" value={season} onChange={(e) => setSeason(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+          <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Scanning…" : "Add season / chapters"}</button>
+        </form>
+        {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
+        <p className="admin-hint">Paste an episode or season link. The season and chapter numbers are detected automatically and existing chapters are never duplicated.</p>
+      </section>
+    );
+  }
+
+  const shown = (items ?? []).filter((m) => m.title.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <section className="settings-section">
+      <h2>Movies</h2>
+      <input className="admin-input" placeholder="Search series" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="settings-group movie-list">
+        {items === null && <p className="catalog-note"><Loader2 className="animate-spin" /></p>}
+        {items && shown.length === 0 && <p className="catalog-note">No series yet.</p>}
+        {shown.map((m) => (
+          <button key={m.id} className="movie-row" onClick={() => setSel(m)}>
+            {m.cover_url ? <img src={m.cover_url} alt="" loading="lazy" /> : <span className="movie-thumb" />}
+            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} season{m.seasons === 1 ? "" : "s"} · {m.episodes} chapters</span></span>
+            <ChevronRight size={18} />
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
