@@ -72,3 +72,65 @@ export async function patternEpisodes(url: string, season: number, count: number
   await Promise.all(Array.from({ length: 4 }, worker));
   return { episodes: out.sort((a, b) => (a.number ?? 0) - (b.number ?? 0)), failed: failed.sort((a, b) => a - b) };
 }
+
+const EP_RE = /^(.*\/)?([^/]+?)(?:-(\d{1,2}))?-(episodio|episode|capitulo|cap|ep)-(\d{1,4})(\/?)$/i;
+
+/** Splits an episode URL into series slug, season and chapter number. */
+export function parseEpisodeUrl(url: string) {
+  const u = new URL(url);
+  const m = EP_RE.exec(u.pathname);
+  if (!m) return null;
+  const [, dir = "/", base, s, word, n, slash] = m;
+  const build = (season: number, ep: number) => {
+    const c = new URL(u.toString());
+    c.search = ""; c.hash = "";
+    c.pathname = `${dir}${base}${season > 1 ? `-${season}` : ""}-${word}-${ep}${slash}`;
+    return c.toString();
+  };
+  return { base: base!, season: s ? Number(s) : 1, number: Number(n), build };
+}
+
+async function scanOne(link: string, season: number, n: number): Promise<DiscoveredEpisode | null> {
+  try {
+    const eps = await manualEpisodes(link, season);
+    const match = eps.find((e) => e.number === n) ?? eps[0];
+    if (!match?.playback.length) return null;
+    return { key: `s${season}e${n}`, season, number: n, title: null, url: link, playback: match.playback };
+  } catch {
+    return null;
+  }
+}
+
+/** Scans only this series: chapters from the pasted one onward, then following seasons. */
+export async function followEpisodes(url: string, skip: Set<string>, budget = 80) {
+  const p = parseEpisodeUrl(url);
+  if (!p) throw new Error("The URL must be an episode link like …-episodio-1/");
+  const out: DiscoveredEpisode[] = [];
+  let scanned = 0;
+  let season = p.season;
+  let start = p.number;
+  let truncated = false;
+  while (season <= 30) {
+    let n = start;
+    let misses = 0;
+    let found = 0;
+    while (misses < 2) {
+      if (scanned >= budget) { truncated = true; break; }
+      const batch = Array.from({ length: 4 }, (_, i) => n + i);
+      n += 4;
+      const todo = batch.filter((x) => !skip.has(`s${season}e${x}`));
+      scanned += todo.length;
+      const res = await Promise.all(todo.map((x) => scanOne(p.build(season, x), season, x)));
+      for (const x of batch) {
+        if (skip.has(`s${season}e${x}`)) { misses = 0; found++; continue; }
+        const r = res[todo.indexOf(x)];
+        if (r) { out.push(r); misses = 0; found++; } else misses++;
+        if (misses >= 2) break;
+      }
+    }
+    if (truncated || !found) break;
+    season++;
+    start = 1;
+  }
+  return { base: p.base, episodes: out, truncated };
+}
