@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Play, Sparkles } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChromeLogo, FlexAddSquare, FlexBell, FlexCheck, FlexClose, FlexHome, FlexShare } from "@/components/flex-icons";
 import { disablePush, enablePush, isStandalone, refreshPush } from "@/lib/push";
 
@@ -161,7 +161,28 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
   );
 }
 
+const DEV_COLORS = ["#E83B73", "#F34B82", "#C72F62", "#65C9D2", "#78D9E0", "#4EABB7"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+function useDevColor(ref: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = (now - start) / 3000;
+      const i = Math.floor(t) % DEV_COLORS.length;
+      const a = DEV_COLORS[i]!, b = DEV_COLORS[(i + 1) % DEV_COLORS.length]!;
+      const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+      const c = a.map((v, k) => Math.round(v + (b[k]! - v) * e));
+      ref.current?.style.setProperty("--dev-color", `rgb(${c.join(",")})`);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ref]);
+}
+
 function SettingsPage() {
+  const devRef = useRef<HTMLDivElement>(null);
+  useDevColor(devRef);
   const t = useT();
   const prefs = usePrefs();
   return (
@@ -170,7 +191,7 @@ function SettingsPage() {
       <section className="settings-section">
         <h2>{t("developer")}</h2>
         <div className="settings-group">
-          <div className="developer-row">
+          <div className="developer-row" ref={devRef}>
             <span className="developer-avatar-ring">
               <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Marlon Veyr" />
             </span>
