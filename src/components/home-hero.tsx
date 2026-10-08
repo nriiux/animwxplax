@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronRight, Film, Info, Play, Plus } from "lucide-react";
-import { FlexEpisodes, FlexSaved, FlexStar } from "@/components/flex-icons";
+import { FlexEpisodes, FlexSaved } from "@/components/flex-icons";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { useQuery } from "@tanstack/react-query";
 import { heroQuery } from "@/lib/catalog-query";
@@ -33,7 +33,7 @@ export function HomeHero({ items }: { items: CatalogItem[] }) {
       <div className="hx-shade" />
       <div className="hx-body" key={cur.id}>
         <div className="hx-tags">
-          <span className="hx-badge"><FlexStar />Destacado</span>
+          <span className="hx-badge">Destacado</span>
           <span className="hx-meta-soft">{cur.kind === "movie" ? "Película" : "Serie · TV"}</span>
         </div>
         <h2 className="hx-title">{cur.title}</h2>
