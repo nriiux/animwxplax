@@ -688,7 +688,73 @@ function toContent(info: PageInfo, fallback?: Card): DiscoveredContent | null {
 
 const isXml = (p: Page) => /xml|rss|atom/i.test(p.contentType) || /^\s*<\?xml/.test(p.body);
 
-export async function discover(url: string, onProgress?: (p: SyncProgress) => void | Promise<void>): Promise<DiscoveryResult> {
+/** "aishiteru-game-wo-owarasetai-2-episodio-3" -> base slug + season. */
+function episodeSlug(url: string): { base: string; season: number | null } | null {
+  let seg = "";
+  try { seg = decodeURIComponent(new URL(url).pathname).toLowerCase().split("/").filter(Boolean).pop() ?? ""; } catch { return null; }
+  const m = /^(.+?)(?:-(\d{1,2})(?:nd|rd|th|st)?)?-(?:episodio|episode|capitulo|cap|ep)-\d{1,4}(?:\D|$)/.exec(seg);
+  if (!m || m[1]!.length < 3) return null;
+  return { base: m[1]!, season: m[2] ? Number(m[2]) : null };
+}
+
+function slugSeason(url: string | null, base: string): number | null | undefined {
+  if (!url) return undefined;
+  const s = episodeSlug(url);
+  if (s) return s.base === base ? (s.season ?? 1) : undefined;
+  try {
+    const seg = decodeURIComponent(new URL(url).pathname).toLowerCase();
+    return seg.includes(base) ? null : undefined;
+  } catch { return undefined; }
+}
+
+/** Episode URL pasted: keep only that series (all its seasons), never unrelated videos. */
+async function discoverFocused(url: string, rootPage: Page, root: PageInfo, slug: { base: string; season: number | null }, expand: boolean, report: (p: SyncProgress) => Promise<void>, warnings: string[], count: () => void): Promise<DiscoveryResult | null> {
+  const { base } = slug;
+  const related = (u: string | null) => slugSeason(u, base) !== undefined;
+  const titleFromSlug = base.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const selfEp: DiscoveredEpisode = { key: "self", season: slug.season ?? 1, number: null, title: null, url, playback: root.playback };
+  const num = /-(?:episodio|episode|capitulo|cap|ep)-(\d{1,4})/i.exec(url);
+  selfEp.number = num ? Number(num[1]) : 1;
+  selfEp.key = episodeKey(selfEp.season, selfEp.number, url, null);
+
+  let info: PageInfo = root;
+  if (expand) {
+    // Find the series page linked from the episode (path contains the slug, not an episode link).
+    const hrefs = [...rootPage.body.matchAll(/href=["']([^"'#]+)["']/gi)].map((m) => absolute(m[1], rootPage.url)).filter((h): h is string => !!h);
+    const seriesUrl = hrefs.find((h) => { try { const p = decodeURIComponent(new URL(h).pathname).toLowerCase(); return sameSite(h, url) && p.includes(base) && !episodeSlug(h) && !EP_HREF.test(p); } catch { return false; } });
+    if (seriesUrl) {
+      try { const pg = await fetchPage(seriesUrl); count(); if (!isXml(pg)) info = analyzeHtml(pg); } catch (e) { warnings.push(`Series page: ${(e as Error).message}`); }
+    }
+    info.episodes = info.episodes.filter((e) => related(e.url));
+    info.seasonLinks = info.seasonLinks.filter((l) => related(l.url) || /temporada|season/i.test(l.url));
+    if (info.seasonLinks.length) await expandSeasons(info, warnings, count);
+  } else {
+    info = { ...root, episodes: [], seasonLinks: [] };
+  }
+  const eps = new Map<string, DiscoveredEpisode>();
+  for (const e of info.episodes) {
+    if (!related(e.url)) continue;
+    const ss = slugSeason(e.url, base);
+    const season = typeof ss === "number" ? ss : e.season ?? 1;
+    const key = episodeKey(season, e.number, e.url, e.title);
+    if (!eps.has(key)) eps.set(key, { ...e, season, key });
+  }
+  if (!eps.has(selfEp.key) || !expand) eps.set(selfEp.key, { ...(eps.get(selfEp.key) ?? selfEp), playback: root.playback.length ? root.playback : eps.get(selfEp.key)?.playback ?? [] });
+  const title = (info !== root ? info.title : null)?.replace(/[\s:\-–·|]*(?:episodio|episode|cap[ií]tulo)\s*\d+.*$/i, "").trim() || titleFromSlug;
+  const c: DiscoveredContent = {
+    key: info !== root ? stableUrlKey(info.url) : `slug:${base}`,
+    title,
+    description: info.description ?? root.description,
+    cover: info.cover ?? root.cover,
+    url: info.url,
+    kind: "series",
+    episodes: sortEpisodes([...eps.values()]),
+  };
+  if (expand) await enrichPlayback([c], warnings, report, count);
+  return { contents: [c], warnings, pagesFetched: 0 };
+}
+
+export async function discover(url: string, onProgress?: (p: SyncProgress) => void | Promise<void>, opts: { expand?: boolean } = {}): Promise<DiscoveryResult> {
   const warnings: string[] = [];
   let pagesFetched = 0;
   const report = async (p: SyncProgress) => {
@@ -718,6 +784,12 @@ export async function discover(url: string, onProgress?: (p: SyncProgress) => vo
   }
 
   const root = isXml(rootPage) ? null : analyzeHtml(rootPage);
+
+  const slug = root ? episodeSlug(url) : null;
+  if (root && slug) {
+    const r = await discoverFocused(url, rootPage, root, slug, opts.expand !== false, report, warnings, () => pagesFetched++);
+    if (r) return { ...r, pagesFetched };
+  }
 
   // Single content page
   if (root && root.isContent && (root.episodes.length >= 2 || root.cards.length < 3)) {
