@@ -334,6 +334,7 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
     const b = tryBase64(v.trim());
     const a = absolute(b ?? v, base);
     if (a && lang !== "dub" && (isSpanishSub(a) || (curEl && isSpanishSub(labelOf(curEl))))) esSub.add(a);
+    curEl = null;
     if (a && (!urls.has(a) || (!urls.get(a) && lang))) urls.set(a, lang ?? langFromText(a));
   };
   // Tab panels (e.g. "SUB" / "LATINO") — map panel id → language from its tab label.
