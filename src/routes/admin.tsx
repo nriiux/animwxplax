@@ -89,6 +89,8 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const dragMode = useRef<boolean | null>(null);
 
   const guard = useCallback(async <T,>(p: Promise<T>) => {
     try { return await p; } catch (e) {
@@ -223,12 +225,54 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
             }}>Eliminar todo</button>
           )}
           {err && <p className="admin-error">{err}</p>}
-          <div className="settings-group">
+          {sources.length > 0 && (
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "8px 0" }}>
+              <span className="catalog-note" style={{ margin: 0 }}>{selected.size} seleccionadas · desliza el dedo sobre los círculos</span>
+              <button className="admin-button" onClick={() => setSelected(selected.size === sources.length ? new Set() : new Set(sources.map((s) => s.id)))}>
+                {selected.size === sources.length ? "Ninguna" : "Todas"}
+              </button>
+              {selected.size > 0 && (
+                <button className="admin-button admin-danger" disabled={busy} onClick={async () => {
+                  if (!confirm(`¿Eliminar ${selected.size} fuentes y su contenido?`)) return;
+                  setBusy(true);
+                  for (const id of selected) await guard(del({ data: { token, id } }));
+                  setSelected(new Set()); setBusy(false); void refresh();
+                }}>Eliminar seleccionadas</button>
+              )}
+            </div>
+          )}
+          <div className="settings-group"
+            onPointerMove={(e) => {
+              if (dragMode.current === null) return;
+              const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-sel-id]") as HTMLElement | null;
+              const id = el?.dataset.selId;
+              if (!id) return;
+              setSelected((prev) => {
+                const has = prev.has(id);
+                if (has === dragMode.current) return prev;
+                const n = new Set(prev); if (dragMode.current) n.add(id); else n.delete(id); return n;
+              });
+            }}
+            onPointerUp={() => (dragMode.current = null)}
+            onPointerCancel={() => (dragMode.current = null)}
+            onPointerLeave={() => (dragMode.current = null)}
+          >
             {sources.length === 0 && <p className="catalog-note">Aún no hay fuentes.</p>}
             {sources.map((s) => {
               const prog = s.progress as { stage?: string; done?: number; total?: number };
+              const on = selected.has(s.id);
               return (
-                <div key={s.id} className="admin-source">
+                <div key={s.id} className="admin-source" data-sel-id={s.id}>
+                  <button
+                    aria-label={on ? "Quitar selección" : "Seleccionar"}
+                    aria-pressed={on}
+                    style={{ touchAction: "none", width: 26, height: 26, minWidth: 26, borderRadius: 999, border: "2px solid hsl(var(--primary, 0 0% 60%))", background: on ? "var(--primary)" : "transparent", display: "grid", placeItems: "center", color: "var(--primary-foreground)", fontSize: 14, marginRight: 10 }}
+                    onPointerDown={(e) => {
+                      (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+                      dragMode.current = !on;
+                      setSelected((prev) => { const n = new Set(prev); if (on) n.delete(s.id); else n.add(s.id); return n; });
+                    }}
+                  >{on ? "✓" : ""}</button>
                   <div className="settings-row-copy">
                     <strong>{s.name}</strong>
                     <span>{s.url}</span>
