@@ -513,3 +513,22 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .chapter-text em { font-style: normal; font-size: 0.7rem; font-weight: 600; }
 .chapter-card[data-status="watching"] em { color: oklch(0.7 0.2 25); }
 .chapter-card[data-status="done"] em { color: oklch(0.75 0.19 148); }
+
+/* Settings v2: compact, smoother switches */
+.pref-switch { width: 3.9rem !important; height: 2rem !important; transition: background 0.45s cubic-bezier(.22,1,.36,1), box-shadow 0.45s ease !important; }
+.pref-switch[data-state="checked"] { background: var(--color-primary); }
+.pref-switch::before { font-size: 0.6rem; right: 0.5rem; transition: opacity 0.4s ease; }
+.pref-switch[data-state="checked"]::before { left: 0.6rem; color: var(--color-primary-foreground); opacity: 0.85; }
+.pref-switch > span { top: 0.18rem; left: 0.18rem; width: 1.64rem !important; height: 1.64rem !important; transition: left 0.45s cubic-bezier(.34,1.25,.5,1), box-shadow 0.3s ease !important; }
+.pref-switch[data-state="checked"] > span { left: 2.08rem; }
+.pref-switch:active > span { box-shadow: 0 3px 10px oklch(0 0 0 / 40%); }
+.settings-row-stack { grid-template-columns: 1fr !important; gap: 0.75rem; padding-block: 0.9rem; }
+.lang-select { justify-self: end; position: relative; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.7rem; border-radius: 999px; background: var(--color-surface-raised); color: var(--color-foreground); flex-shrink: 0; }
+.lang-select svg { width: 1rem; height: 1rem; color: var(--color-primary); }
+.lang-select select { appearance: none; background: transparent; border: 0; color: inherit; font-size: 0.85rem; font-weight: 600; outline: none; max-width: 9rem; }
+.lang-select option { background: var(--color-card); }
+.accent-swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.accent-swatch { width: 1.95rem; height: 1.95rem; border-radius: 50%; border: 2px solid transparent; display: grid; place-items: center; cursor: pointer; transition: transform .3s cubic-bezier(.34,1.4,.5,1), box-shadow .3s; }
+.accent-swatch[aria-checked="true"] { transform: scale(1.1); box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px currentColor; box-shadow: 0 0 0 2px var(--color-background), 0 0 0 3.5px var(--color-foreground); }
+.accent-swatch svg { width: 1rem; height: 1rem; }
+.app-toast { background: color-mix(in oklab, var(--color-card) 88%, transparent) !important; backdrop-filter: blur(18px); border: 1px solid var(--color-border) !important; border-left: 3px solid var(--color-primary) !important; border-radius: 1rem !important; color: var(--color-foreground) !important; }

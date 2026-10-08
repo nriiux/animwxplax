@@ -5,22 +5,24 @@ import { ChevronLeft, Film, LayoutGrid, List, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
+import { useT } from "@/lib/i18n";
 
 type Ep = { id: string; chapter: number; title: string | null };
 
 function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null }) {
   const [grid, setGrid] = useState(false);
   const progress = useProgress();
+  const t = useT();
   return (
     <section className="chapters">
       <div className="chapters-head">
-        <h2>Capítulos</h2>
+        <h2>{t("chapters")}</h2>
         <div className="chapters-toggle">
-          <button aria-label="Lista" data-active={!grid} onClick={() => setGrid(false)}><List /></button>
-          <button aria-label="Cuadrícula" data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
+          <button aria-label={t("list")} data-active={!grid} onClick={() => setGrid(false)}><List /></button>
+          <button aria-label={t("grid")} data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
         </div>
       </div>
-      <p className="chapters-meta">{episodes.length} capítulos · Del primero al último</p>
+      <p className="chapters-meta">{episodes.length} {t("chaptersCount")} · {t("fromFirst")}</p>
       <div className={grid ? "chapters-grid" : "chapters-list"}>
         {episodes.map((e) => {
           const desc = e.title && !/^\s*(cap[ií]tulo|episod(e|io)|ep\.?)\s*\d+\s*$/i.test(e.title) ? e.title : null;
@@ -31,9 +33,9 @@ function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null
                 <span className="chapter-play"><Play aria-hidden="true" /></span>
               </div>
               <div className="chapter-text">
-                <strong>Capítulo {e.chapter}</strong>
+                <strong>{t.chapter(e.chapter)}</strong>
                 {desc && <span>{desc}</span>}
-                {progress[e.id] && <em>{progress[e.id] === "done" ? "Visto" : "En progreso"}</em>}
+                {progress[e.id] && <em>{progress[e.id] === "done" ? t("watched") : t("inProgress")}</em>}
               </div>
             </Link>
           );
@@ -75,6 +77,7 @@ export const Route = createFileRoute("/contenido/$id")({
 function ContentPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(contentQuery(id));
+  const t = useT();
   if (!data)
     return (
       <VideoShell>
@@ -84,7 +87,7 @@ function ContentPage() {
   return (
     <VideoShell>
       <Link to="/coleccion" className="back-link">
-        <ChevronLeft aria-hidden="true" /> Collection
+        <ChevronLeft aria-hidden="true" /> {t("collection")}
       </Link>
       <div className="content-hero">
         <div className="catalog-cover">
@@ -92,7 +95,7 @@ function ContentPage() {
         </div>
         <div>
           <h1>{data.title}</h1>
-          <span>{data.episodes.length ? `${data.episodes.length} capítulos` : data.kind === "movie" ? "Movie" : "Series"}</span>
+          <span>{data.episodes.length ? `${data.episodes.length} ${t("chaptersCount")}` : data.kind === "movie" ? t("movie") : t("series")}</span>
         </div>
       </div>
       {data.description && <p className="content-description">{data.description}</p>}

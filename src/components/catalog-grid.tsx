@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Film } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import type { CatalogItem } from "@/lib/catalog.functions";
 
 export function CatalogGrid({ items }: { items: CatalogItem[] }) {
+  const t = useT();
   return (
     <div className="catalog-grid">
       {items.map((c) => (
@@ -15,7 +17,7 @@ export function CatalogGrid({ items }: { items: CatalogItem[] }) {
             )}
           </div>
           <strong>{c.title}</strong>
-          <span>{c.episodeCount ? `${c.episodeCount} episodes` : c.kind === "movie" ? "Movie" : "Series"}</span>
+          <span>{c.episodeCount ? `${c.episodeCount} ${t("chaptersCount")}` : c.kind === "movie" ? t("movie") : t("series")}</span>
         </Link>
       ))}
     </div>

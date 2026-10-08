@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { EmptyMediaStructure, ScreenHeader, VideoShell } from "@/components/video-shell";
+import { EmptyMediaStructure, ScreenHeader, VideoShell, Note, Heading } from "@/components/video-shell";
 import { CatalogGrid } from "@/components/catalog-grid";
 import { catalogQuery } from "@/lib/catalog-query";
 
@@ -23,8 +23,8 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
   errorComponent: () => (
     <VideoShell>
-      <ScreenHeader title="Home" />
-      <p className="catalog-note">Could not load content.</p>
+      <ScreenHeader title="home" />
+      <Note k="couldNotLoad" />
     </VideoShell>
   ),
   component: Index,
@@ -34,10 +34,10 @@ function Index() {
   const { data } = useSuspenseQuery(catalogQuery);
   return (
     <VideoShell>
-      <ScreenHeader title="Home" />
+      <ScreenHeader title="home" />
       {data.length ? (
         <>
-          <h2 className="catalog-heading">Recently updated</h2>
+          <Heading k="recentlyUpdated" />
           <CatalogGrid items={data.slice(0, 60)} />
         </>
       ) : (

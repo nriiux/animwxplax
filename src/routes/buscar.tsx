@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { CatalogGrid } from "@/components/catalog-grid";
 import { catalogQuery } from "@/lib/catalog-query";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/buscar")({
   head: () => ({
@@ -22,23 +23,24 @@ export const Route = createFileRoute("/buscar")({
 });
 
 function SearchPage() {
+  const t = useT();
   const { data } = useSuspenseQuery(catalogQuery);
   const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
   const results = term ? data.filter((c) => c.title.toLowerCase().includes(term)) : [];
   return (
     <VideoShell>
-      <ScreenHeader title="Search" />
+      <ScreenHeader title="search" />
       <div className="search-field" role="search">
         <Search aria-hidden="true" />
-        <input aria-label="Search videos" placeholder="Search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label={t("search")} placeholder={t("searchPlaceholder")} type="search" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {term && results.length ? (
         <CatalogGrid items={results} />
       ) : (
         <div className="search-empty">
           <Search aria-hidden="true" />
-          <p>{term ? "No results" : "Start typing to search"}</p>
+          <p>{term ? t("noResults") : t("startTyping")}</p>
         </div>
       )}
     </VideoShell>
