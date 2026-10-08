@@ -5,21 +5,16 @@ import { useQuery } from "@tanstack/react-query";
 import { heroQuery } from "@/lib/catalog-query";
 import type { CatalogItem } from "@/lib/catalog.functions";
 
-const FALLBACK = [
-  { id: "", title: "Re:Zero", src: "/hero/rezero.jpg" },
-  { id: "", title: "Mushoku Tensei", src: "/hero/mushoku.jpg" },
-  { id: "", title: "Black Clover", src: "/hero/black-clover.jpg" },
-];
-
 export function HomeHero({ items: _items }: { items: CatalogItem[] }) {
   const { data } = useQuery(heroQuery);
-  const slides = data && data.length ? data : FALLBACK;
+  const slides = data ?? [];
   const [i, setI] = useState(0);
   useEffect(() => {
     setI(0);
-    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 5000);
+    const t = setInterval(() => setI((v) => (v + 1) % Math.max(1, slides.length)), 5000);
     return () => clearInterval(t);
   }, [slides.length]);
+  if (!slides.length) return <section className="home-hero" aria-hidden="true" />;
   const s = slides[i % slides.length]!;
   const body = (
     <>
