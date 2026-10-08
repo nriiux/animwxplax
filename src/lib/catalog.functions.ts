@@ -81,7 +81,7 @@ export const getEpisode = createServerFn({ method: "GET" })
     if (!ep) return null;
     const [{ data: content }, { data: siblings }] = await Promise.all([
       db.from("contents").select("id, title, cover_url").eq("id", ep.content_id).maybeSingle(),
-      db.from("episodes").select("id, number, title, url, stable_key, sort_order").eq("content_id", ep.content_id).limit(3000),
+      db.from("episodes").select("id, season, number, title, url, stable_key, sort_order").eq("content_id", ep.content_id).limit(3000),
     ]);
     const list = sortChapters(siblings ?? []);
     const idx = list.findIndex((s) => s.id === ep.id);

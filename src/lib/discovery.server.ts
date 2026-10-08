@@ -385,6 +385,7 @@ type PageInfo = {
   cards: Card[];
   listedUrls: string[];
   feedLinks: string[];
+  seasonLinks: { url: string; season: number }[];
 };
 
 function episodeKey(season: number | null, number: number | null, url: string | null, title: string | null) {
@@ -457,6 +458,7 @@ function analyzeHtml(page: Page): PageInfo {
 
   // episodes and cards from links
   const cards: Card[] = [];
+  const seasonLinks = new Map<string, { url: string; season: number }>();
   const pageKey = stableUrlKey(base);
   let currentSeason: number | null = null;
   for (const el of root.querySelectorAll("h2, h3, h4, button, li, a, option")) {
@@ -482,6 +484,15 @@ function analyzeHtml(page: Page): PageInfo {
       null;
     const hrefMatch = EP_HREF.exec(path) ?? childNum;
     const looksEpisode = !!(textMatch || hrefMatch);
+    if (!looksEpisode) {
+      const sl = (text.length < 60 && /temporada|season|\bS\d/i.test(text) ? SEASON.exec(text) : null) ?? /(?:temporada|season)[-_/]?(\d{1,3})(?:\/|$|[-_])/i.exec(path);
+      const sn = sl ? Number(sl[1]) : 0;
+      if (sn > 0 && sn < 100) {
+        const k = stableUrlKey(url);
+        if (!seasonLinks.has(k)) seasonLinks.set(k, { url, season: sn });
+        continue;
+      }
+    }
     if (looksEpisode) {
       const num = parseNumber(textMatch?.[1] ?? hrefMatch?.[1] ?? TRAILING_NUM.exec(path)?.[1]);
       const sm = SEASON.exec(text) ?? /(?:temporada|season)[-_/]?(\d{1,3})/i.exec(path);
@@ -529,6 +540,7 @@ function analyzeHtml(page: Page): PageInfo {
     cards,
     listedUrls,
     feedLinks,
+    seasonLinks: [...seasonLinks.values()],
   };
 }
 
@@ -607,6 +619,55 @@ function sortEpisodes(eps: DiscoveredEpisode[]) {
     .map((x) => x.e);
 }
 
+const MAX_SEASONS = 30;
+
+/** Fetches every linked season of a series and merges its chapters (deduped by season+number). */
+async function expandSeasons(info: PageInfo, warnings: string[], countPage: () => void) {
+  const selfSeason = SEASON.exec(info.title ?? "")?.[1] ?? /(?:temporada|season)[-_/]?(\d{1,3})/i.exec(new URL(info.url).pathname)?.[1];
+  const fix = (e: DiscoveredEpisode, sn: number | null) => {
+    if (e.season == null && sn != null) {
+      e.season = sn;
+      e.key = episodeKey(sn, e.number, e.url, e.title);
+    }
+    return e;
+  };
+  const own = selfSeason ? Number(selfSeason) : info.seasonLinks.length ? 1 : null;
+  const keys = new Set<string>();
+  info.episodes = info.episodes.map((e) => fix(e, own)).filter((e) => !keys.has(e.key) && !!keys.add(e.key));
+  const seen = new Set([stableUrlKey(info.url)]);
+  const queue = [...info.seasonLinks];
+  let fetched = 0;
+  while (queue.length && fetched < MAX_SEASONS) {
+    const batch = queue.splice(0, CONCURRENCY).filter((l) => !seen.has(stableUrlKey(l.url)) && seen.add(stableUrlKey(l.url)));
+    const pages = await pool(batch, CONCURRENCY, async (l) => {
+      try {
+        const page = await fetchPage(l.url);
+        countPage();
+        return { l, sub: isXml(page) ? null : analyzeHtml(page) };
+      } catch (e) {
+        warnings.push(`Season ${l.season}: ${(e as Error).message}`);
+        return { l, sub: null };
+      }
+    });
+    fetched += batch.length;
+    for (const { l, sub } of pages) {
+      if (!sub) continue;
+      for (const e of sub.episodes) {
+        if (e.season != null && e.season !== l.season && sub.seasonLinks.length) e.season = null;
+        fix(e, l.season);
+        if (e.season !== l.season) { e.season = l.season; e.key = episodeKey(l.season, e.number, e.url, e.title); }
+        if (!keys.has(e.key)) { keys.add(e.key); info.episodes.push(e); }
+      }
+      if (!sub.episodes.length && sub.playback.length) {
+        const e = { key: episodeKey(l.season, 1, sub.url, sub.title), season: l.season, number: 1, title: sub.title, url: sub.url, playback: sub.playback };
+        if (!keys.has(e.key)) { keys.add(e.key); info.episodes.push(e); }
+      }
+      for (const nl of sub.seasonLinks) if (!seen.has(stableUrlKey(nl.url))) queue.push(nl);
+    }
+  }
+  if (selfSeason && info.title) info.title = info.title.replace(/[\s:\-–·|]*(?:temporada|season)\s*\d{1,3}\b.*$/i, "").trim() || info.title;
+}
+
 function toContent(info: PageInfo, fallback?: Card): DiscoveredContent | null {
   const title = info.title ?? fallback?.title ?? null;
   if (!title) return null;
@@ -660,6 +721,7 @@ export async function discover(url: string, onProgress?: (p: SyncProgress) => vo
 
   // Single content page
   if (root && root.isContent && (root.episodes.length >= 2 || root.cards.length < 3)) {
+    await expandSeasons(root, warnings, () => pagesFetched++);
     const c = toContent(root);
     if (c) {
       await enrichPlayback([c], warnings, report, () => pagesFetched++);
@@ -712,6 +774,7 @@ export async function discover(url: string, onProgress?: (p: SyncProgress) => vo
     }
   });
 
+  await pool(infos.filter((x) => x.info?.seasonLinks.length), CONCURRENCY, (x) => expandSeasons(x.info!, warnings, () => pagesFetched++));
   const contents = new Map<string, DiscoveredContent>();
   for (const { card, info } of infos) {
     if (!info) continue;
