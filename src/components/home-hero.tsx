@@ -2,14 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Film } from "lucide-react";
 import type { CatalogItem } from "@/lib/catalog.functions";
-import blackClover from "@/assets/hero-7.jpg.asset.json";
-import mushoku from "@/assets/hero-8.jpg.asset.json";
-import rezero from "@/assets/hero-9.jpg.asset.json";
 
 const SLIDES = [
-  { title: "Re:Zero", match: ["re:zero", "re zero", "rezero"], src: rezero.url, pos: "50% 30%" },
-  { title: "Mushoku Tensei", match: ["mushoku"], src: mushoku.url, pos: "50% 35%" },
-  { title: "Black Clover", match: ["black clover"], src: blackClover.url, pos: "50% 35%" },
+  { title: "Re:Zero", match: ["re:zero", "re zero", "rezero"], src: "/hero/rezero.jpg", pos: "50% 30%" },
+  { title: "Mushoku Tensei", match: ["mushoku"], src: "/hero/mushoku.jpg", pos: "50% 35%" },
+  { title: "Black Clover", match: ["black clover"], src: "/hero/black-clover.jpg", pos: "50% 35%" },
 ];
 
 export function HomeHero({ items }: { items: CatalogItem[] }) {
