@@ -651,3 +651,22 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .home-poster-shade { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 50%, rgb(0 0 0 / 0.75)); }
 .home-poster strong { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; font-size: 1rem; font-weight: 700; text-align: center; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 640px) { .home-poster { flex-basis: 10rem; } }
+
+/* Splash */
+.splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--background);overflow:hidden;animation:splash-in .6s ease-out both;transition:opacity .8s ease,transform .8s ease}
+.splash-out{opacity:0;transform:scale(1.04);pointer-events:none}
+.splash-glow{position:absolute;width:140vw;height:140vw;max-width:900px;max-height:900px;border-radius:50%;background:radial-gradient(circle,color-mix(in oklab,var(--primary) 35%,transparent),transparent 60%);animation:splash-pulse 2.4s ease-in-out infinite}
+.splash-girl{position:relative;height:min(58vh,520px);width:auto;filter:drop-shadow(0 20px 40px color-mix(in oklab,var(--primary) 40%,transparent));animation:splash-girl 1.4s cubic-bezier(.2,.8,.2,1) both,splash-float 3s ease-in-out 1.4s infinite}
+.splash-brand{position:relative;display:flex;flex-direction:column;align-items:center;gap:.7rem;margin-top:1rem}
+.splash-title{font-size:2.6rem;font-weight:800;letter-spacing:.04em;color:var(--foreground);animation:splash-up .9s ease-out .5s both}
+.splash-icons{display:flex;gap:1.1rem;color:var(--primary)}
+.splash-icons svg{width:1.3rem;height:1.3rem;animation:splash-up .6s ease-out both}
+.splash-icons svg:nth-child(1){animation-delay:.9s}.splash-icons svg:nth-child(2){animation-delay:1.05s}.splash-icons svg:nth-child(3){animation-delay:1.2s}
+.splash-bar{width:120px;height:3px;border-radius:9px;background:color-mix(in oklab,var(--foreground) 12%,transparent);overflow:hidden;animation:splash-up .6s ease-out 1.2s both}
+.splash-bar span{display:block;height:100%;background:var(--primary);animation:splash-load 1.4s ease-in-out 1.2s both}
+@keyframes splash-in{from{opacity:0}to{opacity:1}}
+@keyframes splash-girl{from{opacity:0;transform:translateY(40px) scale(.92);filter:blur(8px)}to{opacity:1;transform:none;filter:drop-shadow(0 20px 40px color-mix(in oklab,var(--primary) 40%,transparent))}}
+@keyframes splash-float{50%{transform:translateY(-8px)}}
+@keyframes splash-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes splash-pulse{50%{transform:scale(1.08);opacity:.75}}
+@keyframes splash-load{from{width:0}to{width:100%}}
