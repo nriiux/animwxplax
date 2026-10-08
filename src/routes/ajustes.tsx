@@ -252,7 +252,7 @@ function MusicChip() {
         ref={ref}
         src="/favorite-music.mp3"
         preload="metadata"
-        onLoadedMetadata={(e) => setTime((t) => ({ ...t, dur: e.currentTarget.duration || 0 }))}
+        onLoadedMetadata={(e) => { const d = e.currentTarget.duration || 0; setTime((t) => ({ ...t, dur: d })); }}
         onTimeUpdate={(e) => { const a = e.currentTarget; setPct(a.duration ? (a.currentTime / a.duration) * 100 : 0); setTime({ cur: a.currentTime, dur: a.duration || 0 }); }}
         onEnded={() => { setPlaying(false); setPct(0); }}
         onPause={() => setPlaying(false)}
