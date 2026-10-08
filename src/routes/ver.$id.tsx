@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight, Captions, Mic } from "lucide-react";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { episodeQuery } from "@/lib/catalog-query";
@@ -39,13 +39,20 @@ const rank: Record<Kind, number> = { file: 0, hls: 1, embed: 2 };
 function PlayerPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(episodeQuery(id));
-  const sources = useMemo(
+  const all = useMemo(
     () =>
       [...(data?.playback_urls ?? [])]
         .filter((u) => /^https?:\/\//i.test(u))
-        .sort((a, b) => rank[kindOf(a)] - rank[kindOf(b)]),
+        .map((u) => ({ url: u.replace(/#av-lang=dub$/, ""), dub: /#av-lang=dub$/.test(u) }))
+        .sort((a, b) => rank[kindOf(a.url)] - rank[kindOf(b.url)]),
     [data],
   );
+  const hasDub = all.some((s) => s.dub);
+  const hasSub = all.some((s) => !s.dub);
+  const [lang, setLang] = useState<"sub" | "dub">("sub");
+  useEffect(() => setLang(hasSub ? "sub" : "dub"), [id, hasSub]);
+  const sources = useMemo(() => all.filter((s) => (lang === "dub" ? s.dub : !s.dub) || !(hasDub && hasSub)).map((s) => s.url), [all, lang, hasDub, hasSub]);
+  useEffect(() => setActive(0), [lang]);
   const prefs = usePrefs();
   const t = useT();
   const navigate = useNavigate();
@@ -82,21 +89,45 @@ function PlayerPage() {
           {data.season != null ? `S${data.season} · ` : ""}{label}
         </span>
       </div>
-      {sources.length > 1 && (
-        <div className="player-servers">
-          {sources.map((s, i) => (
-            <button key={s} className="player-chip" data-active={i === active} onClick={() => setActive(i)}>
-              {t("server")} {i + 1}
-            </button>
-          ))}
+      {(sources.length > 1 || hasDub) && (
+        <div className="player-panel">
+          {hasDub && hasSub && (
+            <div className="player-lang" role="tablist">
+              <button role="tab" aria-selected={lang === "sub"} data-active={lang === "sub"} onClick={() => setLang("sub")}>
+                <Captions aria-hidden="true" /> Sub
+              </button>
+              <button role="tab" aria-selected={lang === "dub"} data-active={lang === "dub"} onClick={() => setLang("dub")}>
+                <Mic aria-hidden="true" /> Dub
+              </button>
+            </div>
+          )}
+          {hasDub && !hasSub && <div className="player-lang-note"><Mic aria-hidden="true" /> Dub</div>}
+          {sources.length > 1 && (
+            <div className="player-servers">
+              {sources.map((s, i) => (
+                <button key={s} className="player-chip" data-active={i === active} onClick={() => setActive(i)}>
+                  {serverName(s, i)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className="player-nav">
-        {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}>{t("previous")}</Link> : <span>{t("previous")}</span>}
-        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>{t("next")}</Link> : <span>{t("next")}</span>}
+        {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}><ChevronLeft aria-hidden="true" />{t("previous")}</Link> : <span><ChevronLeft aria-hidden="true" />{t("previous")}</span>}
+        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>{t("next")}<ChevronRight aria-hidden="true" /></Link> : <span>{t("next")}<ChevronRight aria-hidden="true" /></span>}
       </div>
     </VideoShell>
   );
+}
+
+function serverName(u: string, i: number) {
+  try {
+    const h = new URL(u).hostname.replace(/^(www|embed|player|cdn)\./, "").split(".")[0] ?? "";
+    return h.length >= 2 && h.length <= 10 ? h.toUpperCase() : `${i + 1}`;
+  } catch {
+    return `${i + 1}`;
+  }
 }
 
 function Player({ src, poster, onFail, autoPlay, onEnded, onProgress }: { src: string; poster?: string | undefined; onFail: () => void; autoPlay: boolean; onEnded: () => void; onProgress: () => void }) {
