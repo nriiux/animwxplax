@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles } from "lucide-react";
+import { BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -148,16 +148,75 @@ function SettingToggle({ label: lk, description: dk, pref }: { label: TKey; desc
   );
 }
 
-function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string; text: string }) {
+type Sec = [typeof Code, string, string];
+const INFO: Record<string, { title: string; intro: string; items: Sec[] }> = {
+  Honduras: {
+    title: "Made in Honduras", intro: "An independent project from Central America",
+    items: [
+      [MapPin, "Origin", "AniVell is designed and developed in Honduras by a single independent developer."],
+      [User, "Independent", "No studio, no investors. Every screen, line of code and decision is made by one person."],
+      [Heart, "Community", "Built for anime fans across Latin America and the world, with a free and simple experience."],
+      [Rocket, "Vision", "Show that world-class apps can be created from anywhere with passion and dedication."],
+    ],
+  },
+  "Video App": {
+    title: "AniVell 1.0", intro: "Dark, fast and mobile-first",
+    items: [
+      [Smartphone, "Mobile-first", "Designed for iPhone first, with a native-feeling layout, navigation and gestures."],
+      [Moon, "Dark design", "A clean dark interface that keeps the focus on the content and is easy on the eyes."],
+      [Zap, "Fast", "Lightweight pages and an in-app player so every chapter opens in seconds."],
+      [Bell, "Notifications", "Real iOS notifications for new anime and chapters when added to the Home Screen."],
+      [Shield, "Privacy", "No accounts needed. Your favorites, progress and settings stay on your device."],
+    ],
+  },
+};
+
+function InfoSheet({ k, onClose }: { k: string; onClose: () => void }) {
+  const c = INFO[k]!;
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
   return (
-    <div className="settings-link">
-      <Icon aria-hidden="true" />
-      <span className="settings-link-copy">
-        <strong>{title}</strong>
-        <small>{text}</small>
-      </span>
-      <span />
+    <div className="tut-page" role="dialog" aria-modal="true" aria-label={c.title}>
+      <header className="tut-bar">
+        <span className="tut-bar-chrome">{k}</span>
+        <button className="tut-close" aria-label="Close" onClick={onClose}><FlexClose /></button>
+      </header>
+      <div className="tut-body">
+        <h3>{c.title}</h3>
+        <p className="tut-intro">{c.intro}</p>
+        <ol className="tut-steps">
+          {c.items.map(([I, h, d], i) => (
+            <li key={h} style={{ animationDelay: `${120 + i * 80}ms` }}>
+              <span className="tut-num">{i + 1}</span>
+              <span className="tut-icon"><I aria-hidden="true" strokeWidth={2.2} /></span>
+              <span className="tut-copy"><strong>{h}</strong><small>{d}</small></span>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
+  );
+}
+
+function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="settings-link" style={{ width: "100%", textAlign: "left" }} onClick={() => setOpen(true)}>
+        <Icon aria-hidden="true" />
+        <span className="settings-link-copy">
+          <strong>{title}</strong>
+          <small>{text}</small>
+        </span>
+        <ChevronRight className="settings-chevron" aria-hidden="true" />
+      </button>
+      {open && <InfoSheet k={title} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
