@@ -315,7 +315,7 @@
   border-radius: 50%;
   padding: 2.5px;
   background: oklch(0.68 0.2 250);
-  animation: ring-pink-blue 18s ease-in-out infinite;
+  background: var(--dev-color, #E83B73);
   & img, & video {
     width: 100%;
     height: 100%;
@@ -595,5 +595,5 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   66.66% { color: #78D9E0; }
   83.33% { color: #4EABB7; }
 }
-.developer-name-anim { animation: name-pink-blue 18s ease-in-out infinite; }
+.developer-name-anim { color: var(--dev-color, #E83B73); }
 .developer-desc svg { display: inline-block; width: 0.85em; height: 0.85em; vertical-align: -0.1em; margin-right: 0.25em; }
