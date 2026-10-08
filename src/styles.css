@@ -562,3 +562,8 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .tut-ok { width: 100%; padding: 1rem; border: 0; border-radius: 1rem; font-size: 1rem; font-weight: 650; background: var(--color-primary); color: var(--color-primary-foreground); cursor: pointer; }
 @keyframes tut-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes tut-step { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.season-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 10px; scrollbar-width: none; }
+.season-tabs::-webkit-scrollbar { display: none; }
+.season-tabs button { flex: none; padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--secondary); color: var(--muted-foreground); border: 1px solid var(--border); transition: background .25s, color .25s; }
+.season-tabs button[data-active="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }

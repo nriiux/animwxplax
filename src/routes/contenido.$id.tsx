@@ -7,12 +7,18 @@ import { contentQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
 
-type Ep = { id: string; chapter: number; title: string | null };
+type Ep = { id: string; chapter: number; title: string | null; season?: number | null };
 
 function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null }) {
   const [grid, setGrid] = useState(false);
   const progress = useProgress();
   const t = useT();
+  const seasons = [...new Set(episodes.map((e) => e.season ?? 1))].sort((a, b) => a - b);
+  const [season, setSeason] = useState(() => {
+    const next = episodes.find((e) => progress[e.id] !== "done");
+    return next?.season ?? seasons[0] ?? 1;
+  });
+  const shown = seasons.length > 1 ? episodes.filter((e) => (e.season ?? 1) === season) : episodes;
   return (
     <section className="chapters">
       <div className="chapters-head">
@@ -22,9 +28,18 @@ function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null
           <button aria-label={t("grid")} data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
         </div>
       </div>
-      <p className="chapters-meta">{episodes.length} {t("chaptersCount")}</p>
+      {seasons.length > 1 && (
+        <div className="season-tabs" role="tablist">
+          {seasons.map((n) => (
+            <button key={n} role="tab" aria-selected={n === season} data-active={n === season} onClick={() => setSeason(n)}>
+              T{n}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="chapters-meta">{shown.length} {t("chaptersCount")}</p>
       <div className={grid ? "chapters-grid" : "chapters-list"}>
-        {episodes.map((e) => {
+        {shown.map((e) => {
           const desc = e.title && !/^\s*(cap[ií]tulo|episod(e|io)|ep\.?)\s*\d+\s*$/i.test(e.title) ? e.title : null;
           return (
             <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="chapter-card" data-status={progress[e.id] ?? "none"}>
