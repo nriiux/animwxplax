@@ -75,19 +75,59 @@ export async function patternEpisodes(url: string, season: number, count: number
 
 const EP_RE = /^(.*\/)?([^/]+?)(?:-(\d{1,2}))?-(episodio|episode|capitulo|cap|ep)-(\d{1,4})(\/?)$/i;
 
-/** Splits an episode URL into series slug, season and chapter number. */
+const EP_PARAMS = ["ep", "episode", "episodio", "e", "ep_num", "epnum", "chapter", "capitulo", "cap", "number", "n"];
+const SEASON_PARAMS = ["season", "temporada", "s", "ss"];
+
+/** Splits an episode URL into series slug, season and chapter number. Supports
+ *  slugs (…-episodio-1/), query params (?ep=1, ?episode=1&season=2) and
+ *  path segments (/episode/1, /ep-1, /watch/slug/1). */
 export function parseEpisodeUrl(url: string) {
   const u = new URL(url);
   const m = EP_RE.exec(u.pathname);
-  if (!m) return null;
-  const [, dir = "/", base, s, word, n, slash] = m;
-  const build = (season: number, ep: number) => {
-    const c = new URL(u.toString());
-    c.search = ""; c.hash = "";
-    c.pathname = `${dir}${base}${season > 1 ? `-${season}` : ""}-${word}-${ep}${slash}`;
-    return c.toString();
-  };
-  return { base: base!, season: s ? Number(s) : 1, number: Number(n), build };
+  if (m) {
+    const [, dir = "/", base, s, word, n, slash] = m;
+    const build = (season: number, ep: number) => {
+      const c = new URL(u.toString());
+      c.search = ""; c.hash = "";
+      c.pathname = `${dir}${base}${season > 1 ? `-${season}` : ""}-${word}-${ep}${slash}`;
+      return c.toString();
+    };
+    return { base: base!, season: s ? Number(s) : 1, number: Number(n), build };
+  }
+  const segs = u.pathname.split("/").filter(Boolean);
+  // Query-param style: ?ep=1
+  const epKey = EP_PARAMS.find((k) => /^\d{1,4}$/.test(u.searchParams.get(k) ?? ""));
+  if (epKey) {
+    const sKey = SEASON_PARAMS.find((k) => /^\d{1,2}$/.test(u.searchParams.get(k) ?? ""));
+    const base = segs[segs.length - 1] ?? u.hostname;
+    const build = (season: number, ep: number) => {
+      const c = new URL(u.toString());
+      c.hash = "";
+      c.searchParams.set(epKey, String(ep));
+      if (sKey) c.searchParams.set(sKey, String(season));
+      return c.toString();
+    };
+    return { base, season: sKey ? Number(u.searchParams.get(sKey)) : 1, number: Number(u.searchParams.get(epKey)), build };
+  }
+  // Path style: last numeric token in path (…/episode/3, …/ep-3, …/slug/3)
+  const re = /(\d{1,4})(?!.*\d)/;
+  const nm = re.exec(u.pathname);
+  if (nm && segs.length) {
+    const idx = segs.findIndex((s) => re.test(s) && segs.slice(segs.indexOf(s) + 1).every((x) => !/\d/.test(x)));
+    const prev = segs.slice(0, Math.max(idx, 1)).filter((s) => !/^(anime|watch|ver|episode|episodio|ep|cap|capitulo|series|serie|video)$/i.test(s));
+    const base = (prev[prev.length - 1] ?? segs[0]!).replace(/[-_]?(episode|episodio|ep|cap|capitulo)[-_]?\d*$/i, "") || u.hostname;
+    const sm = /(?:season|temporada|s)[-_]?(\d{1,2})(?!\d)/i.exec(u.pathname);
+    const build = (season: number, ep: number) => {
+      const c = new URL(u.toString());
+      c.hash = "";
+      let p = u.pathname.replace(re, String(ep));
+      if (sm) p = p.replace(sm[0], sm[0].replace(sm[1]!, String(season)));
+      c.pathname = p;
+      return c.toString();
+    };
+    return { base, season: sm ? Number(sm[1]) : 1, number: Number(nm[1]), build };
+  }
+  return null;
 }
 
 async function scanOne(link: string, season: number, n: number): Promise<DiscoveredEpisode | null> {
