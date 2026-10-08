@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -58,14 +57,14 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
         try {
           const r = await login({ data: { email, password: pw } });
           if (r.ok) onToken(r.token); else setErr(r.error);
-        } catch { setErr("Could not sign in"); }
+        } catch { setErr("No se pudo iniciar sesión"); }
         setBusy(false);
       }}
     >
-      <input className="admin-input" type="email" autoComplete="username" autoCapitalize="none" placeholder="Admin email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input className="admin-input" type="password" autoComplete="current-password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <input className="admin-input" type="email" autoComplete="username" autoCapitalize="none" placeholder="Correo del admin" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input className="admin-input" type="password" autoComplete="current-password" placeholder="Contraseña del admin" value={pw} onChange={(e) => setPw(e.target.value)} />
       {err && <p className="admin-error">{err}</p>}
-      <button className="admin-button" disabled={busy || !pw || !email}>{busy ? "Signing in…" : "Sign in"}</button>
+      <button className="admin-button" disabled={busy || !pw || !email}>{busy ? "Entrando…" : "Iniciar sesión"}</button>
     </form>
   );
 }
@@ -75,7 +74,6 @@ type Tab = "add" | "video" | "repos" | "sources" | "movies" | "library";
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const list = useServerFn(listSources);
   const save = useServerFn(saveSource);
-  const toggle = useServerFn(toggleSource);
   const del = useServerFn(deleteSource);
   const sync = useServerFn(syncSource);
   const addRepo = useServerFn(addRepository);
@@ -96,7 +94,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     try { return await p; } catch (e) {
       const m = (e as Error).message;
       if (/Unauthorized|expired/i.test(m)) onLogout();
-      setErr(m || "Something went wrong");
+      setErr(m || "Algo salió mal");
       return null;
     }
   }, [onLogout]);
@@ -135,10 +133,10 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     const r = existing ? { id: existing.id } : await guard(save({ data: { token, name, url: clean } }));
     if (r) {
       setUrl("");
-      setOk("Scanning… title, cover, description and episodes are being added automatically.");
+      setOk("Escaneando… el título, la portada, la descripción y los episodios se agregan automáticamente.");
       void refresh();
       const s = await runSync(r.id);
-      if (s && !s.error) setOk("Done. The content is now in the app.");
+      if (s && !s.error) setOk("Listo. El contenido ya está en la app.");
       else setOk("");
     }
     setBusy(false);
@@ -146,20 +144,20 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
   const addRepoAndSync = async (e: FormEvent) => {
     e.preventDefault();
-    setErr(""); setRepoMsg("Reading repository…"); setBusy(true);
+    setErr(""); setRepoMsg("Leyendo repositorio…"); setBusy(true);
     const r = await guard(addRepo({ data: { token, url: repoUrl.trim() } }));
     if (r && !r.ok) { setErr(r.error); setRepoMsg(""); }
     if (r && r.ok) {
       setRepoUrl("");
-      setRepoMsg(`${r.name} · ${r.format}: ${r.extensions} extensions, ${r.found} sources, ${r.compatible} video sources activated${r.skipped ? ` (${r.skipped} manga/novel skipped)` : ""}.`);
+      setRepoMsg(`${r.name} · ${r.format}: ${r.extensions} extensiones, ${r.found} fuentes, ${r.compatible} fuentes de video activadas${r.skipped ? ` (${r.skipped} manga/novela omitidas)` : ""}.`);
       await refresh();
       let i = 0;
       for (const id of r.newSourceIds) {
         i++;
-        setRepoMsg((m) => m.split(" · Scanning")[0] + ` · Scanning sources ${i}/${r.newSourceIds.length}…`);
+        setRepoMsg((m) => m.split(" · Escaneando")[0] + ` · Escaneando fuentes ${i}/${r.newSourceIds.length}…`);
         await runSync(id);
       }
-      setRepoMsg((m) => m.split(" · Scanning")[0] + " · Done. New content is in the app; everything re-syncs every 5 hours.");
+      setRepoMsg((m) => m.split(" · Escaneando")[0] + " · Listo. El contenido nuevo ya está en la app; todo se resincroniza cada 5 horas.");
     }
     setBusy(false);
   };
@@ -168,19 +166,19 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <div className="admin-tabs" role="tablist">
-        {([["add", "Add"], ["video", "Video"], ["repos", "Repos"], ["sources", "Sources"], ["movies", "Movies"], ["library", "Library"]] as const).map(([k, l]) => (
+        {([["add", "Agregar"], ["video", "Video"], ["repos", "Repos"], ["sources", "Fuentes"], ["movies", "Series"], ["library", "Biblioteca"]] as const).map(([k, l]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
         ))}
       </div>
 
       {tab === "add" && (
         <section className="settings-section">
-          <h2>Add from link</h2>
+          <h2>Agregar desde enlace</h2>
           <form className="admin-form" onSubmit={addAndSync}>
-            <input className="admin-input" placeholder="Paste the original page link" value={url} onChange={(e) => setUrl(e.target.value)} />
-            <button className="admin-button" disabled={!url || busy}>{busy ? "Scanning…" : "Add automatically"}</button>
+            <input className="admin-input" placeholder="Pega el enlace de la página original" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <button className="admin-button" disabled={!url || busy}>{busy ? "Escaneando…" : "Agregar automáticamente"}</button>
           </form>
-          <p className="admin-hint">Everything else is automatic: name, cover, description and every episode are detected and added. Sources also update by themselves every 5 hours.</p>
+          <p className="admin-hint">Todo lo demás es automático: nombre, portada, descripción y cada episodio se detectan y agregan. Las fuentes también se actualizan solas cada 5 horas.</p>
           {ok && <p className="admin-ok">{ok}</p>}
           {err && <p className="admin-error">{err}</p>}
         </section>
@@ -188,26 +186,26 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "repos" && (
         <section className="settings-section">
-          <h2>Extension repositories</h2>
+          <h2>Repositorios de extensiones</h2>
           <form className="admin-form" onSubmit={addRepoAndSync}>
-            <input className="admin-input" placeholder="Paste a repository link" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
-            <button className="admin-button" disabled={!repoUrl || busy}>{busy ? "Working…" : "Add"}</button>
+            <input className="admin-input" placeholder="Pega el enlace de un repositorio" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
+            <button className="admin-button" disabled={!repoUrl || busy}>{busy ? "Procesando…" : "Agregar"}</button>
           </form>
-          <p className="admin-hint">Reads JSON, index.pb/protobuf and plain lists. Extensions, sources and their sites are detected and activated automatically, then every series and chapter is scanned.</p>
+          <p className="admin-hint">Lee JSON, index.pb/protobuf y listas simples. Las extensiones, fuentes y sus sitios se detectan y activan automáticamente, y luego se escanea cada serie y capítulo.</p>
           {repoMsg && <p className="admin-ok">{repoMsg}</p>}
           {err && <p className="admin-error">{err}</p>}
           <div className="settings-group">
-            {repos.length === 0 && <p className="catalog-note">No repositories yet.</p>}
+            {repos.length === 0 && <p className="catalog-note">Aún no hay repositorios.</p>}
             {repos.map((r) => (
               <div key={r.id} className="admin-source">
                 <div className="settings-row-copy">
                   <strong>{r.name}</strong>
                   <span>{r.url}</span>
-                  <span>{r.format ?? "—"} · {r.extension_count} extensions · {r.source_count} sources · {r.last_synced_at ? new Date(r.last_synced_at).toLocaleString() : "never"}</span>
+                  <span>{r.format ?? "—"} · {r.extension_count} extensiones · {r.source_count} fuentes · {r.last_synced_at ? new Date(r.last_synced_at).toLocaleString() : "nunca"}</span>
                   {r.last_error && <span className="admin-error">{r.last_error}</span>}
                 </div>
                 <div className="admin-actions">
-                  <button aria-label="Delete" onClick={async () => { if (!confirm(`Remove ${r.name}? Its sources and content stay.`)) return; await guard(delRepo({ data: { token, id: r.id } })); void refresh(); }}><Trash2 /></button>
+                  <button aria-label="Eliminar" onClick={async () => { if (!confirm(`¿Quitar ${r.name}? Sus fuentes y contenido se conservan.`)) return; await guard(delRepo({ data: { token, id: r.id } })); void refresh(); }}><Trash2 /></button>
                 </div>
               </div>
             ))}
@@ -217,16 +215,16 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "sources" && (
         <section className="settings-section">
-          <h2>Sources · auto-sync every 5 hours</h2>
+          <h2>Fuentes · sincronización automática cada 5 horas</h2>
           {sources.length > 0 && (
             <button className="admin-button admin-danger" disabled={busy} onClick={async () => {
-              if (!confirm(`Delete ALL ${sources.length} sources, their content and repositories? This cannot be undone.`)) return;
+              if (!confirm(`¿Eliminar TODAS las ${sources.length} fuentes, su contenido y repositorios? No se puede deshacer.`)) return;
               setBusy(true); await guard(delAll({ data: { token } })); setBusy(false); void refresh();
-            }}>Delete all</button>
+            }}>Eliminar todo</button>
           )}
           {err && <p className="admin-error">{err}</p>}
           <div className="settings-group">
-            {sources.length === 0 && <p className="catalog-note">No sources yet.</p>}
+            {sources.length === 0 && <p className="catalog-note">Aún no hay fuentes.</p>}
             {sources.map((s) => {
               const prog = s.progress as { stage?: string; done?: number; total?: number };
               return (
@@ -236,18 +234,17 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                     <span>{s.url}</span>
                     <span>
                       {s.status === "syncing"
-                        ? `Syncing… ${prog.stage ?? ""} ${prog.total ? `${prog.done ?? 0}/${prog.total}` : ""}`
-                        : `${s.contentCount} items · ${s.last_synced_at ? `last sync ${new Date(s.last_synced_at).toLocaleString()}` : "never synced"}`}
+                        ? `Sincronizando… ${prog.stage ?? ""} ${prog.total ? `${prog.done ?? 0}/${prog.total}` : ""}`
+                        : `${s.contentCount} elementos · ${s.last_synced_at ? `última sincronización ${new Date(s.last_synced_at).toLocaleString()}` : "nunca sincronizado"}`}
                     </span>
                     {s.last_error && <span className="admin-error">{s.last_error}</span>}
                   </div>
                   <div className="admin-actions">
-                    <Switch aria-label="Enabled" checked={s.enabled} onCheckedChange={async (v) => { await guard(toggle({ data: { token, id: s.id, enabled: v } })); void refresh(); }} />
-                    <button aria-label="Sync now" disabled={s.status === "syncing"} onClick={() => void runSync(s.id)}>
+                    <button aria-label="Sincronizar ahora" disabled={s.status === "syncing"} onClick={() => void runSync(s.id)}>
                       {s.status === "syncing" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
                     </button>
-                    <button aria-label="Delete" onClick={async () => {
-                      if (!confirm(`Delete ${s.name} and all its content?`)) return;
+                    <button aria-label="Eliminar" onClick={async () => {
+                      if (!confirm(`¿Eliminar ${s.name} y todo su contenido?`)) return;
                       await guard(del({ data: { token, id: s.id } })); void refresh();
                     }}><Trash2 /></button>
                   </div>
@@ -264,7 +261,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "library" && <Library token={token} onAuthError={onLogout} />}
 
-      <button className="admin-button admin-secondary" onClick={onLogout}>Sign out</button>
+      <button className="admin-button admin-secondary" onClick={onLogout}>Cerrar sesión</button>
     </>
   );
 }
@@ -298,27 +295,27 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
         const r = await add({ data: { token, contentId: sel.id, url: url.trim(), season: Number.isFinite(n) && n > 0 ? n : null, count: parseInt(count, 10) > 0 ? parseInt(count, 10) : null } });
         if (r.ok) {
           setUrl("");
-          setMsg({ ok: true, text: `Season ${r.seasons.join(", ")} · ${r.added} new chapter${r.added === 1 ? "" : "s"} added${r.updated ? `, ${r.updated} already existed` : ""}${r.failed?.length ? ` · no video found for ${r.failed.join(", ")}` : ""}.` });
+          setMsg({ ok: true, text: `Temporada ${r.seasons.join(", ")} · ${r.added} capítulo${r.added === 1 ? "" : "s"} nuevo${r.added === 1 ? "" : "s"}${r.updated ? `, ${r.updated} ya existían` : ""}${r.failed?.length ? ` · sin video para ${r.failed.join(", ")}` : ""}.` });
           void load();
         } else setMsg({ ok: false, text: r.error });
-      } catch (e) { setMsg({ ok: false, text: (e as Error).message || "Scan failed" }); }
+      } catch (e) { setMsg({ ok: false, text: (e as Error).message || "El escaneo falló" }); }
       setBusy(false);
     };
     return (
       <section className="settings-section movie-editor">
-        <button className="admin-link movie-back" onClick={() => { setSel(null); setMsg(null); setUrl(""); setSeason(""); setCount(""); }}><ChevronLeft size={18} /> Movies</button>
+        <button className="admin-link movie-back" onClick={() => { setSel(null); setMsg(null); setUrl(""); setSeason(""); setCount(""); }}><ChevronLeft size={18} /> Series</button>
         <h2 className="movie-title">{sel.title}</h2>
         <form className="admin-form" onSubmit={submit}>
-          <label className="movie-label">Add URL</label>
+          <label className="movie-label">Agregar URL</label>
           <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-2-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <label className="movie-label">Season <span>(optional · auto-detected)</span></label>
+          <label className="movie-label">Temporada <span>(opcional · se detecta sola)</span></label>
           <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="Auto" value={season} onChange={(e) => setSeason(e.target.value.replace(/\D/g, "").slice(0, 2))} />
-          <label className="movie-label">Number of chapters <span>(optional · scans 1 to N from the URL pattern)</span></label>
-          <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 24" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
-          <button className="admin-button" disabled={!url.trim() || busy}>{busy ? (count ? `Scanning ${count} chapters…` : "Scanning…") : "Add season / chapters"}</button>
+          <label className="movie-label">Cantidad de capítulos <span>(opcional · escanea del 1 al N según la URL)</span></label>
+          <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="ej. 24" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+          <button className="admin-button" disabled={!url.trim() || busy}>{busy ? (count ? `Escaneando ${count} capítulos…` : "Escaneando…") : "Agregar temporada / capítulos"}</button>
         </form>
         {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
-        <p className="admin-hint">Paste an episode or season link. The season and chapter numbers are detected automatically and existing chapters are never duplicated.</p>
+        <p className="admin-hint">Pega el enlace de un episodio o temporada. La temporada y los capítulos se detectan solos y nunca se duplican.</p>
       </section>
     );
   }
@@ -326,15 +323,15 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
   const shown = (items ?? []).filter((m) => m.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <section className="settings-section">
-      <h2>Movies</h2>
-      <input className="admin-input" placeholder="Search series" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h2>Series</h2>
+      <input className="admin-input" placeholder="Buscar series" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="settings-group movie-list">
         {items === null && <p className="catalog-note"><Loader2 className="animate-spin" /></p>}
-        {items && shown.length === 0 && <p className="catalog-note">No series yet.</p>}
+        {items && shown.length === 0 && <p className="catalog-note">Aún no hay series.</p>}
         {shown.map((m) => (
           <button key={m.id} className="movie-row" onClick={() => setSel(m)}>
             {m.cover_url ? <img src={m.cover_url} alt="" loading="lazy" /> : <span className="movie-thumb" />}
-            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} season{m.seasons === 1 ? "" : "s"} · {m.episodes} chapters</span></span>
+            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} temporada{m.seasons === 1 ? "" : "s"} · {m.episodes} capítulos</span></span>
             <ChevronRight size={18} />
           </button>
         ))}
@@ -351,33 +348,33 @@ function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => v
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const link = url.trim();
-    setBusy(true); setMsg({ ok: true, text: "Scanning chapters…" });
+    setBusy(true); setMsg({ ok: true, text: "Escaneando capítulos…" });
     let total = 0;
     try {
       for (let round = 0; round < 10; round++) {
         const r = await add({ data: { token, url: link } });
         if (!r.ok) { setMsg({ ok: false, text: r.error }); break; }
         total += r.added;
-        const text = `${r.title} · ${total} new chapter${total === 1 ? "" : "s"}${r.seasons.length ? ` · season ${r.seasons.join(", ")}` : ""}`;
-        if (!r.more) { setMsg({ ok: true, text: `${text}. Done — it's in the app.` }); setUrl(""); break; }
+        const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
+        if (!r.more) { setMsg({ ok: true, text: `${text}. Listo, ya está en la app.` }); setUrl(""); break; }
         setMsg({ ok: true, text: `${text} · continuing…` });
       }
     } catch (err) {
       const m = (err as Error).message;
       if (/Unauthorized|expired/i.test(m)) onAuthError();
-      setMsg({ ok: false, text: m || "Scan failed" });
+      setMsg({ ok: false, text: m || "El escaneo falló" });
     }
     setBusy(false);
   };
   return (
     <section className="settings-section">
-      <h2>Add from video link</h2>
+      <h2>Agregar desde enlace de video</h2>
       <form className="admin-form" onSubmit={submit}>
         <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Scanning…" : "Find chapters"}</button>
+        <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Escaneando…" : "Buscar capítulos"}</button>
       </form>
       {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
-      <p className="admin-hint">Paste the link of one episode. Only that series is scanned: the next chapters (2, 3, 4…) and then the following seasons. Existing chapters are never duplicated.</p>
+      <p className="admin-hint">Pega el enlace de un episodio. Solo se escanea esa serie: los siguientes capítulos (2, 3, 4…) y luego las siguientes temporadas. Nunca se duplican capítulos.</p>
     </section>
   );
 }
@@ -397,22 +394,22 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
   const shown = (items ?? []).filter((m) => m.title.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <section className="settings-section">
-      <h2>Library · {items?.length ?? 0} videos</h2>
-      <input className="admin-input" placeholder="Search videos" value={q} onChange={(e) => setQ(e.target.value)} />
+      <h2>Biblioteca · {items?.length ?? 0} videos</h2>
+      <input className="admin-input" placeholder="Buscar videos" value={q} onChange={(e) => setQ(e.target.value)} />
       {err && <p className="admin-error">{err}</p>}
       <div className="settings-group movie-list">
         {items === null && <p className="catalog-note"><Loader2 className="animate-spin" /></p>}
-        {items && shown.length === 0 && <p className="catalog-note">No videos yet.</p>}
+        {items && shown.length === 0 && <p className="catalog-note">Aún no hay videos.</p>}
         {shown.map((m) => (
           <div key={m.id} className="movie-row">
             {m.cover_url ? <img src={m.cover_url} alt="" loading="lazy" /> : <span className="movie-thumb" />}
-            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} season{m.seasons === 1 ? "" : "s"} · {m.episodes} chapters</span></span>
+            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} temporada{m.seasons === 1 ? "" : "s"} · {m.episodes} capítulos</span></span>
             <div className="admin-actions">
-              <button aria-label={`Delete ${m.title}`} disabled={busyId === m.id} onClick={async () => {
-                if (!confirm(`Delete "${m.title}" and all its chapters?`)) return;
+              <button aria-label={`Eliminar ${m.title}`} disabled={busyId === m.id} onClick={async () => {
+                if (!confirm(`¿Eliminar "${m.title}" y todos sus capítulos?`)) return;
                 setBusyId(m.id); setErr("");
                 try { await remove({ data: { token, id: m.id } }); setItems((p) => (p ?? []).filter((x) => x.id !== m.id)); }
-                catch (e) { const msg = (e as Error).message; if (/Unauthorized|expired/i.test(msg)) onAuthError(); setErr(msg || "Could not delete"); }
+                catch (e) { const msg = (e as Error).message; if (/Unauthorized|expired/i.test(msg)) onAuthError(); setErr(msg || "No se pudo eliminar"); }
                 setBusyId(null);
               }}>{busyId === m.id ? <Loader2 className="animate-spin" /> : <Trash2 />}</button>
             </div>
