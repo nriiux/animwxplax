@@ -1,4 +1,4 @@
-type Ep = { number?: number | null; title?: string | null; url?: string | null; stable_key?: string | null; sort_order?: number | null };
+type Ep = { season?: number | null; number?: number | null; title?: string | null; url?: string | null; stable_key?: string | null; sort_order?: number | null };
 
 const PATTERNS = [
   /(?:cap[ií]tulo|episod(?:e|io)|ep|cap|ch(?:apter)?)[\s._#-]*(\d{1,4}(?:\.\d+)?)/i,
@@ -31,6 +31,6 @@ export function chapterNumber(e: Ep, fallbackIndex = 0): number {
 export function sortChapters<T extends Ep>(list: T[]): (T & { chapter: number })[] {
   return list
     .map((e, i) => ({ ...e, chapter: chapterNumber(e, i), _i: i }))
-    .sort((a, b) => a.chapter - b.chapter || a._i - b._i)
+    .sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || a.chapter - b.chapter || a._i - b._i)
     .map(({ _i, ...rest }) => rest as unknown as T & { chapter: number });
 }
