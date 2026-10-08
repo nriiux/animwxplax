@@ -3,7 +3,7 @@ import { BadgeCheck, Check, ChevronRight, Code, Globe, Instagram, Languages, Map
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useState } from "react";
-import { Bell, Plus, Share, SquarePlus, X } from "lucide-react";
+import { ChromeLogo, FlexAddSquare, FlexBell, FlexCheck, FlexClose, FlexHome, FlexShare } from "@/components/flex-icons";
 import { disablePush, enablePush, isStandalone, refreshPush } from "@/lib/push";
 
 const TUT: Record<string, { title: string; intro: string; steps: [string, string][]; ok: string; denied: string; unsupported: string }> = {
@@ -34,31 +34,46 @@ const TUT: Record<string, { title: string; intro: string; steps: [string, string
     unsupported: "This device doesn’t support notifications. iOS 16.4 or later is required.",
   },
 };
-const STEP_ICONS = [Share, SquarePlus, Plus, Bell];
+const STEP_ICONS = [FlexShare, FlexAddSquare, FlexCheck, FlexHome];
 
 function InstallTutorial({ lang, onClose }: { lang: string; onClose: () => void }) {
   const c = TUT[lang] ?? TUT["en"]!;
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", onKey); };
+  }, [onClose]);
   return (
-    <div className="tut-backdrop" role="dialog" aria-modal="true" aria-label={c.title} onClick={onClose}>
-      <div className="tut-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="tut-grabber" />
-        <button className="tut-close" aria-label="Close" onClick={onClose}><X /></button>
-        <div className="tut-hero"><Bell aria-hidden="true" /></div>
+    <div className="tut-page" role="dialog" aria-modal="true" aria-label={c.title}>
+      <header className="tut-bar">
+        <span className="tut-bar-chrome"><ChromeLogo /> Chrome · iOS</span>
+        <button className="tut-close" aria-label="Close" onClick={onClose}><FlexClose /></button>
+      </header>
+      <div className="tut-body">
+        <div className="tut-hero">
+          <span className="tut-hero-chrome"><ChromeLogo /></span>
+          <span className="tut-hero-bell"><FlexBell /></span>
+        </div>
         <h3>{c.title}</h3>
         <p className="tut-intro">{c.intro}</p>
         <ol className="tut-steps">
           {c.steps.map(([h, d], i) => {
             const Icon = STEP_ICONS[i]!;
             return (
-              <li key={h}>
-                <span className="tut-icon"><Icon aria-hidden="true" /><b>{i + 1}</b></span>
-                <span><strong>{h}</strong><small>{d}</small></span>
+              <li key={h} style={{ animationDelay: `${120 + i * 90}ms` }}>
+                <span className="tut-num">{i + 1}</span>
+                <span className="tut-icon"><Icon /></span>
+                <span className="tut-copy"><strong>{h}</strong><small>{d}</small></span>
               </li>
             );
           })}
         </ol>
-        <button className="tut-ok" onClick={onClose}>{c.ok}</button>
       </div>
+      <footer className="tut-foot">
+        <button className="tut-ok" onClick={onClose}>{c.ok}</button>
+      </footer>
     </div>
   );
 }
