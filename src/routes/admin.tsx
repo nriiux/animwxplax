@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -22,7 +22,6 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Source = Awaited<ReturnType<typeof listSources>>[number];
-type Detail = Awaited<ReturnType<typeof getSourceDetail>>;
 const KEY = "admin-token";
 
 function AdminPage() {
@@ -79,7 +78,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const toggle = useServerFn(toggleSource);
   const del = useServerFn(deleteSource);
   const sync = useServerFn(syncSource);
-  const detailFn = useServerFn(getSourceDetail);
   const addRepo = useServerFn(addRepository);
   const listRepos = useServerFn(listRepositories);
   const delRepo = useServerFn(deleteRepository);
@@ -93,7 +91,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<{ id: string; detail: Detail } | null>(null);
 
   const guard = useCallback(async <T,>(p: Promise<T>) => {
     try { return await p; } catch (e) {
@@ -167,11 +164,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setBusy(false);
   };
 
-  const libraryLoad = async (id: string) => {
-    if (open?.id === id) return setOpen(null);
-    const d = await guard(detailFn({ data: { token, id } }));
-    if (d) setOpen({ id, detail: d });
-  };
 
   return (
     <>
