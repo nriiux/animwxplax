@@ -405,7 +405,7 @@
 .episode-num { color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
 .episode-row strong { font-weight: 560; }
 .admin-form { display: flex; flex-direction: column; gap: 0.6rem; }
-.admin-input { width: 100%; padding: 0.8rem 0.9rem; border: 1px solid var(--color-divider); border-radius: 0.75rem; background: var(--color-surface-raised); color: var(--color-foreground); outline: none; }
+.admin-input { width: 100%; font-size: 16px; padding: 0.8rem 0.9rem; border: 1px solid var(--color-divider); border-radius: 0.75rem; background: var(--color-surface-raised); color: var(--color-foreground); outline: none; }
 .admin-button { padding: 0.8rem; border: 0; border-radius: 0.75rem; background: var(--color-nav-active); color: var(--color-background); font-weight: 650; cursor: pointer; }
 .admin-button:disabled { opacity: 0.5; }
 .admin-secondary { width: 100%; margin-top: 1.4rem; background: var(--color-surface-raised); color: var(--color-foreground); }
@@ -567,3 +567,12 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .season-tabs::-webkit-scrollbar { display: none; }
 .season-tabs button { flex: none; padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--secondary); color: var(--muted-foreground); border: 1px solid var(--border); transition: background .25s, color .25s; }
 .season-tabs button[data-active="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.movie-list { margin-top: 0.7rem; }
+.movie-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.7rem 0.85rem; border: 0; border-bottom: 1px solid var(--color-divider); background: none; color: var(--color-foreground); text-align: left; cursor: pointer; }
+.movie-row:last-child { border-bottom: 0; }
+.movie-row img, .movie-thumb { width: 2.6rem; height: 3.6rem; flex: none; border-radius: 0.45rem; object-fit: cover; background: var(--color-surface-raised); }
+.movie-row .settings-row-copy { flex: 1; min-width: 0; }
+.movie-back { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0; margin-bottom: 0.6rem; }
+.movie-title { font-size: 1.5rem !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--color-foreground) !important; margin: 0 0 1rem; }
+.movie-label { font-size: 0.8rem; font-weight: 600; color: var(--color-muted-foreground); }
+.movie-label span { font-weight: 400; opacity: 0.7; }
