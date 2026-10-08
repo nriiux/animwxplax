@@ -15,6 +15,12 @@ export const Route = createFileRoute("/api/public/hooks/sync-sources")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { runSync } = await import("@/lib/sync.server");
+        // Refresh extension repositories first so new extensions/sources are registered.
+        const { registerRepository } = await import("@/lib/repo.server");
+        const { data: repos } = await supabaseAdmin.from("extension_repos").select("url");
+        for (const r of repos ?? []) {
+          try { await registerRepository(r.url); } catch { /* keep existing data, retry next run */ }
+        }
         const { data: sources } = await supabaseAdmin.from("sources").select("id").eq("enabled", true);
         const results: { id: string; started: boolean; error?: string }[] = [];
         for (const s of sources ?? []) {

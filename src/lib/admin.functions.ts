@@ -143,3 +143,31 @@ export const getSourceDetail = createServerFn({ method: "POST" })
       logs: logs ?? [],
     };
   });
+
+export const addRepository = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ url: urlSchema }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { registerRepository } = await import("./repo.server");
+    try {
+      return { ok: true as const, ...(await registerRepository(data.url)) };
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message || "Could not read repository" };
+    }
+  });
+
+export const listRepositories = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: repos } = await db.from("extension_repos").select("*").order("created_at", { ascending: false });
+    return repos ?? [];
+  });
+
+export const deleteRepository = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    await db.from("extension_repos").delete().eq("id", data.id);
+    return { ok: true };
+  });
