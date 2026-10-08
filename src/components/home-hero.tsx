@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Film } from "lucide-react";\nimport { useQuery } from "@tanstack/react-query";\nimport { heroQuery } from "@/lib/catalog-query";
+import { Film } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { heroQuery } from "@/lib/catalog-query";
 import type { CatalogItem } from "@/lib/catalog.functions";
 
 const FALLBACK = [
