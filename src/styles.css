@@ -712,7 +712,7 @@ html.ultra-smooth .home-hero-img { transition: opacity 1s var(--us-ease), transf
 html.ultra-smooth .bottom-nav { transform: translateZ(0); }
 html.ultra-smooth :is(.tut-page, [role="dialog"]) { animation: us-sheet .45s var(--us-ease) both; }
 @keyframes us-sheet { from { opacity: 0; transform: translate3d(0,24px,0) scale(.985); } to { opacity: 1; transform: none; } }
-html.ultra-smooth img { animation: us-fade .5s var(--us-ease) both; }
+html.ultra-smooth img:not(.hx-img) { animation: us-fade .5s var(--us-ease) both; }
 @keyframes us-fade { from { opacity: 0; } to { opacity: 1; } }
 /* Protection: lighter set when real FPS drops */
 html.ultra-smooth.us-lite .app-content > *, html.ultra-smooth.us-lite img { animation: none; }
@@ -768,7 +768,7 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 .hx-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.75rem; border-radius: 0.6rem; background: var(--primary); color: var(--primary-foreground); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; box-shadow: 0 6px 18px -6px var(--primary); }
 .hx-badge svg { width: 0.85rem; height: 0.85rem; }
 .hx-meta-soft { font-size: 0.85rem; color: color-mix(in oklab, var(--color-foreground) 70%, transparent); }
-.hx-title { margin: 0 0 0.5rem; font-size: clamp(1.9rem, 8vw, 2.6rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; text-shadow: 0 2px 16px rgb(0 0 0 / 0.45); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hx-title { margin: 0 0 0.5rem; font-size: clamp(1.9rem, 8vw, 2.6rem); font-family: "Bodoni Moda", "Playfair Display", serif; font-weight: 800; line-height: 1; letter-spacing: -0.01em; text-shadow: 0 2px 16px rgb(0 0 0 / 0.45); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hx-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: color-mix(in oklab, var(--color-foreground) 75%, transparent); margin-bottom: 0.7rem; }
 .hx-meta svg { width: 1rem; height: 1rem; color: var(--primary); }
 .hx-desc { margin: 0 0 1.1rem; font-size: 0.92rem; line-height: 1.45; color: color-mix(in oklab, var(--color-foreground) 82%, transparent); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
