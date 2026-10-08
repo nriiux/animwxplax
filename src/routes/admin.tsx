@@ -314,6 +314,7 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
   const [sel, setSel] = useState<Movie | null>(null);
   const [url, setUrl] = useState("");
   const [season, setSeason] = useState("");
+  const [count, setCount] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -329,10 +330,10 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
       setBusy(true); setMsg(null);
       try {
         const n = parseInt(season, 10);
-        const r = await add({ data: { token, contentId: sel.id, url: url.trim(), season: Number.isFinite(n) && n > 0 ? n : null } });
+        const r = await add({ data: { token, contentId: sel.id, url: url.trim(), season: Number.isFinite(n) && n > 0 ? n : null, count: parseInt(count, 10) > 0 ? parseInt(count, 10) : null } });
         if (r.ok) {
           setUrl("");
-          setMsg({ ok: true, text: `Season ${r.seasons.join(", ")} · ${r.added} new chapter${r.added === 1 ? "" : "s"} added${r.updated ? `, ${r.updated} already existed` : ""}.` });
+          setMsg({ ok: true, text: `Season ${r.seasons.join(", ")} · ${r.added} new chapter${r.added === 1 ? "" : "s"} added${r.updated ? `, ${r.updated} already existed` : ""}${r.failed?.length ? ` · no video found for ${r.failed.join(", ")}` : ""}.` });
           void load();
         } else setMsg({ ok: false, text: r.error });
       } catch (e) { setMsg({ ok: false, text: (e as Error).message || "Scan failed" }); }
@@ -340,14 +341,16 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
     };
     return (
       <section className="settings-section movie-editor">
-        <button className="admin-link movie-back" onClick={() => { setSel(null); setMsg(null); setUrl(""); setSeason(""); }}><ChevronLeft size={18} /> Movies</button>
+        <button className="admin-link movie-back" onClick={() => { setSel(null); setMsg(null); setUrl(""); setSeason(""); setCount(""); }}><ChevronLeft size={18} /> Movies</button>
         <h2 className="movie-title">{sel.title}</h2>
         <form className="admin-form" onSubmit={submit}>
           <label className="movie-label">Add URL</label>
           <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-2-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
           <label className="movie-label">Season <span>(optional · auto-detected)</span></label>
           <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="Auto" value={season} onChange={(e) => setSeason(e.target.value.replace(/\D/g, "").slice(0, 2))} />
-          <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Scanning…" : "Add season / chapters"}</button>
+          <label className="movie-label">Number of chapters <span>(optional · scans 1 to N from the URL pattern)</span></label>
+          <input className="admin-input" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 24" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+          <button className="admin-button" disabled={!url.trim() || busy}>{busy ? (count ? `Scanning ${count} chapters…` : "Scanning…") : "Add season / chapters"}</button>
         </form>
         {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
         <p className="admin-hint">Paste an episode or season link. The season and chapter numbers are detected automatically and existing chapters are never duplicated.</p>
