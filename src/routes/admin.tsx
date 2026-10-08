@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
-import { addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
+import { addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, getSourceDetail, listSources, saveSource, syncSource, toggleSource } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -71,7 +71,7 @@ function Login({ onToken }: { onToken: (t: string) => void }) {
   );
 }
 
-type Tab = "add" | "repos" | "sources" | "movies" | "library";
+type Tab = "add" | "video" | "repos" | "sources" | "movies" | "library";
 
 function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const list = useServerFn(listSources);
@@ -176,7 +176,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <div className="admin-tabs" role="tablist">
-        {([["add", "Add"], ["repos", "Repos"], ["sources", "Sources"], ["movies", "Movies"], ["library", "Library"]] as const).map(([k, l]) => (
+        {([["add", "Add"], ["video", "Video"], ["repos", "Repos"], ["sources", "Sources"], ["movies", "Movies"], ["library", "Library"]] as const).map(([k, l]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
         ))}
       </div>
@@ -265,6 +265,8 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
           </div>
         </section>
       )}
+
+      {tab === "video" && <VideoLink token={token} onAuthError={onLogout} />}
 
       {tab === "movies" && <Movies token={token} onAuthError={onLogout} />}
 
@@ -374,6 +376,45 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
           </button>
         ))}
       </div>
+    </section>
+  );
+}
+
+function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => void }) {
+  const add = useServerFn(addSeriesFromEpisode);
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const link = url.trim();
+    setBusy(true); setMsg({ ok: true, text: "Scanning chapters…" });
+    let total = 0;
+    try {
+      for (let round = 0; round < 10; round++) {
+        const r = await add({ data: { token, url: link } });
+        if (!r.ok) { setMsg({ ok: false, text: r.error }); break; }
+        total += r.added;
+        const text = `${r.title} · ${total} new chapter${total === 1 ? "" : "s"}${r.seasons.length ? ` · season ${r.seasons.join(", ")}` : ""}`;
+        if (!r.more) { setMsg({ ok: true, text: `${text}. Done — it's in the app.` }); setUrl(""); break; }
+        setMsg({ ok: true, text: `${text} · continuing…` });
+      }
+    } catch (err) {
+      const m = (err as Error).message;
+      if (/Unauthorized|expired/i.test(m)) onAuthError();
+      setMsg({ ok: false, text: m || "Scan failed" });
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="settings-section">
+      <h2>Add from video link</h2>
+      <form className="admin-form" onSubmit={submit}>
+        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Scanning…" : "Find chapters"}</button>
+      </form>
+      {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
+      <p className="admin-hint">Paste the link of one episode. Only that series is scanned: the next chapters (2, 3, 4…) and then the following seasons. Existing chapters are never duplicated.</p>
     </section>
   );
 }
