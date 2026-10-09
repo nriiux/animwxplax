@@ -898,3 +898,11 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 .avp-float .avp-sheet { position: fixed; top: auto; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; width: auto; max-height: 60dvh; }
 .avp-embed-eps { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.8rem; }
 .avp-embed-eps svg { width: 0.95rem; height: 0.95rem; }
+
+:root { --desc-accent: oklch(0.64 0.22 25); }
+.cd-box { margin: 14px 0 6px; }
+.cd-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.cd-tags span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); padding: 5px 10px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.cd-tags svg { width: 14px; height: 14px; color: var(--desc-accent); }
+.cd-box .content-description { margin: 0; }
+.cd-lead { color: var(--desc-accent); font-weight: 600; }
