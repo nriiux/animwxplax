@@ -309,7 +309,6 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
       {tab === "library" && <Library token={token} onAuthError={onLogout} />}
 
-      <button className="admin-button admin-secondary" onClick={onLogout}>Cerrar sesión</button>
     </>
   );
 }
