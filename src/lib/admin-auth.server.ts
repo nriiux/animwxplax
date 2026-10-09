@@ -10,14 +10,33 @@ function secret() {
 
 const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("base64url");
 
-export function checkPassword(email: string, password: string) {
+export const hashPassword = (pw: string) => createHmac("sha256", secret()).update("pw:" + pw).digest("hex");
+
+async function stored() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("admin_credentials").select("email, password_hash").eq("id", 1).maybeSingle();
+  return data;
+}
+
+export async function checkPassword(email: string, password: string) {
+  const d = (v: string) => createHash("sha256").update(v).digest();
+  const row = await stored().catch(() => null);
+  if (row) {
+    const emailOk = timingSafeEqual(d(email.trim().toLowerCase()), d(row.email));
+    const passOk = timingSafeEqual(d(hashPassword(password)), d(row.password_hash));
+    return emailOk && passOk;
+  }
   const expected = process.env["ADMIN_LOGIN_PASSWORD"] ?? process.env["ADMIN_PASSWORD"];
   const expectedEmail = (process.env["ADMIN_EMAIL"] ?? "").trim().toLowerCase();
   if (!expected || !expectedEmail) throw new Error("Server configuration error");
-  const d = (v: string) => createHash("sha256").update(v).digest();
   const emailOk = timingSafeEqual(d(email.trim().toLowerCase()), d(expectedEmail));
   const passOk = timingSafeEqual(d(password), d(expected));
   return emailOk && passOk;
+}
+
+export async function currentEmail() {
+  const row = await stored().catch(() => null);
+  return row?.email ?? (process.env["ADMIN_EMAIL"] ?? "").trim().toLowerCase();
 }
 
 export function issueToken() {
