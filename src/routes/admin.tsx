@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, CirclePlus, Clapperboard, Boxes, Globe, Tv, LibraryBig } from "lucide-react";
-import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut } from "lucide-react";
+import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
+import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -34,7 +35,8 @@ function AdminPage() {
     <div className="app-stage">
       <div className="app-frame">
       <main className="app-content admin-app">
-      <header className="screen-header"><h1>Admin</h1></header>
+      <div className="admin-bg" aria-hidden />
+      <header className="screen-header admin-header">{token && <AdminMenu token={token} onLogout={logout} />}<h1>Admin</h1></header>
       {token ? <Panel token={token} onLogout={logout} /> : <Login onToken={(t) => { localStorage.setItem(KEY, t); setToken(t); }} />}
       </main>
       </div>
@@ -168,8 +170,8 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["add", "Agregar", CirclePlus], ["video", "Video", Clapperboard], ["repos", "Repos", Boxes], ["sources", "Fuentes", Globe], ["movies", "Series", Tv], ["library", "Biblioteca", LibraryBig]] as const).map(([k, l, I]) => (
-          <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I strokeWidth={tab === k ? 2.3 : 1.8} /><span>{l}</span></button>
+        {([["add", "Agregar", IcAdd], ["video", "Video", IcVideo], ["repos", "Repos", IcRepo], ["sources", "Fuentes", IcSource], ["movies", "Series", IcSeries], ["library", "Biblioteca", IcLibrary]] as const).map(([k, l, I]) => (
+          <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
@@ -218,26 +220,26 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
       {tab === "sources" && (
         <section className="settings-section">
           <h2>Fuentes · sincronización automática cada 5 horas</h2>
-          {sources.length > 0 && (
-            <button className="admin-button admin-danger" disabled={busy} onClick={async () => {
-              if (!confirm(`¿Eliminar TODAS las ${sources.length} fuentes, su contenido y repositorios? No se puede deshacer.`)) return;
-              setBusy(true); await guard(delAll({ data: { token } })); setBusy(false); void refresh();
-            }}>Eliminar todo</button>
-          )}
           {err && <p className="admin-error">{err}</p>}
           {sources.length > 0 && (
-            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", margin: "8px 0" }}>
-              <span className="catalog-note" style={{ margin: 0 }}>{selected.size} seleccionadas · desliza el dedo sobre los círculos</span>
-              <button className="admin-button" onClick={() => setSelected(selected.size === sources.length ? new Set() : new Set(sources.map((s) => s.id)))}>
+            <div className="src-toolbar">
+              <button className="src-chip" onClick={() => setSelected(selected.size === sources.length ? new Set() : new Set(sources.map((s) => s.id)))}>
+                <span className="src-check" data-on={selected.size === sources.length}>{selected.size === sources.length && <IcCheck />}</span>
                 {selected.size === sources.length ? "Ninguna" : "Todas"}
               </button>
-              {selected.size > 0 && (
-                <button className="admin-button admin-danger" disabled={busy} onClick={async () => {
+              <span className="src-count">{selected.size ? `${selected.size} seleccionadas` : "Desliza para seleccionar"}</span>
+              {selected.size > 0 ? (
+                <button className="src-chip src-chip-danger" disabled={busy} onClick={async () => {
                   if (!confirm(`¿Eliminar ${selected.size} fuentes y su contenido?`)) return;
                   setBusy(true);
                   for (const id of selected) await guard(del({ data: { token, id } }));
                   setSelected(new Set()); setBusy(false); void refresh();
-                }}>Eliminar seleccionadas</button>
+                }}><Trash2 />Eliminar</button>
+              ) : (
+                <button className="src-chip src-chip-ghost" disabled={busy} onClick={async () => {
+                  if (!confirm(`¿Eliminar TODAS las ${sources.length} fuentes, su contenido y repositorios? No se puede deshacer.`)) return;
+                  setBusy(true); await guard(delAll({ data: { token } })); setBusy(false); void refresh();
+                }}><Trash2 />Todo</button>
               )}
             </div>
           )}
@@ -262,17 +264,19 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
               const prog = s.progress as { stage?: string; done?: number; total?: number };
               const on = selected.has(s.id);
               return (
-                <div key={s.id} className="admin-source" data-sel-id={s.id}>
+                <div key={s.id} className="admin-source src-row" data-on={on} data-sel-id={s.id}>
                   <button
+                    className="src-check src-check-lg"
+                    data-on={on}
                     aria-label={on ? "Quitar selección" : "Seleccionar"}
                     aria-pressed={on}
-                    style={{ touchAction: "none", width: 26, height: 26, minWidth: 26, borderRadius: 999, border: "2px solid hsl(var(--primary, 0 0% 60%))", background: on ? "var(--primary)" : "transparent", display: "grid", placeItems: "center", color: "var(--primary-foreground)", fontSize: 14, marginRight: 10 }}
+                    style={{ touchAction: "none" }}
                     onPointerDown={(e) => {
                       (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
                       dragMode.current = !on;
                       setSelected((prev) => { const n = new Set(prev); if (on) n.delete(s.id); else n.add(s.id); return n; });
                     }}
-                  >{on ? "✓" : ""}</button>
+                  >{on && <IcCheck />}</button>
                   <div className="settings-row-copy">
                     <strong>{s.name}</strong>
                     <span>{s.url}</span>
@@ -461,5 +465,53 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
         ))}
       </div>
     </section>
+  );
+}
+
+function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const getEmail = useServerFn(getAdminEmail);
+  const update = useServerFn(updateCredentials);
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<null | "email" | "password">(null);
+  const [email, setEmail] = useState("");
+  const [value, setValue] = useState("");
+  const [current, setCurrent] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (open) getEmail({ data: { token } }).then((r) => setEmail(r.email)).catch(() => {}); }, [open, getEmail, token]);
+  const close = () => { setOpen(false); setMode(null); setValue(""); setCurrent(""); setMsg(null); };
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setMsg(null);
+    try {
+      const r = await update({ data: { token, currentPassword: current, ...(mode === "email" ? { email: value } : { password: value }) } });
+      if (r.ok) { setMsg({ ok: true, t: mode === "email" ? "Correo actualizado" : "Contraseña actualizada" }); if (mode === "email") setEmail(value.trim().toLowerCase()); setValue(""); setCurrent(""); }
+      else setMsg({ ok: false, t: r.error });
+    } catch { setMsg({ ok: false, t: mode === "password" ? "Mínimo 8 caracteres" : "Correo no válido" }); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <button className="admin-burger" aria-label="Menú" onClick={() => setOpen(true)}><IcMenu /></button>
+      <div className="admin-drawer-scrim" data-open={open} onClick={close} />
+      <aside className="admin-drawer" data-open={open} aria-hidden={!open}>
+        <div className="admin-drawer-head">
+          <div><strong>Administrador</strong><span>{email || "…"}</span></div>
+          <button aria-label="Cerrar" onClick={close}><X /></button>
+        </div>
+        <nav className="admin-drawer-list">
+          <button data-active={mode === "email"} onClick={() => { setMode(mode === "email" ? null : "email"); setMsg(null); setValue(""); }}><Mail />Cambiar correo</button>
+          <button data-active={mode === "password"} onClick={() => { setMode(mode === "password" ? null : "password"); setMsg(null); setValue(""); }}><KeyRound />Cambiar contraseña</button>
+        </nav>
+        {mode && (
+          <form className="admin-form admin-drawer-form" onSubmit={submit}>
+            <input className="admin-input" type={mode === "email" ? "email" : "password"} autoCapitalize="none" autoComplete={mode === "email" ? "email" : "new-password"} placeholder={mode === "email" ? "Nuevo correo" : "Nueva contraseña (mín. 8)"} value={value} onChange={(e) => setValue(e.target.value)} />
+            <input className="admin-input" type="password" autoComplete="current-password" placeholder="Contraseña actual" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.t}</p>}
+            <button className="admin-button" disabled={busy || !value || !current}>{busy ? "Guardando…" : "Guardar"}</button>
+          </form>
+        )}
+        <button className="admin-drawer-logout" onClick={() => { close(); onLogout(); }}><LogOut />Cerrar sesión</button>
+      </aside>
+    </>
   );
 }
