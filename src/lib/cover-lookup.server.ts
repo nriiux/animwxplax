@@ -94,3 +94,41 @@ export async function findHeroCover(name: string, current?: string | null): Prom
   const list = [a, j, k].filter((u): u is string => !!u && /^https:\/\//.test(u));
   return list.find((u) => u !== current) ?? list[0] ?? null;
 }
+
+// Series extras: a pool of related images (for chapter thumbnails) and a synopsis fallback.
+const stripHtml = (s: string | null | undefined) =>
+  (s ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/\(Source:[^)]*\)|\[Written by[^\]]*\]/gi, "").replace(/\n{3,}/g, "\n\n").trim() || null;
+
+export async function findSeriesExtras(name: string): Promise<{ images: string[]; description: string | null }> {
+  const q = cleanAnimeName(name);
+  if (q.length < 2) return { images: [], description: null };
+  const [al, jk, kt] = await Promise.all([
+    getJson("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        query: "query($s:String){Media(search:$s,type:ANIME){title{romaji english native} synonyms description(asHtml:false) bannerImage coverImage{extraLarge} streamingEpisodes{thumbnail}}}",
+        variables: { s: q },
+      }),
+    }).then((j) => { const m = j?.data?.Media; return m && matches(q, [m.title?.romaji, m.title?.english, ...(m.synonyms ?? [])]) ? m : null; }),
+    getJson(`https://api.jikan.moe/v4/anime?limit=1&q=${encodeURIComponent(q)}`).then(async (j) => {
+      const d = j?.data?.[0];
+      if (!d || !matches(q, [d.title, d.title_english, ...(d.titles ?? []).map((t: any) => t?.title)])) return null;
+      const p = await getJson(`https://api.jikan.moe/v4/anime/${d.mal_id}/pictures`);
+      return { synopsis: d.synopsis as string | null, pics: ((p?.data ?? []) as any[]).map((x) => x?.webp?.large_image_url || x?.jpg?.large_image_url) };
+    }),
+    getJson(`https://kitsu.io/api/edge/anime?page[limit]=1&filter[text]=${encodeURIComponent(q)}`, { headers: { Accept: "application/vnd.api+json" } }).then((j) => {
+      const at = j?.data?.[0]?.attributes;
+      return at && matches(q, [at.canonicalTitle, ...Object.values(at.titles ?? {}), ...(at.abbreviatedTitles ?? [])] as string[]) ? at : null;
+    }),
+  ]);
+  const imgs = [
+    ...((al?.streamingEpisodes ?? []) as any[]).map((e) => e?.thumbnail),
+    al?.bannerImage, kt?.coverImage?.original, kt?.coverImage?.large,
+    ...(jk?.pics ?? []), al?.coverImage?.extraLarge, kt?.posterImage?.original,
+  ].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u));
+  return {
+    images: [...new Set(imgs)].slice(0, 40),
+    description: stripHtml(al?.description) ?? stripHtml(jk?.synopsis) ?? stripHtml(kt?.synopsis),
+  };
+}

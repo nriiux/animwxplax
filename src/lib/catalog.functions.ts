@@ -121,3 +121,11 @@ export const getHeroCovers = createServerFn({ method: "GET" }).handler(async () 
   );
   return out.filter((r): r is typeof r & { src: string } => !!r.src);
 });
+
+// Chapter thumbnails + description fallback from AniList -> Jikan -> Kitsu.
+export const getSeriesExtras = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ title: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data }) => {
+    const { findSeriesExtras } = await import("./cover-lookup.server");
+    return findSeriesExtras(data.title);
+  });
