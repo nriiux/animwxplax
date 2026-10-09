@@ -470,14 +470,33 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
 function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void }) {
   const getEmail = useServerFn(getAdminEmail);
   const update = useServerFn(updateCredentials);
+  const list = useServerFn(listSources);
+  const sync = useServerFn(syncSource);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<null | "email" | "password">(null);
+  const [mode, setMode] = useState<null | "email" | "password" | "history">(null);
   const [email, setEmail] = useState("");
   const [value, setValue] = useState("");
   const [current, setCurrent] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) getEmail({ data: { token } }).then((r) => setEmail(r.email)).catch(() => {}); }, [open, getEmail, token]);
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistItem[]>([]);
+  useEffect(() => { if (open) { getEmail({ data: { token } }).then((r) => setEmail(r.email)).catch(() => {}); setHistory(readHistory()); } }, [open, getEmail, token]);
+  const syncAll = async () => {
+    setMsg(null);
+    try {
+      const all = (await list({ data: { token } })).filter((s) => s.enabled);
+      for (let i = 0; i < all.length; i++) {
+        setSyncing(`${i + 1}/${all.length}`);
+        await sync({ data: { token, id: all[i].id } }).catch(() => null);
+      }
+      setMsg({ ok: true, t: `Listo: ${all.length} fuente${all.length === 1 ? "" : "s"} sincronizada${all.length === 1 ? "" : "s"}` });
+    } catch (e) {
+      if (/Unauthorized|expired/i.test((e as Error).message)) onLogout();
+      setMsg({ ok: false, t: "No se pudo sincronizar" });
+    }
+    setSyncing(null);
+  };
   const close = () => { setOpen(false); setMode(null); setValue(""); setCurrent(""); setMsg(null); };
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null);
@@ -498,10 +517,23 @@ function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void })
           <button aria-label="Cerrar" onClick={close}><X /></button>
         </div>
         <nav className="admin-drawer-list">
+          <button onClick={syncAll} disabled={syncing !== null}>{syncing !== null ? <Loader2 className="animate-spin" /> : <RefreshCw />}{syncing !== null ? `Sincronizando ${syncing}…` : "Sincronizar todo ahora"}</button>
+          <button data-active={mode === "history"} onClick={() => { setMode(mode === "history" ? null : "history"); setMsg(null); }}><History />Historial de escaneos</button>
+          <button onClick={() => window.open("/", "_blank")}><ExternalLink />Abrir la app</button>
+          <button onClick={() => location.reload()}><RotateCw />Recargar panel</button>
           <button data-active={mode === "email"} onClick={() => { setMode(mode === "email" ? null : "email"); setMsg(null); setValue(""); }}><Mail />Cambiar correo</button>
           <button data-active={mode === "password"} onClick={() => { setMode(mode === "password" ? null : "password"); setMsg(null); setValue(""); }}><KeyRound />Cambiar contraseña</button>
         </nav>
-        {mode && (
+        {msg && !mode && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.t}</p>}
+        {mode === "history" && (
+          <div className="admin-drawer-form">
+            {history.length === 0 ? <p className="admin-hint">Aún no hay escaneos.</p> : history.map((h, i) => (
+              <p key={i} className={h.ok ? "admin-ok" : "admin-error"}>{new Date(h.at).toLocaleString("es")} · {h.text}</p>
+            ))}
+            {history.length > 0 && <button className="admin-button" onClick={() => { localStorage.removeItem(HIST_KEY); setHistory([]); }}>Borrar historial</button>}
+          </div>
+        )}
+        {(mode === "email" || mode === "password") && (
           <form className="admin-form admin-drawer-form" onSubmit={submit}>
             <input className="admin-input" type={mode === "email" ? "email" : "password"} autoCapitalize="none" autoComplete={mode === "email" ? "email" : "new-password"} placeholder={mode === "email" ? "Nuevo correo" : "Nueva contraseña (mín. 8)"} value={value} onChange={(e) => setValue(e.target.value)} />
             <input className="admin-input" type="password" autoComplete="current-password" placeholder="Contraseña actual" value={current} onChange={(e) => setCurrent(e.target.value)} />
