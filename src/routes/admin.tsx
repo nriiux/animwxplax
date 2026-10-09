@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "lucide-react";
-import { IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
+import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -170,12 +170,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Repos", IcRepo]] as const).map(([k, l, I]) => (
+        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Repos", IcRepo], ["add", "Agregar", IcAdd]] as const).map(([k, l, I]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
-      {tab === "sources" && (
+      {tab === "add" && (
         <section className="settings-section">
           <h2>Agregar desde enlace</h2>
           <form className="admin-form" onSubmit={addAndSync}>
