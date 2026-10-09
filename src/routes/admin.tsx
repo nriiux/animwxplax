@@ -387,41 +387,85 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
   );
 }
 
+const HIST_KEY = "admin-scan-history";
+const LAST_KEY = "admin-last-clip";
+type HistItem = { at: number; ok: boolean; text: string };
+const readHistory = (): HistItem[] => { try { return JSON.parse(localStorage.getItem(HIST_KEY) ?? "[]"); } catch { return []; } };
+const pushHistory = (h: Omit<HistItem, "at">) => {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify([{ ...h, at: Date.now() }, ...readHistory()].slice(0, 30))); } catch { /* ignore */ }
+};
+
+// Module-level scan job: keeps running while the admin switches tabs or leaves the panel.
+type Job = { url: string; busy: boolean; msg: { ok: boolean; text: string } | null };
+let job: Job = { url: "", busy: false, msg: null };
+const subs = new Set<() => void>();
+const setJob = (p: Partial<Job>) => { job = { ...job, ...p }; subs.forEach((f) => f()); };
+type AddFn = (a: { data: { token: string; url: string } }) => ReturnType<typeof addSeriesFromEpisode>;
+async function runJob(add: AddFn, token: string, link: string, onAuthError: () => void) {
+  if (job.busy) return;
+  setJob({ url: link, busy: true, msg: { ok: true, text: "Escaneando capítulos… puedes salir, sigue en segundo plano." } });
+  let total = 0;
+  try {
+    for (let round = 0; round < 10; round++) {
+      const r = await add({ data: { token, url: link } });
+      if (!r.ok) { setJob({ msg: { ok: false, text: r.error } }); pushHistory({ ok: false, text: r.error }); break; }
+      total += r.added;
+      const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
+      if (!r.more) { setJob({ url: "", msg: { ok: true, text: `${text}. Listo, ya está en la app.` } }); pushHistory({ ok: true, text }); break; }
+      setJob({ msg: { ok: true, text: `${text} · continuando…` } });
+    }
+  } catch (err) {
+    const m = (err as Error).message;
+    if (/Unauthorized|expired/i.test(m)) onAuthError();
+    setJob({ msg: { ok: false, text: m || "El escaneo falló" } });
+    pushHistory({ ok: false, text: m || "El escaneo falló" });
+  }
+  setJob({ busy: false });
+}
+const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+
 function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => void }) {
   const add = useServerFn(addSeriesFromEpisode);
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const link = url.trim();
-    setBusy(true); setMsg({ ok: true, text: "Escaneando capítulos…" });
-    let total = 0;
-    try {
-      for (let round = 0; round < 10; round++) {
-        const r = await add({ data: { token, url: link } });
-        if (!r.ok) { setMsg({ ok: false, text: r.error }); break; }
-        total += r.added;
-        const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
-        if (!r.more) { setMsg({ ok: true, text: `${text}. Listo, ya está en la app.` }); setUrl(""); break; }
-        setMsg({ ok: true, text: `${text} · continuando…` });
-      }
-    } catch (err) {
-      const m = (err as Error).message;
-      if (/Unauthorized|expired/i.test(m)) onAuthError();
-      setMsg({ ok: false, text: m || "El escaneo falló" });
-    }
-    setBusy(false);
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  const [url, setUrl] = useState(job.url);
+  const start = useCallback((link: string) => {
+    const l = link.trim();
+    if (!isUrl(l) || job.busy) return;
+    setUrl(l);
+    try { localStorage.setItem(LAST_KEY, l); } catch { /* ignore */ }
+    void runJob(add, token, l, onAuthError);
+  }, [add, token, onAuthError]);
+
+  // Auto-detect a new link in the clipboard when the panel opens or regains focus.
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const t = (await navigator.clipboard.readText()).trim();
+        if (isUrl(t) && t !== localStorage.getItem(LAST_KEY)) start(t);
+      } catch { /* browser needs a tap: use the Pegar button */ }
+    };
+    void check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [start]);
+
+  const pasteBtn = async () => {
+    try { const t = (await navigator.clipboard.readText()).trim(); if (isUrl(t)) start(t); else setJob({ msg: { ok: false, text: "El portapapeles no tiene un enlace" } }); }
+    catch { setJob({ msg: { ok: false, text: "Permite el acceso al portapapeles o pega en el campo" } }); }
   };
+  const busy = job.busy;
   return (
     <section className="settings-section">
       <h2>Agregar desde enlace de video</h2>
-      <form className="admin-form" onSubmit={submit}>
-        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Escaneando…" : "Buscar capítulos"}</button>
+      <form className="admin-form" onSubmit={(e) => { e.preventDefault(); start(url); }}>
+        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onPaste={(e) => { const t = e.clipboardData.getData("text").trim(); if (isUrl(t)) { e.preventDefault(); start(t); } }} />
+        <button type="button" className="admin-button" disabled={busy} onClick={pasteBtn}>{busy ? "Escaneando…" : "Pegar y escanear"}</button>
       </form>
-      {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
-      <p className="admin-hint">Pega el enlace de un episodio. Solo se escanea esa serie: los siguientes capítulos (2, 3, 4…) y luego las siguientes temporadas. Nunca se duplican capítulos.</p>
+      {job.msg && <p className={job.msg.ok ? "admin-ok" : "admin-error"}>{job.msg.text}</p>}
+      <p className="admin-hint">Copia el enlace de un episodio y vuelve aquí: se detecta y escanea solo. El escaneo sigue aunque cambies de pestaña o salgas del panel. Nunca se duplican capítulos.</p>
     </section>
   );
 }
