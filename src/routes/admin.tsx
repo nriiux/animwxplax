@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, CirclePlus, Clapperboard, Boxes, Globe, Tv, LibraryBig } from "lucide-react";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -167,11 +167,11 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
 
   return (
     <>
-      <div className="admin-tabs" role="tablist">
-        {([["add", "Agregar"], ["video", "Video"], ["repos", "Repos"], ["sources", "Fuentes"], ["movies", "Series"], ["library", "Biblioteca"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); }}>{l}</button>
+      <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
+        {([["add", "Agregar", CirclePlus], ["video", "Video", Clapperboard], ["repos", "Repos", Boxes], ["sources", "Fuentes", Globe], ["movies", "Series", Tv], ["library", "Biblioteca", LibraryBig]] as const).map(([k, l, I]) => (
+          <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I strokeWidth={tab === k ? 2.3 : 1.8} /><span>{l}</span></button>
         ))}
-      </div>
+      </nav>
 
       {tab === "add" && (
         <section className="settings-section">
