@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { House, Film, Heart, LayoutGrid, List, Play, Sparkles, Tv, Layers } from "lucide-react";
+import { House, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery, extrasQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
@@ -65,7 +65,7 @@ function ChapterList({ episodes, cover, images }: { episodes: Ep[]; cover: strin
           return (
             <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="chapter-card" data-status={progress[e.id] ?? "none"}>
               <div className="chapter-thumb">
-                {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}
+                {img ? <img src={img} alt="" loading={n < 6 ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer" onError={(ev) => { if (cover && ev.currentTarget.src !== cover) ev.currentTarget.src = cover; }} /> : <Film aria-hidden="true" />}
                 <span className="chapter-play"><Play aria-hidden="true" /></span>
               </div>
               <div className="chapter-text">
@@ -82,7 +82,11 @@ function ChapterList({ episodes, cover, images }: { episodes: Ep[]; cover: strin
 }
 
 export const Route = createFileRoute("/contenido/$id")({
-  loader: ({ context, params }) => context.queryClient.ensureQueryData(contentQuery(params.id)),
+  loader: async ({ context, params }) => {
+    const d = await context.queryClient.ensureQueryData(contentQuery(params.id));
+    if (d?.title && typeof window !== "undefined") void context.queryClient.prefetchQuery(extrasQuery(d.title));
+    return d;
+  },
   head: ({ loaderData }) => {
     const t = loaderData?.title ?? "Content";
     const d = loaderData?.description?.slice(0, 150) ?? `Capítulos de ${t} en AniVell.`;
@@ -140,6 +144,12 @@ function ContentPage() {
   );
 }
 
+const Ico = {
+  spark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.2c.4 3.6 1.9 5.9 5.6 6.4-3.7.6-5.2 2.9-5.6 6.4-.4-3.5-1.9-5.8-5.6-6.4 3.7-.5 5.2-2.8 5.6-6.4Z" fill="currentColor" fillOpacity=".18"/><path d="M18.6 15.4c.2 1.6.9 2.5 2.4 2.8-1.5.3-2.2 1.2-2.4 2.8-.2-1.6-.9-2.5-2.4-2.8 1.5-.3 2.2-1.2 2.4-2.8Z"/></svg>,
+  tv: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="6" width="18.4" height="12.6" rx="3"/><path d="m8.6 2.8 3.4 3.2 3.4-3.2M7.5 21.2h9"/><path d="M10.3 9.9v4.8l4.1-2.4-4.1-2.4Z" fill="currentColor"/></svg>,
+  stack: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8.4" width="15" height="12" rx="2.6"/><path d="M6.4 5.4h11.2a2.6 2.6 0 0 1 2.6 2.6v8.6" opacity=".6"/><path d="M9.4 12v4.6l3.8-2.3L9.4 12Z" fill="currentColor"/></svg>,
+};
+
 function Description({ text, kind, count, seasons }: { text: string | null; kind: string; count: number; seasons: number }) {
   if (!text) return null;
   const clean = text.trim();
@@ -148,10 +158,11 @@ function Description({ text, kind, count, seasons }: { text: string | null; kind
   const rest = clean.slice(lead.length);
   return (
     <div className="cd-box">
-      <div className="cd-tags">
-        <span><Sparkles aria-hidden="true" />Sinopsis</span>
-        <span><Tv aria-hidden="true" />{kind === "movie" ? "Película" : "Serie"}</span>
-        {count > 0 && <span><Layers aria-hidden="true" />{seasons > 1 ? `${seasons} temporadas · ` : ""}{count} cap.</span>}
+      <div className="cd-meta">
+        <b className="cd-new">{Ico.spark}Nuevo</b>
+        <span>{Ico.tv}{kind === "movie" ? "Película" : "Serie"}</span>
+        {count > 0 && <span>{Ico.stack}{seasons > 1 ? `${seasons} temporadas` : `${count} capítulos`}</span>}
+        <i className="cd-hd">HD</i>
       </div>
       <p className="content-description">{lead && <span className="cd-lead">{lead}</span>}{rest}</p>
     </div>

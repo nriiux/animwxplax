@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Captions, Mic, House, LayoutGrid } from "lucide-react";
+import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid } from "lucide-react";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { AniVellPlayer, EpisodeGridSheet } from "@/components/anivell-player";
@@ -101,10 +101,8 @@ function PlayerPage() {
       )}
       {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
       <div className="player-title">
-        <h1>{label}</h1>
-        <span>
-          {data.season != null ? `S${data.season} · ` : ""}{label}
-        </span>
+        <span className="pt-kicker">{data.season != null ? `Temporada ${data.season} · ` : ""}{label}</span>
+        <h1>{data.content?.title ?? label}</h1>
       </div>
       {(sources.length > 1 || hasDub) && (
         <div className="player-panel">
@@ -132,7 +130,7 @@ function PlayerPage() {
       )}
       <div className="player-nav">
         {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}><ChevronLeft aria-hidden="true" />{t("previous")}</Link> : <span><ChevronLeft aria-hidden="true" />{t("previous")}</span>}
-        {data.nextId ? <Link to="/ver/$id" params={{ id: data.nextId }} onClick={finish}>{t("next")}<ChevronRight aria-hidden="true" /></Link> : <span>{t("next")}<ChevronRight aria-hidden="true" /></span>}
+        {data.nextId ? <Link className="pn-next" to="/ver/$id" params={{ id: data.nextId }} onClick={finish}><Play fill="currentColor" strokeWidth={0} aria-hidden="true" />{t("next")}</Link> : <span className="pn-next"><Play fill="currentColor" strokeWidth={0} aria-hidden="true" />{t("next")}</span>}
       </div>
     </VideoShell>
   );

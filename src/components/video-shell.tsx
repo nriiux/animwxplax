@@ -39,7 +39,7 @@ export function VideoShell({ children }: { children: ReactNode }) {
     return () => { alive = false; stop(); };
   }, [ultraSmooth, reduceMotion]);
   useEffect(() => {
-    const a = ACCENTS.find((x) => x.id === accent) ?? ACCENTS[0]!;
+    const a = ACCENTS.find((x) => x.id === accent) ?? ACCENTS.find((x) => x.id === "red")!;
     const s = document.documentElement.style;
     s.setProperty("--primary", a.color);
     s.setProperty("--ring", a.color);
