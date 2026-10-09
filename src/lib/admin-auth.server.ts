@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 
-const TTL_MS = 12 * 60 * 60 * 1000;
+const TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 function secret() {
   const s = process.env["ADMIN_SESSION_SECRET"];

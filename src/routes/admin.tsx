@@ -25,9 +25,9 @@ const KEY = "admin-token";
 
 function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
-  useEffect(() => setToken(sessionStorage.getItem(KEY)), []);
+  useEffect(() => setToken(localStorage.getItem(KEY)), []);
   const logout = () => {
-    sessionStorage.removeItem(KEY);
+    localStorage.removeItem(KEY);
     setToken(null);
   };
   return (
@@ -35,7 +35,7 @@ function AdminPage() {
       <div className="app-frame">
       <main className="app-content admin-app">
       <header className="screen-header"><h1>Admin</h1></header>
-      {token ? <Panel token={token} onLogout={logout} /> : <Login onToken={(t) => { sessionStorage.setItem(KEY, t); setToken(t); }} />}
+      {token ? <Panel token={token} onLogout={logout} /> : <Login onToken={(t) => { localStorage.setItem(KEY, t); setToken(t); }} />}
       </main>
       </div>
     </div>
