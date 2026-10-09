@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut } from "lucide-react";
-import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "lucide-react";
+import { IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -85,7 +85,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [repos, setRepos] = useState<Awaited<ReturnType<typeof listRepositories>>>([]);
   const [repoUrl, setRepoUrl] = useState("");
   const [repoMsg, setRepoMsg] = useState("");
-  const [tab, setTab] = useState<Tab>("add");
+  const [tab, setTab] = useState<Tab>("video");
   const [sources, setSources] = useState<Source[]>([]);
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
@@ -170,12 +170,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["add", "Agregar", IcAdd], ["video", "Video", IcVideo], ["repos", "Repos", IcRepo], ["sources", "Fuentes", IcSource], ["movies", "Series", IcSeries], ["library", "Biblioteca", IcLibrary]] as const).map(([k, l, I]) => (
+        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Repos", IcRepo]] as const).map(([k, l, I]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
-      {tab === "add" && (
+      {tab === "sources" && (
         <section className="settings-section">
           <h2>Agregar desde enlace</h2>
           <form className="admin-form" onSubmit={addAndSync}>
@@ -387,41 +387,85 @@ function Movies({ token, onAuthError }: { token: string; onAuthError: () => void
   );
 }
 
+const HIST_KEY = "admin-scan-history";
+const LAST_KEY = "admin-last-clip";
+type HistItem = { at: number; ok: boolean; text: string };
+const readHistory = (): HistItem[] => { try { return JSON.parse(localStorage.getItem(HIST_KEY) ?? "[]"); } catch { return []; } };
+const pushHistory = (h: Omit<HistItem, "at">) => {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify([{ ...h, at: Date.now() }, ...readHistory()].slice(0, 30))); } catch { /* ignore */ }
+};
+
+// Module-level scan job: keeps running while the admin switches tabs or leaves the panel.
+type Job = { url: string; busy: boolean; msg: { ok: boolean; text: string } | null };
+let job: Job = { url: "", busy: false, msg: null };
+const subs = new Set<() => void>();
+const setJob = (p: Partial<Job>) => { job = { ...job, ...p }; subs.forEach((f) => f()); };
+type AddFn = (a: { data: { token: string; url: string } }) => ReturnType<typeof addSeriesFromEpisode>;
+async function runJob(add: AddFn, token: string, link: string, onAuthError: () => void) {
+  if (job.busy) return;
+  setJob({ url: link, busy: true, msg: { ok: true, text: "Escaneando capítulos… puedes salir, sigue en segundo plano." } });
+  let total = 0;
+  try {
+    for (let round = 0; round < 10; round++) {
+      const r = await add({ data: { token, url: link } });
+      if (!r.ok) { setJob({ msg: { ok: false, text: r.error } }); pushHistory({ ok: false, text: r.error }); break; }
+      total += r.added;
+      const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
+      if (!r.more) { setJob({ url: "", msg: { ok: true, text: `${text}. Listo, ya está en la app.` } }); pushHistory({ ok: true, text }); break; }
+      setJob({ msg: { ok: true, text: `${text} · continuando…` } });
+    }
+  } catch (err) {
+    const m = (err as Error).message;
+    if (/Unauthorized|expired/i.test(m)) onAuthError();
+    setJob({ msg: { ok: false, text: m || "El escaneo falló" } });
+    pushHistory({ ok: false, text: m || "El escaneo falló" });
+  }
+  setJob({ busy: false });
+}
+const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+
 function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => void }) {
   const add = useServerFn(addSeriesFromEpisode);
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    const link = url.trim();
-    setBusy(true); setMsg({ ok: true, text: "Escaneando capítulos…" });
-    let total = 0;
-    try {
-      for (let round = 0; round < 10; round++) {
-        const r = await add({ data: { token, url: link } });
-        if (!r.ok) { setMsg({ ok: false, text: r.error }); break; }
-        total += r.added;
-        const text = `${r.title} · ${total} capítulo${total === 1 ? "" : "s"} nuevo${total === 1 ? "" : "s"}${r.seasons.length ? ` · temporada ${r.seasons.join(", ")}` : ""}`;
-        if (!r.more) { setMsg({ ok: true, text: `${text}. Listo, ya está en la app.` }); setUrl(""); break; }
-        setMsg({ ok: true, text: `${text} · continuando…` });
-      }
-    } catch (err) {
-      const m = (err as Error).message;
-      if (/Unauthorized|expired/i.test(m)) onAuthError();
-      setMsg({ ok: false, text: m || "El escaneo falló" });
-    }
-    setBusy(false);
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((n) => n + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  const [url, setUrl] = useState(job.url);
+  const start = useCallback((link: string) => {
+    const l = link.trim();
+    if (!isUrl(l) || job.busy) return;
+    setUrl(l);
+    try { localStorage.setItem(LAST_KEY, l); } catch { /* ignore */ }
+    void runJob(add, token, l, onAuthError);
+  }, [add, token, onAuthError]);
+
+  // Auto-detect a new link in the clipboard when the panel opens or regains focus.
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const t = (await navigator.clipboard.readText()).trim();
+        if (isUrl(t) && t !== localStorage.getItem(LAST_KEY)) start(t);
+      } catch { /* browser needs a tap: use the Pegar button */ }
+    };
+    void check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [start]);
+
+  const pasteBtn = async () => {
+    try { const t = (await navigator.clipboard.readText()).trim(); if (isUrl(t)) start(t); else setJob({ msg: { ok: false, text: "El portapapeles no tiene un enlace" } }); }
+    catch { setJob({ msg: { ok: false, text: "Permite el acceso al portapapeles o pega en el campo" } }); }
   };
+  const busy = job.busy;
   return (
     <section className="settings-section">
       <h2>Agregar desde enlace de video</h2>
-      <form className="admin-form" onSubmit={submit}>
-        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button className="admin-button" disabled={!url.trim() || busy}>{busy ? "Escaneando…" : "Buscar capítulos"}</button>
+      <form className="admin-form" onSubmit={(e) => { e.preventDefault(); start(url); }}>
+        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onPaste={(e) => { const t = e.clipboardData.getData("text").trim(); if (isUrl(t)) { e.preventDefault(); start(t); } }} />
+        <button type="button" className="admin-button" disabled={busy} onClick={pasteBtn}>{busy ? "Escaneando…" : "Pegar y escanear"}</button>
       </form>
-      {msg && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.text}</p>}
-      <p className="admin-hint">Pega el enlace de un episodio. Solo se escanea esa serie: los siguientes capítulos (2, 3, 4…) y luego las siguientes temporadas. Nunca se duplican capítulos.</p>
+      {job.msg && <p className={job.msg.ok ? "admin-ok" : "admin-error"}>{job.msg.text}</p>}
+      <p className="admin-hint">Copia el enlace de un episodio y vuelve aquí: se detecta y escanea solo. El escaneo sigue aunque cambies de pestaña o salgas del panel. Nunca se duplican capítulos.</p>
     </section>
   );
 }
@@ -470,14 +514,33 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
 function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void }) {
   const getEmail = useServerFn(getAdminEmail);
   const update = useServerFn(updateCredentials);
+  const list = useServerFn(listSources);
+  const sync = useServerFn(syncSource);
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<null | "email" | "password">(null);
+  const [mode, setMode] = useState<null | "email" | "password" | "history">(null);
   const [email, setEmail] = useState("");
   const [value, setValue] = useState("");
   const [current, setCurrent] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) getEmail({ data: { token } }).then((r) => setEmail(r.email)).catch(() => {}); }, [open, getEmail, token]);
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistItem[]>([]);
+  useEffect(() => { if (open) { getEmail({ data: { token } }).then((r) => setEmail(r.email)).catch(() => {}); setHistory(readHistory()); } }, [open, getEmail, token]);
+  const syncAll = async () => {
+    setMsg(null);
+    try {
+      const all = (await list({ data: { token } })).filter((s) => s.enabled);
+      for (let i = 0; i < all.length; i++) {
+        setSyncing(`${i + 1}/${all.length}`);
+        await sync({ data: { token, id: all[i]!.id } }).catch(() => null);
+      }
+      setMsg({ ok: true, t: `Listo: ${all.length} fuente${all.length === 1 ? "" : "s"} sincronizada${all.length === 1 ? "" : "s"}` });
+    } catch (e) {
+      if (/Unauthorized|expired/i.test((e as Error).message)) onLogout();
+      setMsg({ ok: false, t: "No se pudo sincronizar" });
+    }
+    setSyncing(null);
+  };
   const close = () => { setOpen(false); setMode(null); setValue(""); setCurrent(""); setMsg(null); };
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null);
@@ -498,10 +561,23 @@ function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void })
           <button aria-label="Cerrar" onClick={close}><X /></button>
         </div>
         <nav className="admin-drawer-list">
+          <button onClick={syncAll} disabled={syncing !== null}>{syncing !== null ? <Loader2 className="animate-spin" /> : <RefreshCw />}{syncing !== null ? `Sincronizando ${syncing}…` : "Sincronizar todo ahora"}</button>
+          <button data-active={mode === "history"} onClick={() => { setMode(mode === "history" ? null : "history"); setMsg(null); }}><History />Historial de escaneos</button>
+          <button onClick={() => window.open("/", "_blank")}><ExternalLink />Abrir la app</button>
+          <button onClick={() => location.reload()}><RotateCw />Recargar panel</button>
           <button data-active={mode === "email"} onClick={() => { setMode(mode === "email" ? null : "email"); setMsg(null); setValue(""); }}><Mail />Cambiar correo</button>
           <button data-active={mode === "password"} onClick={() => { setMode(mode === "password" ? null : "password"); setMsg(null); setValue(""); }}><KeyRound />Cambiar contraseña</button>
         </nav>
-        {mode && (
+        {msg && !mode && <p className={msg.ok ? "admin-ok" : "admin-error"}>{msg.t}</p>}
+        {mode === "history" && (
+          <div className="admin-drawer-form">
+            {history.length === 0 ? <p className="admin-hint">Aún no hay escaneos.</p> : history.map((h, i) => (
+              <p key={i} className={h.ok ? "admin-ok" : "admin-error"}>{new Date(h.at).toLocaleString("es")} · {h.text}</p>
+            ))}
+            {history.length > 0 && <button className="admin-button" onClick={() => { localStorage.removeItem(HIST_KEY); setHistory([]); }}>Borrar historial</button>}
+          </div>
+        )}
+        {(mode === "email" || mode === "password") && (
           <form className="admin-form admin-drawer-form" onSubmit={submit}>
             <input className="admin-input" type={mode === "email" ? "email" : "password"} autoCapitalize="none" autoComplete={mode === "email" ? "email" : "new-password"} placeholder={mode === "email" ? "Nuevo correo" : "Nueva contraseña (mín. 8)"} value={value} onChange={(e) => setValue(e.target.value)} />
             <input className="admin-input" type="password" autoComplete="current-password" placeholder="Contraseña actual" value={current} onChange={(e) => setCurrent(e.target.value)} />
