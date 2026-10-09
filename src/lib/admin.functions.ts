@@ -22,7 +22,7 @@ export const adminLogin = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { checkPassword, issueToken } = await import("./admin-auth.server");
     await new Promise((r) => setTimeout(r, 400));
-    if (!checkPassword(data.email, data.password)) return { ok: false as const, error: "Incorrect email or password" };
+    if (!(await checkPassword(data.email, data.password))) return { ok: false as const, error: "Incorrect email or password" };
     return { ok: true as const, token: issueToken() };
   });
 
@@ -308,5 +308,35 @@ export const deleteContent = createServerFn({ method: "POST" })
     if (e1.error) throw new Error(e1.error.message);
     const e2 = await db.from("contents").delete().eq("id", data.id);
     if (e2.error) throw new Error(e2.error.message);
+    return { ok: true as const };
+  });
+
+export const getAdminEmail = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { currentEmail } = await import("./admin-auth.server");
+    return { email: await currentEmail() };
+  });
+
+export const updateCredentials = createServerFn({ method: "POST" })
+  .inputValidator((d) =>
+    tokenSchema
+      .extend({
+        currentPassword: z.string().min(1).max(200),
+        email: z.string().trim().toLowerCase().email().max(200).optional(),
+        password: z.string().min(8).max(200).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { checkPassword, currentEmail, hashPassword } = await import("./admin-auth.server");
+    const email = await currentEmail();
+    if (!(await checkPassword(email, data.currentPassword))) return { ok: false as const, error: "La contraseña actual no es correcta" };
+    const { data: row } = await db.from("admin_credentials").select("password_hash").eq("id", 1).maybeSingle();
+    const password_hash = data.password ? hashPassword(data.password) : row?.password_hash ?? hashPassword(data.currentPassword);
+    const { error } = await db.from("admin_credentials").upsert({ id: 1, email: data.email ?? email, password_hash, updated_at: new Date().toISOString() });
+    if (error) return { ok: false as const, error: "No se pudo guardar" };
     return { ok: true as const };
   });

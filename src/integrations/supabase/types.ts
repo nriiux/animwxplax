@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_credentials: {
+        Row: {
+          email: string
+          id: number
+          password_hash: string
+          updated_at: string
+        }
+        Insert: {
+          email: string
+          id?: number
+          password_hash: string
+          updated_at?: string
+        }
+        Update: {
+          email?: string
+          id?: number
+          password_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       contents: {
         Row: {
           cover_url: string | null
