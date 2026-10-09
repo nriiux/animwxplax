@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut } from "lucide-react";
-import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
+import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "lucide-react";
+import { IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -85,7 +85,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [repos, setRepos] = useState<Awaited<ReturnType<typeof listRepositories>>>([]);
   const [repoUrl, setRepoUrl] = useState("");
   const [repoMsg, setRepoMsg] = useState("");
-  const [tab, setTab] = useState<Tab>("add");
+  const [tab, setTab] = useState<Tab>("video");
   const [sources, setSources] = useState<Source[]>([]);
   const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
@@ -170,12 +170,12 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["add", "Agregar", IcAdd], ["video", "Video", IcVideo], ["repos", "Repos", IcRepo], ["sources", "Fuentes", IcSource], ["movies", "Series", IcSeries], ["library", "Biblioteca", IcLibrary]] as const).map(([k, l, I]) => (
+        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Repos", IcRepo]] as const).map(([k, l, I]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
-      {tab === "add" && (
+      {tab === "sources" && (
         <section className="settings-section">
           <h2>Agregar desde enlace</h2>
           <form className="admin-form" onSubmit={addAndSync}>
