@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { House, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
+import { House, Film, Heart, LayoutGrid, List, Play, Sparkles, Tv, Layers } from "lucide-react";
 import { VideoShell } from "@/components/video-shell";
-import { contentQuery } from "@/lib/catalog-query";
+import { contentQuery, extrasQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
@@ -29,8 +29,8 @@ function FavoriteButton({ id }: { id: string }) {
 
 type Ep = { id: string; chapter: number; title: string | null; season?: number | null };
 
-function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null }) {
-  const [grid, setGrid] = useState(false);
+function ChapterList({ episodes, cover, images }: { episodes: Ep[]; cover: string | null; images: string[] }) {
+  const [grid, setGrid] = useState(true);
   const progress = useProgress();
   const t = useT();
   const seasons = [...new Set(episodes.map((e) => e.season ?? 1))].sort((a, b) => a - b);
@@ -59,12 +59,13 @@ function ChapterList({ episodes, cover }: { episodes: Ep[]; cover: string | null
       )}
       <p className="chapters-meta">{shown.length} {t("chaptersCount")}</p>
       <div className={grid ? "chapters-grid" : "chapters-list"}>
-        {shown.map((e) => {
+        {shown.map((e, n) => {
+          const img = images.length ? images[(Math.max(e.chapter, 1) - 1) % images.length] : cover;
           const desc = e.title && !/^\s*(cap[ií]tulo|episod(e|io)|ep\.?)\s*\d+\s*$/i.test(e.title) ? e.title : null;
           return (
             <Link key={e.id} to="/ver/$id" params={{ id: e.id }} className="chapter-card" data-status={progress[e.id] ?? "none"}>
               <div className="chapter-thumb">
-                {cover ? <img src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}
+                {img ? <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <Film aria-hidden="true" />}
                 <span className="chapter-play"><Play aria-hidden="true" /></span>
               </div>
               <div className="chapter-text">
@@ -113,6 +114,7 @@ function ContentPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(contentQuery(id));
   const t = useT();
+  const { data: extras } = useQuery({ ...extrasQuery(data?.title ?? ""), enabled: !!data?.title });
   if (!data)
     return (
       <VideoShell>
@@ -132,8 +134,26 @@ function ContentPage() {
         </div>
         <FavoriteButton id={data.id} />
       </div>
-      {data.description && <p className="content-description">{data.description}</p>}
-      {data.episodes.length > 0 && <ChapterList episodes={data.episodes} cover={data.cover_url} />}
+      <Description text={data.description ?? extras?.description ?? null} kind={data.kind} count={data.episodes.length} seasons={new Set(data.episodes.map((e) => e.season ?? 1)).size} />
+      {data.episodes.length > 0 && <ChapterList episodes={data.episodes} cover={data.cover_url} images={extras?.images ?? []} />}
     </VideoShell>
+  );
+}
+
+function Description({ text, kind, count, seasons }: { text: string | null; kind: string; count: number; seasons: number }) {
+  if (!text) return null;
+  const clean = text.trim();
+  const m = clean.match(/^.+?[.!?](\s|$)/);
+  const lead = m && m[0].length < clean.length ? m[0] : "";
+  const rest = clean.slice(lead.length);
+  return (
+    <div className="cd-box">
+      <div className="cd-tags">
+        <span><Sparkles aria-hidden="true" />Sinopsis</span>
+        <span><Tv aria-hidden="true" />{kind === "movie" ? "Película" : "Serie"}</span>
+        {count > 0 && <span><Layers aria-hidden="true" />{seasons > 1 ? `${seasons} temporadas · ` : ""}{count} cap.</span>}
+      </div>
+      <p className="content-description">{lead && <span className="cd-lead">{lead}</span>}{rest}</p>
+    </div>
   );
 }
