@@ -532,7 +532,7 @@ function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void })
       const all = (await list({ data: { token } })).filter((s) => s.enabled);
       for (let i = 0; i < all.length; i++) {
         setSyncing(`${i + 1}/${all.length}`);
-        await sync({ data: { token, id: all[i].id } }).catch(() => null);
+        await sync({ data: { token, id: all[i]!.id } }).catch(() => null);
       }
       setMsg({ ok: true, t: `Listo: ${all.length} fuente${all.length === 1 ? "" : "s"} sincronizada${all.length === 1 ? "" : "s"}` });
     } catch (e) {
