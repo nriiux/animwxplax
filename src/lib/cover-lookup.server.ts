@@ -111,11 +111,11 @@ export async function findSeriesExtras(name: string): Promise<{ images: string[]
         variables: { s: q },
       }),
     }).then((j) => { const m = j?.data?.Media; return m && matches(q, [m.title?.romaji, m.title?.english, ...(m.synonyms ?? [])]) ? m : null; }),
-    getJson(`https://api.jikan.moe/v4/anime?limit=1&q=${encodeURIComponent(q)}`).then(async (j) => {
+    getJson(`https://api.jikan.moe/v4/anime?limit=1&q=${encodeURIComponent(q)}`).then((j) => {
       const d = j?.data?.[0];
       if (!d || !matches(q, [d.title, d.title_english, ...(d.titles ?? []).map((t: any) => t?.title)])) return null;
-      const p = await getJson(`https://api.jikan.moe/v4/anime/${d.mal_id}/pictures`);
-      return { synopsis: d.synopsis as string | null, pics: ((p?.data ?? []) as any[]).map((x) => x?.webp?.large_image_url || x?.jpg?.large_image_url) };
+      const t = d.trailer?.images;
+      return { synopsis: d.synopsis as string | null, pics: [t?.maximum_image_url, t?.large_image_url, d.images?.webp?.large_image_url] };
     }),
     getJson(`https://kitsu.io/api/edge/anime?page[limit]=1&filter[text]=${encodeURIComponent(q)}`, { headers: { Accept: "application/vnd.api+json" } }).then((j) => {
       const at = j?.data?.[0]?.attributes;
@@ -124,8 +124,8 @@ export async function findSeriesExtras(name: string): Promise<{ images: string[]
   ]);
   const imgs = [
     ...((al?.streamingEpisodes ?? []) as any[]).map((e) => e?.thumbnail),
-    al?.bannerImage, kt?.coverImage?.original, kt?.coverImage?.large,
-    ...(jk?.pics ?? []), al?.coverImage?.extraLarge, kt?.posterImage?.original,
+    al?.bannerImage, kt?.coverImage?.large, kt?.coverImage?.small,
+    ...(jk?.pics ?? []), al?.coverImage?.extraLarge, kt?.posterImage?.large,
   ].filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u));
   return {
     images: [...new Set(imgs)].slice(0, 40),
