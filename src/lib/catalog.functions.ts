@@ -94,6 +94,7 @@ export const getEpisode = createServerFn({ method: "GET" })
       content: content ?? null,
       prevId: idx > 0 ? list[idx - 1]!.id : null,
       nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1]!.id : null,
+      episodes: list.map((s) => ({ id: s.id, season: s.season, chapter: s.chapter })),
     };
   });
 
