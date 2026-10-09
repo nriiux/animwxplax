@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Captions, Mic, House } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Captions, Mic, House, LayoutGrid } from "lucide-react";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
+import { AniVellPlayer, EpisodeGridSheet } from "@/components/anivell-player";
 import { episodeQuery } from "@/lib/catalog-query";
 import { setEpStatus } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
@@ -57,7 +58,8 @@ function PlayerPage() {
   const t = useT();
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
-  useEffect(() => setActive(0), [id]);
+  const [epsOpen, setEpsOpen] = useState(false);
+  useEffect(() => { setActive(0); setEpsOpen(false); }, [id]);
   useEffect(() => setEpStatus(id, "watching"), [id]);
   const finish = useCallback(() => setEpStatus(id, "done"), [id]);
   const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
@@ -74,11 +76,30 @@ function PlayerPage() {
   return (
     <VideoShell>
       <Link to="/" className="home-exit" aria-label="Inicio"><House aria-hidden="true" /> {t("home")}</Link>
-      <div className="player-frame player-big">
-        {src ? <Player key={src} src={src} poster={data.content?.cover_url ?? undefined} onFail={next} autoPlay={prefs.autoplay} onProgress={finish} onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }} /> : (
-          <div className="player-empty">{t("noVideo")}</div>
-        )}
-      </div>
+      {src && kindOf(src) !== "embed" ? (
+        <AniVellPlayer
+          key={src}
+          episodeId={id}
+          src={src}
+          isHls={kindOf(src) === "hls"}
+          poster={data.content?.cover_url ?? undefined}
+          title={`${lang === "dub" && hasDub ? "[Doblaje] " : ""}${data.content?.title ?? ""}${data.season != null ? ` · T${data.season}` : ""} · ${label}`}
+          episodes={data.episodes ?? []}
+          currentSeason={data.season}
+          autoPlay={prefs.autoplay}
+          onFail={next}
+          onNearEnd={finish}
+          onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }}
+        />
+      ) : (
+        <div className="player-frame player-big">
+          {src ? <Player key={src} src={src} /> : <div className="player-empty">{t("noVideo")}</div>}
+        </div>
+      )}
+      {src && kindOf(src) === "embed" && (data.episodes?.length ?? 0) > 1 && (
+        <button className="player-chip avp-embed-eps" onClick={() => setEpsOpen(true)}><LayoutGrid aria-hidden="true" /> Episodios</button>
+      )}
+      {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
       <div className="player-title">
         <h1>{label}</h1>
         <span>
@@ -126,60 +147,15 @@ function serverName(u: string, i: number) {
   }
 }
 
-function Player({ src, poster, onFail, autoPlay, onEnded, onProgress }: { src: string; poster?: string | undefined; onFail: () => void; autoPlay: boolean; onEnded: () => void; onProgress: () => void }) {
-  const kind = kindOf(src);
-  const ref = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const v = ref.current;
-    if (kind !== "hls" || !v) return;
-    if (v.canPlayType("application/vnd.apple.mpegurl")) {
-      v.src = src;
-      return;
-    }
-    let hls: { destroy: () => void } | null = null;
-    let cancelled = false;
-    void import("hls.js").then(({ default: Hls }) => {
-      if (cancelled || !Hls.isSupported()) return;
-      const h = new Hls({ manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 4, fragLoadingMaxRetry: 6 });
-      let mediaRetry = 0;
-      h.on(Hls.Events.ERROR, (_e, d) => {
-        if (!d.fatal) return;
-        if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 2) return h.recoverMediaError();
-        onFail();
-      });
-      h.loadSource(src);
-      h.attachMedia(v);
-      hls = h;
-    });
-    return () => {
-      cancelled = true;
-      hls?.destroy();
-    };
-  }, [src, kind, onFail]);
-
-  if (kind === "embed")
-    return (
-      <iframe
-        src={src}
-        title="Video player"
-        allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-        allowFullScreen
-        referrerPolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
-      />
-    );
+function Player({ src }: { src: string }) {
   return (
-    <video
-      ref={ref}
-      src={kind === "file" ? src : undefined}
-      poster={poster}
-      controls
-      playsInline
-      autoPlay={autoPlay}
-      onEnded={onEnded}
-      onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration && v.currentTime / v.duration > 0.9) onProgress(); }}
-      onError={onFail}
+    <iframe
+      src={src}
+      title="Video player"
+      allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+      sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
     />
   );
 }
