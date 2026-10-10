@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useSuspenseQuery, useQuery } from "@tanstack/react-query";
-import { getServer3Sources } from "@/lib/server3.functions";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid, Monitor } from "@/components/app-icons";
 import { usePrefs } from "@/lib/prefs";
@@ -39,7 +38,6 @@ const kindOf = (u: string): Kind =>
   /\.m3u8(\?|$)/i.test(u) ? "hls" : /\.(mp4|webm|ogg|mov)(\?|$)/i.test(u) ? "file" : "embed";
 const rank: Record<Kind, number> = { file: 0, hls: 1, embed: 2 };
 
-const S3 = -1;
 const BLOCKED = /zilla-networks\.com|animeav1\.uns\.bio|voe\.sx/i;
 
 function PlayerPage() {
@@ -58,22 +56,16 @@ function PlayerPage() {
   const [lang, setLang] = useState<"sub" | "dub">("sub");
   useEffect(() => setLang(hasSub ? "sub" : "dub"), [id, hasSub]);
   const sources = useMemo(() => all.filter((s) => (lang === "dub" ? s.dub : !s.dub) || !(hasDub && hasSub)).map((s) => s.url), [all, lang, hasDub, hasSub]);
-  useEffect(() => setActive((a) => (a === S3 ? S3 : 0)), [lang]);
+  useEffect(() => setActive(0), [lang]);
   const prefs = usePrefs();
   const t = useT();
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [epsOpen, setEpsOpen] = useState(false);
-  useEffect(() => { setActive((a) => (a === S3 ? S3 : 0)); setEpsOpen(false); }, [id]);
+  useEffect(() => { setActive(0); setEpsOpen(false); }, [id]);
   useEffect(() => setEpStatus(id, "watching"), [id]);
   const finish = useCallback(() => setEpStatus(id, "done"), [id]);
-  const [s3Idx, setS3Idx] = useState(0);
-  useEffect(() => setS3Idx(0), [id, lang]);
-  const s3Q = useQuery({ queryKey: ["server3", id], queryFn: ({ signal: _s }) => getServer3Sources({ data: { id } }), staleTime: 10 * 60_000, retry: 1 });
-  const next = useCallback(() => {
-    if (active === S3) { setS3Idx((i) => i + 1); return; }
-    setActive((i) => (i + 1 < sources.length ? i + 1 : i));
-  }, [sources.length, active]);
+  const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
 
   if (!data)
     return (
@@ -81,11 +73,7 @@ function PlayerPage() {
         <p className="catalog-note">Capítulo no encontrado.</p>
       </VideoShell>
     );
-  const s3 = active === S3;
-  const s3List = (s3Q.data?.sources ?? []);
-  const s3Lang = s3List.filter((x) => x.lang === lang);
-  const s3Pick = (s3Lang.length ? s3Lang : s3List)[s3Idx];
-  const src = s3 ? s3Pick?.url : sources[active];
+  const src = sources[active];
   const label = t.chapter(data.chapter);
 
   return (
@@ -108,20 +96,14 @@ function PlayerPage() {
         />
       ) : (
         <div className="player-frame player-big">
-          {src ? <Player key={src} src={src} /> : s3 ? (
-            <div className="player-empty">{s3Q.isLoading ? "Cargando Servidor 3…" : s3Q.isError || s3Q.data?.status === "error" ? <>Servidor 3 no responde. <button className="player-srv" onClick={() => { setS3Idx(0); void s3Q.refetch(); }}>Reintentar</button></> : "Servidor 3 no tiene este episodio."}</div>
-          ) : <div className="player-empty">{t("noVideo")}</div>}
+          {src ? <Player key={src} src={src} /> : <div className="player-empty">{t("noVideo")}</div>}
         </div>
       )}
       {src && kindOf(src) === "embed" && (data.episodes?.length ?? 0) > 1 && (
         <button className="player-chip avp-embed-eps" onClick={() => setEpsOpen(true)}><LayoutGrid aria-hidden="true" /> Episodios</button>
       )}
-      {s3 && (s3Lang.length || s3List.length) > 1 && (
-        <button className="player-chip" onClick={() => setS3Idx((i) => (i + 1) % (s3Lang.length || s3List.length))}><Monitor aria-hidden="true" /> Otra fuente ({s3Idx + 1}/{s3Lang.length || s3List.length})</button>
-      )}
       {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
-      {(
-
+      {(sources.length > 1 || hasDub) && (
         <div className="player-panel">
           {hasDub && hasSub && (
             <div className="player-lang" role="tablist">
@@ -134,7 +116,7 @@ function PlayerPage() {
             </div>
           )}
           {hasDub && !hasSub && <div className="player-lang-note"><Mic aria-hidden="true" /> Dub</div>}
-          {(
+          {sources.length > 1 && (
             <div className="player-servers">
               {sources.map((s, i) => (
                 <button key={s} className="player-srv" data-active={i === active} onClick={() => setActive(i)}>
@@ -142,10 +124,6 @@ function PlayerPage() {
                   <span>Servidor {i + 1}</span>
                 </button>
               ))}
-              <button className="player-srv" data-active={s3} onClick={() => { setS3Idx(0); setActive(S3); }}>
-                <Monitor aria-hidden="true" />
-                <span>Servidor 3</span>
-              </button>
             </div>
           )}
         </div>
