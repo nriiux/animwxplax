@@ -64,6 +64,8 @@ export type Database = {
           cover_url: string | null
           created_at: string
           description: string | null
+          hd_checked_at: string | null
+          hd_cover_url: string | null
           id: string
           kind: string
           last_seen_at: string
@@ -77,6 +79,8 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          hd_checked_at?: string | null
+          hd_cover_url?: string | null
           id?: string
           kind?: string
           last_seen_at?: string
@@ -90,6 +94,8 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          hd_checked_at?: string | null
+          hd_cover_url?: string | null
           id?: string
           kind?: string
           last_seen_at?: string
