@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
+import { SetArt } from "@/components/settings-art";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -393,6 +394,7 @@ function SettingsPage() {
       <ScreenHeader title="settings" />
       <section className="settings-section">
         <h2>{t("developer")}</h2>
+        <SetArt k="developer" />
         <div className="settings-group">
           <div className="developer-row" ref={devRef}>
             <span className="developer-avatar-ring">
@@ -432,6 +434,7 @@ function SettingsPage() {
 
       <section className="settings-section">
         <h2>{t("appearance")}</h2>
+        <SetArt k="appearance" />
         <div className="settings-group">
           <label className="settings-row">
             <div className="settings-row-copy">
@@ -473,6 +476,7 @@ function SettingsPage() {
 
       <section className="settings-section">
         <h2>{t("viewing")}</h2>
+        <SetArt k="viewing" />
         <div className="settings-group">
           <SettingToggle label="autoplay" description="autoplayDesc" pref="autoplay" />
           <SettingToggle label="autoNext" description="autoNextDesc" pref="autoNext" />
@@ -483,6 +487,7 @@ function SettingsPage() {
 
       <section className="settings-section">
         <h2>{t("notifications")}</h2>
+        <SetArt k="notifications" />
         <div className="settings-group">
           <PushToggle />
         </div>

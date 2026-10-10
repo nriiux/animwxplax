@@ -40,25 +40,56 @@ export const IcSearch = (p: SVGProps<SVGSVGElement>) => (
   <svg {...b(p)}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
 );
 
-const SNIPPETS: Record<string, { file: string; lines: [string, string][] }> = {
-  video: { file: "scan.ts", lines: [["k", "const"], ["v", " ep = await scan(url)"]] },
-  library: { file: "library.ts", lines: [["k", "export"], ["v", " catalog.map(render)"]] },
-  movies: { file: "series.ts", lines: [["k", "for"], ["v", " (const s of seasons)"]] },
-  sources: { file: "sources.sh", lines: [["k", "$"], ["v", " sync --every 5h"]] },
-  repos: { file: "cron.ts", lines: [["k", "if"], ["v", " (today === day) refresh()"]] },
-  add: { file: "api.ts", lines: [["k", "await"], ["v", " fetch(`/api/anime`)"]] },
+type Tok = [cls: string, text: string];
+const SNIPPETS: Record<string, { file: string; lines: Tok[][] }> = {
+  video: { file: "scan.ts", lines: [
+    [["k", "import"], ["", " { scan } "], ["k", "from"], ["s", " \"@/core\""]],
+    [["k", "const"], ["", " ep = "], ["k", "await"], ["f", " scan"], ["", "(url, { seasons: "], ["n", "true"], ["", " })"]],
+    [["", "ep."], ["f", "save"], ["", "()  "], ["c", "// ✓ sin duplicados"]],
+  ] },
+  library: { file: "library.tsx", lines: [
+    [["k", "export function"], ["f", " Library"], ["", "() {"]],
+    [["", "  "], ["k", "return"], ["", " catalog."], ["f", "map"], ["", "(render)"]],
+    [["", "}  "], ["c", "// items: live"]],
+  ] },
+  movies: { file: "series.ts", lines: [
+    [["k", "for"], ["", " ("], ["k", "const"], ["", " s "], ["k", "of"], ["", " seasons) {"]],
+    [["", "  s.episodes."], ["f", "sort"], ["", "(byNumber)"]],
+    [["", "}  "], ["c", "// T1 → T2 → T3"]],
+  ] },
+  sources: { file: "sources.sh", lines: [
+    [["c", "# auto-sync"]],
+    [["k", "$"], ["f", " sync"], ["", " --every "], ["n", "5h"], ["", " --merge"]],
+    [["s", "  ✓ ready"], ["c", "  0 errors"]],
+  ] },
+  repos: { file: "cron.ts", lines: [
+    [["k", "const"], ["", " day = "], ["f", "today"], ["", "()"]],
+    [["k", "if"], ["", " (series.days."], ["f", "includes"], ["", "(day))"]],
+    [["", "  "], ["k", "await"], ["f", " refresh"], ["", "(series)"]],
+  ] },
+  add: { file: "api.ts", lines: [
+    [["k", "const"], ["", " res = "], ["k", "await"], ["f", " fetch"], ["s", "(`/api/anime`)"]],
+    [["k", "const"], ["", " { results } = "], ["k", "await"], ["", " res."], ["f", "json"], ["", "()"]],
+    [["", "results."], ["f", "group"], ["", "(bySeries)"]],
+  ] },
 };
 
-/** Decorative code illustration shown at the top of each admin tab. */
+/** Decorative code-editor illustration shown at the top of each admin tab. */
 export function DevBanner({ tab, title }: { tab: string; title: string }) {
   const s = SNIPPETS[tab] ?? SNIPPETS["video"]!;
+  const lines: Tok[][] = [[["c", `// ${title}`]], ...s.lines];
   return (
     <div className="dev-banner" aria-hidden>
-      <div className="dev-bar"><i /><i /><i /><span>{s.file}</span></div>
-      <pre>
-        <span className="dev-ln">1</span><span className="dev-c">{`// ${title}`}</span>{"\n"}
-        <span className="dev-ln">2</span><span className="dev-k">{s.lines[0]![1]}</span><span>{s.lines[1]![1]}</span><span className="dev-cur" />
-      </pre>
+      <div className="dev-bar"><i /><i /><i /><span className="dev-tab">{s.file}</span><span className="dev-branch">⎇ main</span></div>
+      <div className="dev-body">
+        <pre>
+          {lines.map((l, i) => (
+            <div key={i} className="dev-line"><span className="dev-ln">{i + 1}</span>{l.map(([c, t], j) => <span key={j} className={c ? `dev-${c}` : undefined}>{t}</span>)}{i === lines.length - 1 && <span className="dev-cur" />}</div>
+          ))}
+        </pre>
+        <div className="dev-map">{lines.map((l, i) => <i key={i} style={{ width: `${30 + ((l.length * 17 + i * 11) % 60)}%` }} />)}</div>
+      </div>
+      <div className="dev-status"><span>● TypeScript</span><span>UTF-8</span><span>Ln {lines.length}, Col 1</span></div>
       <svg className="dev-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5.5l-3 13" /></svg>
     </div>
   );
