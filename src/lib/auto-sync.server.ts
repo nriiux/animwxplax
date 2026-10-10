@@ -11,7 +11,7 @@ type Ep = { stable_key: string; season: number | null; number: number | null; ur
 const hasVideo = (e: Ep) => Array.isArray(e.playback_urls) && e.playback_urls.length > 0;
 
 /** Checks one series for new chapters (API query or URL rescan) and merges them. Never deletes. */
-export async function refreshContent(contentId: string): Promise<{ added: number; error?: string }> {
+export async function refreshContent(contentId: string): Promise<{ added: number; error?: string | undefined }> {
   const db = await admin();
   const { data: c } = await db.from("contents").select("id, source_id, stable_key, title, kind").eq("id", contentId).single();
   if (!c) return { added: 0, error: "Serie no encontrada" };
@@ -102,7 +102,7 @@ async function fromJimov(db: Awaited<ReturnType<typeof admin>>, c: Content, eps:
 export async function refreshMarked() {
   const db = await admin();
   const { data } = await db.from("contents").select("id").eq("auto_sync", true);
-  const results: { id: string; added: number; error?: string }[] = [];
+  const results: { id: string; added: number; error?: string | undefined }[] = [];
   for (const r of data ?? []) {
     try { results.push({ id: r.id, ...(await refreshContent(r.id)) }); }
     catch (e) { results.push({ id: r.id, added: 0, error: (e as Error).message }); }
