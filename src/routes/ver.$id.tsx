@@ -100,10 +100,6 @@ function PlayerPage() {
         <button className="player-chip avp-embed-eps" onClick={() => setEpsOpen(true)}><LayoutGrid aria-hidden="true" /> Episodios</button>
       )}
       {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
-      <div className="player-title">
-        <span className="pt-kicker">{data.season != null ? `Temporada ${data.season} · ` : ""}{label}</span>
-        <h1>{data.content?.title ?? label}</h1>
-      </div>
       {(sources.length > 1 || hasDub) && (
         <div className="player-panel">
           {hasDub && hasSub && (
@@ -131,6 +127,10 @@ function PlayerPage() {
       <div className="player-nav">
         {data.prevId ? <Link to="/ver/$id" params={{ id: data.prevId }}><ChevronLeft aria-hidden="true" />{t("previous")}</Link> : <span><ChevronLeft aria-hidden="true" />{t("previous")}</span>}
         {data.nextId ? <Link className="pn-next" to="/ver/$id" params={{ id: data.nextId }} onClick={finish}><Play fill="currentColor" strokeWidth={0} aria-hidden="true" />{t("next")}</Link> : <span className="pn-next"><Play fill="currentColor" strokeWidth={0} aria-hidden="true" />{t("next")}</span>}
+      </div>
+      <div className="player-title">
+        <span className="pt-kicker">{data.season != null ? `Temporada ${data.season} · ` : ""}{label}</span>
+        <h1>{data.content?.title ?? label}</h1>
       </div>
     </VideoShell>
   );
