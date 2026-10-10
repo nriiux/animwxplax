@@ -130,6 +130,8 @@ export type Database = {
       }
       contents: {
         Row: {
+          auto_sync: boolean
+          auto_synced_at: string | null
           cover_url: string | null
           created_at: string
           description: string | null
@@ -145,6 +147,8 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          auto_sync?: boolean
+          auto_synced_at?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -160,6 +164,8 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          auto_sync?: boolean
+          auto_synced_at?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
