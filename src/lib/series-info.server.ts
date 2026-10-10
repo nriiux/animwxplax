@@ -78,9 +78,40 @@ async function kitsu(q: string): Promise<SeriesInfo | null> {
   };
 }
 
+async function jikanChar(name: string): Promise<{ about: string | null; image: string | null }> {
+  const r = await j(`https://api.jikan.moe/v4/characters?limit=1&q=${encodeURIComponent(name)}`);
+  const c = r?.data?.[0];
+  return { about: strip(c?.about), image: c?.images?.jpg?.image_url ?? null };
+}
+async function kitsuChar(name: string): Promise<string | null> {
+  const r = await j(`https://kitsu.io/api/edge/characters?page[limit]=1&filter[name]=${encodeURIComponent(name)}`, { headers: { Accept: "application/vnd.api+json" } });
+  return strip(r?.data?.[0]?.attributes?.description);
+}
+
+async function fillCharacters(info: SeriesInfo) {
+  const need = info.characters.filter((c) => !c.about || c.about.length < 40);
+  for (let i = 0; i < need.length; i += 3) {
+    await Promise.all(need.slice(i, i + 3).map(async (c) => {
+      const jc = await jikanChar(c.name);
+      let about = jc.about;
+      if (!about) about = await kitsuChar(c.name);
+      if (about) {
+        const p = parseChar(about.replace(/^(\w[\w ]{1,25}):\s*(.+)$/gm, "__$1:__ $2"));
+        for (const f of p.fields) if (!c.fields.some(([k]) => k.toLowerCase() === f[0].toLowerCase())) c.fields.push(f);
+        c.about = p.about ?? about;
+      }
+      if (!c.image) c.image = jc.image;
+      if (!c.about) {
+        const facts = c.fields.map(([k, v]) => `${k}: ${v}`).join(" · ");
+        c.about = `${c.name} es uno de los protagonistas de ${info.title}.${facts ? " " + facts + "." : ""}`;
+      }
+    }));
+  }
+}
+
 export async function findSeriesInfo(name: string): Promise<SeriesInfo | null> {
   const q = cleanAnimeName(name);
   if (q.length < 2) return null;
-  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) return r; }
+  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) { await fillCharacters(r); return r; } }
   return null;
 }
