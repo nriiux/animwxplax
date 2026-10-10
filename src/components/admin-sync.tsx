@@ -13,7 +13,8 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
   const now = useServerFn(syncSeriesNow);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [selecting, setSelecting] = useState(false);
-  const [draft, setDraft] = useState<Set<string>>(new Set());
+  const [draft, setDraft] = useState<Map<string, number[]>>(new Map());
+  const [ask, setAsk] = useState<{ id: string; title: string; days: number[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [eps, setEps] = useState<Record<string, Eps>>({});
   const [msg, setMsg] = useState("");
@@ -32,16 +33,17 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
     }
   };
 
-  const startSelect = () => { setDraft(new Set((rows ?? []).filter((r) => r.auto).map((r) => r.id))); setSelecting(true); };
+  const startSelect = () => { setDraft(new Map((rows ?? []).filter((r) => r.auto).map((r) => [r.id, r.days]))); setSelecting(true); };
   const commit = async () => {
     if (!rows) return;
     setBusy("save");
     try {
-      const on = rows.filter((r) => draft.has(r.id) && !r.auto).map((r) => r.id);
+      const groups = new Map<string, string[]>();
+      for (const [id, d] of draft) { const k = [...d].sort().join(","); groups.set(k, [...(groups.get(k) ?? []), id]); }
+      for (const [k, ids] of groups) await save({ data: { token, ids, auto: true, days: k ? k.split(",").map(Number) : [] } });
       const off = rows.filter((r) => !draft.has(r.id) && r.auto).map((r) => r.id);
-      await save({ data: { token, ids: on, auto: true } });
       await save({ data: { token, ids: off, auto: false } });
-      setSelecting(false); setMsg(`${draft.size} series se escanearán cada 5 horas.`); await load();
+      setSelecting(false); setMsg(`${draft.size} series se escanearán en el día elegido.`); await load();
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
   const scanNow = async (id: string) => {
@@ -54,7 +56,7 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
   return (
     <section className="settings-section sync-tab">
       <div className="sync-head">
-        <div><h2>Sincronizar</h2><p className="admin-hint">{marked} series marcadas · se revisan cada 5 horas</p></div>
+        <div><h2>Sincronizar</h2><p className="admin-hint">{marked} series marcadas · se revisan solo el día elegido</p></div>
         {selecting ? (
           <div className="sync-actions">
             <button className="admin-button ghost" onClick={() => setSelecting(false)}>Cancelar</button>
@@ -71,13 +73,13 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
           return (
             <div key={r.id} className="sync-item" data-on={checked}>
               <div className="sync-row">
-                <button className="sync-cover" aria-label={`Ver episodios de ${r.title}`} onClick={() => selecting ? setDraft((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; }) : void toggleOpen(r.id)}>
+                <button className="sync-cover" aria-label={`Ver episodios de ${r.title}`} onClick={() => selecting ? (draft.has(r.id) ? setDraft((s) => { const n = new Map(s); n.delete(r.id); return n; }) : setAsk({ id: r.id, title: r.title, days: r.days.length ? r.days : [6] })) : void toggleOpen(r.id)}>
                   {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span />}
                   {selecting && <i className="sync-check" data-on={checked}>{checked ? "✓" : ""}</i>}
                 </button>
                 <div className="sync-copy">
                   <strong>{r.title}</strong>
-                  <span>{r.episodes} episodios{r.auto ? " · Auto 5 h" : ""}</span>
+                  <span>{r.episodes} episodios{(selecting ? draft.has(r.id) : r.auto) ? ` · ${dayLabel(selecting ? draft.get(r.id)! : r.days)}` : ""}</span>
                   {r.last && <span>Última revisión: {new Date(r.last).toLocaleString()}</span>}
                 </div>
                 {!selecting && r.auto && (
@@ -94,6 +96,29 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
           );
         })}
       </div>
+      {ask && (
+        <div className="sync-modal" role="dialog" aria-modal="true" onClick={() => setAsk(null)}>
+          <div className="sync-sheet" onClick={(e) => e.stopPropagation()}>
+            <strong>¿Qué día se escanea?</strong>
+            <span className="sync-sub">{ask.title}</span>
+            <div className="sync-days">
+              {DAYS.map((d, i) => (
+                <button key={d} data-on={ask.days.includes(i)} onClick={() => setAsk({ ...ask, days: ask.days.includes(i) ? ask.days.filter((x) => x !== i) : [...ask.days, i] })}>{d}</button>
+              ))}
+            </div>
+            <div className="sync-actions">
+              <button className="admin-button ghost" onClick={() => setAsk(null)}>Cancelar</button>
+              <button className="admin-button" disabled={!ask.days.length} onClick={() => { setDraft((s) => new Map(s).set(ask.id, ask.days)); setAsk(null); }}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
+}
+
+const DAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+function dayLabel(days: number[]) {
+  if (!days.length || days.length === 7) return "Todos los días";
+  return [...days].sort().map((d) => DAYS[d]!.slice(0, 3)).join(", ");
 }
