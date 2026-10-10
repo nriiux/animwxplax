@@ -1,18 +1,56 @@
-const P = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+// Code-editor illustrations with annotations, used as decoration in Settings.
+type Tok = [cls: string, text: string];
+type Line = { t: Tok[]; note?: string; indent?: number };
 
-const ART = {
-  developer: { text: "Built line by line with care.", svg: <g {...P}><rect x="6" y="10" width="52" height="36" rx="8" /><path d="m18 24-5 4 5 4M30 24l5 4-5 4M26 22l-3 12" /><path d="M24 54h16M32 46v8" /><circle cx="48" cy="20" r="2" fill="currentColor" stroke="none" /></g> },
-  appearance: { text: "Make AniVell feel like yours.", svg: <g {...P}><circle cx="30" cy="32" r="20" /><circle cx="22" cy="26" r="3" /><circle cx="32" cy="20" r="3" /><circle cx="40" cy="28" r="3" /><path d="M30 52c-4 0-5-4-2-6s2-6-2-6" /><path d="m46 50 10-10" /></g> },
-  viewing: { text: "Smooth playback, your way.", svg: <g {...P}><rect x="6" y="12" width="52" height="34" rx="9" /><path d="M27 22v14l12-7-12-7Z" /><path d="M14 54h36" /><circle cx="22" cy="54" r="3" fill="currentColor" stroke="none" /></g> },
-  notifications: { text: "Never miss a new chapter.", svg: <g {...P}><path d="M18 42V28a14 14 0 0 1 28 0v14l4 5H14l4-5Z" /><path d="M27 52a5 5 0 0 0 10 0" /><path d="M50 14c3 2 5 6 5 10M14 14c-3 2-5 6-5 10" /></g> },
-} as const;
+const ART: Record<string, { file: string; lines: Line[] }> = {
+  developer: { file: "developer.ts", lines: [
+    { t: [["c", "// Hecho por Sam Takumi"]], note: "Comentario" },
+    { t: [["k", "class "], ["y", "Developer"], ["", " {"]], note: "Clase" },
+    { t: [["k", "public "], ["v", "$stack"], ["", " = "], ["s", "\"Kali Linux\""], ["", ";"]], indent: 1, note: "Variable" },
+    { t: [["k", "function "], ["f", "build"], ["", "() {"]], indent: 1, note: "Función" },
+    { t: [["k", "return "], ["v", "$this"], ["", "->"], ["f", "ship"], ["", "("], ["s", "\"AniVell\""], ["", ");"]], indent: 2 },
+    { t: [["", "}"]], indent: 1 },
+    { t: [["", "}"]] },
+  ] },
+  appearance: { file: "theme.css", lines: [
+    { t: [["c", "/* Tu estilo */"]], note: "Comentario" },
+    { t: [["y", ":root"], ["", " {"]], note: "Selector" },
+    { t: [["v", "--accent"], ["", ": "], ["s", "var(--primary)"], ["", ";"]], indent: 1, note: "Color" },
+    { t: [["v", "--radius"], ["", ": "], ["n", "18px"], ["", ";"]], indent: 1, note: "Bordes" },
+    { t: [["v", "--motion"], ["", ": "], ["s", "smooth"], ["", ";"]], indent: 1 },
+    { t: [["", "}"]] },
+  ] },
+  viewing: { file: "player.ts", lines: [
+    { t: [["k", "const "], ["v", "player"], ["", " = "], ["k", "new "], ["y", "Player"], ["", "();"]], note: "Objeto" },
+    { t: [["v", "player"], ["", "."], ["f", "autoplay"], ["", "("], ["n", "true"], ["", ");"]], note: "Autoplay" },
+    { t: [["v", "player"], ["", "."], ["f", "onEnd"], ["", "(() => {"]], note: "Evento" },
+    { t: [["f", "next"], ["", "("], ["s", "\"episode\""], ["", ");"]], indent: 1 },
+    { t: [["", "});"]] },
+  ] },
+  notifications: { file: "push.ts", lines: [
+    { t: [["c", "// Avisos de capítulos"]], note: "Comentario" },
+    { t: [["k", "if "], ["", "("], ["v", "episode"], ["", "."], ["f", "isNew"], ["", "()) {"]], note: "Condición" },
+    { t: [["f", "notify"], ["", "({ "], ["v", "title"], ["", ", "], ["v", "cover"], ["", " });"]], indent: 1, note: "Enviar" },
+    { t: [["", "}"]] },
+  ] },
+};
 
-export function SetArt({ k }: { k: keyof typeof ART }) {
+export function SetArt({ k }: { k: string }) {
   const a = ART[k];
+  if (!a) return null;
   return (
-    <div className="set-art" aria-hidden>
-      <svg viewBox="0 0 64 64">{a.svg}</svg>
-      <span>{a.text}</span>
+    <div className="code-art" aria-hidden>
+      <div className="code-art-bar"><i data-c="g" /><i data-c="y" /><i data-c="r" /><span>{a.file}</span></div>
+      <div className="code-art-body">
+        {a.lines.map((l, i) => (
+          <div key={i} className="code-art-line">
+            <span className="code-art-code" style={{ paddingLeft: `${(l.indent ?? 0) * 0.9}rem` }}>
+              {l.t.map(([c, t], j) => <span key={j} className={c ? `ca-${c}` : undefined}>{t}</span>)}
+            </span>
+            {l.note && <span className="code-art-note"><b />{l.note}</span>}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

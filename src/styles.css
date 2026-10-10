@@ -1180,3 +1180,26 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .set-art { display: flex; align-items: center; gap: .8rem; margin: 0 0 .6rem; padding: .7rem .85rem; border-radius: 1rem; background: linear-gradient(135deg, color-mix(in oklab, var(--primary) 14%, transparent), transparent 70%); border: 1px solid color-mix(in oklab, var(--foreground) 7%, transparent); }
 .set-art svg { flex: none; width: 3.2rem; height: 3.2rem; color: var(--primary); }
 .set-art span { font-size: .78rem; color: var(--muted-foreground); line-height: 1.35; }
+
+/* Settings code illustrations */
+.set-art { display: none; }
+.code-art { margin: 0 0 .7rem; border-radius: 1.1rem; overflow: hidden; background: linear-gradient(160deg, oklch(0.24 0.06 270), oklch(0.17 0.04 265)); border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); box-shadow: 0 14px 30px -18px oklch(0 0 0 / .8); font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.code-art-bar { display: flex; align-items: center; gap: .35rem; padding: .55rem .8rem .3rem; }
+.code-art-bar i { width: .62rem; height: .62rem; border-radius: 99px; }
+.code-art-bar i[data-c="g"] { background: oklch(0.72 0.17 145); }
+.code-art-bar i[data-c="y"] { background: oklch(0.85 0.16 90); }
+.code-art-bar i[data-c="r"] { background: oklch(0.66 0.2 25); }
+.code-art-bar span { margin-left: auto; font-size: .62rem; color: oklch(0.75 0.03 265); }
+.code-art-body { padding: .3rem .8rem .8rem; }
+.code-art-line { display: flex; align-items: center; gap: .4rem; min-height: 1.35rem; font-size: .7rem; }
+.code-art-code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: oklch(0.93 0.01 265); min-width: 0; }
+.code-art-note { flex: 1; display: flex; align-items: center; gap: .3rem; justify-content: flex-end; white-space: nowrap; font-family: "Bebas Neue", "Arial Narrow", system-ui, sans-serif; font-weight: 700; font-size: .7rem; color: oklch(0.97 0 0); letter-spacing: .02em; }
+.code-art-note b { flex: 1; min-width: .8rem; height: 1px; background: oklch(0.8 0.05 265 / .6); position: relative; }
+.code-art-note b::before { content: ""; position: absolute; left: -2px; top: -3px; border: 3.5px solid transparent; border-right: 5px solid oklch(0.8 0.05 265 / .8); border-left: 0; }
+.ca-c { color: oklch(0.78 0.16 145); }
+.ca-k { color: oklch(0.72 0.15 330); }
+.ca-y { color: oklch(0.8 0.13 30); }
+.ca-v { color: oklch(0.8 0.1 230); }
+.ca-f { color: oklch(0.88 0.15 100); }
+.ca-s { color: oklch(0.82 0.12 60); }
+.ca-n { color: oklch(0.78 0.14 300); }
