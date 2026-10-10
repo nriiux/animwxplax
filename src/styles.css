@@ -1015,3 +1015,10 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .si-avatar img, .si-big img { object-position: 50% 18%; aspect-ratio: 1; display: block; }
 .si-avatar, .si-big { aspect-ratio: 1; flex: none; overflow: hidden; }
+
+/* Admin sources: left swipe-select rail */
+.src-rail-wrap { position: relative; padding-left: 34px; }
+.src-rail { position: absolute; left: 0; top: 0; bottom: 0; width: 26px; border-radius: 13px; touch-action: none; user-select: none; -webkit-user-select: none; background: color-mix(in oklab, var(--foreground) 6%, transparent); border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); display: flex; justify-content: center; padding-top: 14px; transition: background .25s ease; cursor: ns-resize; }
+.src-rail:active { background: color-mix(in oklab, var(--primary) 22%, transparent); border-color: color-mix(in oklab, var(--primary) 50%, transparent); }
+.src-rail-grip { position: sticky; top: 90px; width: 4px; height: 44px; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 40%, transparent); }
+.src-rail:active .src-rail-grip { background: var(--primary); }
