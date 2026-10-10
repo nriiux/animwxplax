@@ -136,3 +136,41 @@ export const getSeriesInfo = createServerFn({ method: "GET" })
     const { findSeriesInfo } = await import("./series-info.server");
     return findSeriesInfo(data.title);
   });
+
+export const translateTexts = createServerFn({ method: "POST" })
+  .inputValidator((d: { lang: string; texts: string[] }) => z.object({ lang: z.string().min(2).max(8), texts: z.array(z.string().max(2000)).max(60) }).parse(d))
+  .handler(async ({ data }) => {
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key || !data.texts.length) return data.texts;
+    try {
+      const r = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
+        method: "POST",
+        headers: { "Lovable-API-Key": key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
+        body: JSON.stringify({
+          model: "openai/gpt-6-astra",
+          stream: true,
+          store: false,
+          reasoning: { effort: "low" },
+          instructions: `Translate each UI string of an anime streaming app into the language with code "${data.lang}". Keep anime titles, character names, brand names (AniVell, Instagram, Sam Takumi), numbers and punctuation unchanged. Return the same count and order.`,
+          input: JSON.stringify(data.texts),
+          text: { format: { type: "json_schema", name: "tr", strict: true, schema: { type: "object", additionalProperties: false, required: ["t"], properties: { t: { type: "array", items: { type: "string" } } } } } },
+        }),
+      });
+      if (!r.ok || !r.body) return data.texts;
+      let txt = "", buf = "";
+      const rd = r.body.getReader(); const dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n"); buf = lines.pop() ?? "";
+        for (const l of lines) {
+          if (!l.startsWith("data:")) continue;
+          try { const ev = JSON.parse(l.slice(5)); if (ev.type === "response.output_text.delta") txt += ev.delta; } catch { /* skip */ }
+        }
+      }
+      const out = JSON.parse(txt || "{}").t;
+      return Array.isArray(out) && out.length === data.texts.length ? out.map((x: unknown, i: number) => (typeof x === "string" && x ? x : data.texts[i]!)) : data.texts;
+    } catch {
+      return data.texts;
+    }
+  });

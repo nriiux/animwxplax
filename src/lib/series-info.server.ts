@@ -19,16 +19,16 @@ function parseChar(desc: string | null) {
   const fields: [string, string][] = [];
   const rest: string[] = [];
   for (const line of (desc ?? "").split("\n")) {
-    const m = line.match(/^\s*__([^_]{2,30}):?__:?\s*(.+)$/);
-    if (m) fields.push([(m[1] ?? "").replace(/:$/, "").trim(), (m[2] ?? "").replace(/__/g, "").trim()]); else rest.push(line);
+    const m = line.match(/^\s*(?:__|\*\*)([^_*]{2,30}?):?(?:__|\*\*):?\s*(.+)$/);
+    if (m) fields.push([(m[1] ?? "").replace(/:$/, "").trim(), (m[2] ?? "").replace(/__|\*\*/g, "").trim()]); else rest.push(line);
   }
-  return { fields: fields.slice(0, 14), about: strip(rest.join("\n").replace(/__/g, "")) };
+  return { fields: fields.slice(0, 14), about: strip(rest.join("\n").replace(/__|\*\*/g, "")) };
 }
 
 const Q = `query($s:String){Media(search:$s,type:ANIME){title{romaji english} synonyms description(asHtml:false) genres seasonYear format status episodes averageScore coverImage{extraLarge}
 studios(isMain:true){nodes{name}} nextAiringEpisode{episode airingAt}
 relations{edges{relationType node{type status title{romaji} startDate{year month day}}}}
-characters(role:MAIN,perPage:8,sort:[ROLE,RELEVANCE]){nodes{id name{full native} image{large} age gender dateOfBirth{month day} description(asHtml:false)}}}}`;
+characters(perPage:8,sort:[ROLE,RELEVANCE]){nodes{id name{full native} image{large} age gender dateOfBirth{month day} description(asHtml:false)}}}}`;
 
 async function anilist(q: string): Promise<SeriesInfo | null> {
   const r = await j("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: Q, variables: { s: q } }) });
@@ -60,7 +60,7 @@ async function jikan(q: string): Promise<SeriesInfo | null> {
     source: "MyAnimeList", title: d.title_english || d.title, cover: d.images?.webp?.large_image_url ?? null, description: strip(d.synopsis),
     genres: (d.genres ?? []).map((g: any) => g.name), year: d.year ?? d.aired?.prop?.from?.year ?? null, format: d.type ?? null, status,
     episodes: d.episodes ?? null, score: d.score ?? null, studio: d.studios?.[0]?.name ?? null, nextEpisode: null, nextSeason: null,
-    characters: (ch?.data ?? []).filter((c: any) => c.role === "Main").slice(0, 8).map((c: any) => ({
+    characters: (ch?.data ?? []).sort((a: any, b: any) => (a.role === "Main" ? 0 : 1) - (b.role === "Main" ? 0 : 1)).slice(0, 8).map((c: any) => ({
       id: `mal${c.character?.mal_id}`, name: c.character?.name, native: null, image: c.character?.images?.webp?.image_url ?? null, age: null, gender: null, birthday: null, fields: [], about: null,
     })),
   };
@@ -78,9 +78,40 @@ async function kitsu(q: string): Promise<SeriesInfo | null> {
   };
 }
 
+async function jikanChar(name: string): Promise<{ about: string | null; image: string | null }> {
+  const r = await j(`https://api.jikan.moe/v4/characters?limit=1&q=${encodeURIComponent(name)}`);
+  const c = r?.data?.[0];
+  return { about: strip(c?.about), image: c?.images?.jpg?.image_url ?? null };
+}
+async function kitsuChar(name: string): Promise<string | null> {
+  const r = await j(`https://kitsu.io/api/edge/characters?page[limit]=1&filter[name]=${encodeURIComponent(name)}`, { headers: { Accept: "application/vnd.api+json" } });
+  return strip(r?.data?.[0]?.attributes?.description);
+}
+
+async function fillCharacters(info: SeriesInfo) {
+  const need = info.characters.filter((c) => !c.about || c.about.length < 40);
+  for (let i = 0; i < need.length; i += 3) {
+    await Promise.all(need.slice(i, i + 3).map(async (c) => {
+      const jc = await jikanChar(c.name);
+      let about = jc.about;
+      if (!about) about = await kitsuChar(c.name);
+      if (about) {
+        const p = parseChar(about.replace(/^(\w[\w ]{1,25}):\s*(.+)$/gm, "__$1:__ $2"));
+        for (const f of p.fields) if (!c.fields.some(([k]) => k.toLowerCase() === f[0].toLowerCase())) c.fields.push(f);
+        c.about = p.about ?? about;
+      }
+      if (!c.image) c.image = jc.image;
+      if (!c.about) {
+        const facts = c.fields.map(([k, v]) => `${k}: ${v}`).join(" · ");
+        c.about = `${c.name} es uno de los protagonistas de ${info.title}.${facts ? " " + facts + "." : ""}`;
+      }
+    }));
+  }
+}
+
 export async function findSeriesInfo(name: string): Promise<SeriesInfo | null> {
   const q = cleanAnimeName(name);
   if (q.length < 2) return null;
-  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) return r; }
+  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) { if (!r.characters.length && f !== jikan) r.characters = (await jikan(q))?.characters ?? []; await fillCharacters(r); return r; } }
   return null;
 }

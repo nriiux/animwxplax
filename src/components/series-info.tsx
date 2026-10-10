@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CalendarDays, Clapperboard, Code, Film, Layers, Sparkles, Star, Tv, User, X } from "lucide-react";
+import { BadgeCheck, CalendarDays, Clapperboard, Code, Film, Layers, Sparkles, User, X } from "lucide-react";
 import { seriesInfoQuery } from "@/lib/catalog-query";
 
 type Char = { id: string; name: string; native: string | null; image: string | null; age: string | null; gender: string | null; birthday: string | null; fields: [string, string][]; about: string | null };
@@ -91,9 +91,9 @@ export function SeriesInfo({ title, seasons, localEpisodes, fallbackCover }: { t
         <div className="si-head-text">
           <h2>{data?.title ?? title}</h2>
           <div className="si-badges">
-            {data?.score != null && <span><Star aria-hidden="true" />{data.score.toFixed(1)}</span>}
+            {data?.score != null && <span>{data.score.toFixed(1)} / 10</span>}
             {data?.year && <span><CalendarDays aria-hidden="true" />{data.year}</span>}
-            {data?.format && <span><Tv aria-hidden="true" />{data.format.replace(/_/g, " ")}</span>}
+            {data?.format && <span>{data.format.replace(/_/g, " ")}</span>}
           </div>
           {data?.studio && <p className="si-studio"><Clapperboard aria-hidden="true" />{data.studio}</p>}
         </div>

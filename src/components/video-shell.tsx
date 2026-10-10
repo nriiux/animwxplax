@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { House, LibraryBig, Search, Settings, type LucideIcon } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { SoftCollection, SoftHome, SoftSearch, SoftSettings } from "@/components/soft-icons";
+import { useAutoTranslate } from "@/lib/auto-translate";
 import { usePrefs } from "@/lib/prefs";
 import { useT, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
@@ -8,20 +9,21 @@ import { ACCENTS } from "@/lib/accents";
 type NavItem = {
   label: TKey;
   to: "/" | "/buscar" | "/coleccion" | "/ajustes";
-  icon: LucideIcon;
+  icon: ComponentType<SVGProps<SVGSVGElement> & { strokeWidth?: number }>;
   exact?: boolean;
 };
 
 const navItems: NavItem[] = [
-  { label: "home", to: "/", icon: House, exact: true },
-  { label: "search", to: "/buscar", icon: Search },
-  { label: "collection", to: "/coleccion", icon: LibraryBig },
-  { label: "settings", to: "/ajustes", icon: Settings },
+  { label: "home", to: "/", icon: SoftHome, exact: true },
+  { label: "search", to: "/buscar", icon: SoftSearch },
+  { label: "collection", to: "/coleccion", icon: SoftCollection },
+  { label: "settings", to: "/ajustes", icon: SoftSettings },
 ];
 
 export function VideoShell({ children }: { children: ReactNode }) {
   const { reduceMotion, ultraSmooth, accent, lang } = usePrefs();
   const t = useT();
+  useAutoTranslate(lang);
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-motion", reduceMotion);
   }, [reduceMotion]);

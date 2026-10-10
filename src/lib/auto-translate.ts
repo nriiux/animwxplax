@@ -1,0 +1,66 @@
+import { useEffect } from "react";
+import { translateTexts } from "./catalog.functions";
+
+// Translates every visible text in the app (including hardcoded strings) into the chosen language.
+const orig = new WeakMap<Text, string>();
+const SKIP = "script,style,input,textarea,code,[data-no-translate],.splash-title,.player-title h1,.si-head-text h2,.si-char small,.si-sheet h2";
+const shouldTranslate = (s: string) => /\p{L}{2}/u.test(s) && s.trim().length < 2000;
+
+export function useAutoTranslate(lang: string) {
+  useEffect(() => {
+    const ck = `av-tr-${lang}`;
+    let cache: Record<string, string> = {};
+    try { cache = JSON.parse(localStorage.getItem(ck) || "{}"); } catch { /* ignore */ }
+    const pending = new Set<string>();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let alive = true;
+    let applying = false;
+
+    const nodes = (): Text[] => {
+      const out: Text[] = [];
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n: Node | null;
+      while ((n = w.nextNode())) {
+        const t = n as Text;
+        if (t.parentElement?.closest(SKIP)) continue;
+        out.push(t);
+      }
+      return out;
+    };
+    const apply = () => {
+      applying = true;
+      for (const t of nodes()) {
+        const cur = t.nodeValue ?? "";
+        let src = orig.get(t);
+        // React changed the text: treat the new value as the source.
+        if (src === undefined || (cur !== src && cur !== cache[src.trim()] && !cur.includes(cache[src.trim()] ?? "\u0000"))) { src = cur; orig.set(t, cur); }
+        const key = src.trim();
+        if (!shouldTranslate(key)) continue;
+        if (lang === "__off") { if (cur !== src) t.nodeValue = src; continue; }
+        const tr = cache[key];
+        if (tr) { const v = src.replace(key, tr); if (cur !== v) t.nodeValue = v; }
+        else pending.add(key);
+      }
+      applying = false;
+      if (pending.size && !timer) timer = setTimeout(flush, 250);
+    };
+    const flush = async () => {
+      timer = null;
+      const batch = [...pending].slice(0, 50);
+      batch.forEach((k) => pending.delete(k));
+      const res = await translateTexts({ data: { lang, texts: batch } });
+      if (!alive) return;
+      batch.forEach((k, i) => { cache[k] = res[i] ?? k; });
+      try { localStorage.setItem(ck, JSON.stringify(cache)); } catch { /* full */ }
+      apply();
+    };
+
+    const restore = () => { for (const t of nodes()) { const s = orig.get(t); if (s !== undefined && t.nodeValue !== s) t.nodeValue = s; } };
+    if (!lang) return;
+    // Spanish is the base language of most hardcoded text, but some is English, so translate for every language.
+    apply();
+    const mo = new MutationObserver(() => { if (!applying) apply(); });
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return () => { alive = false; mo.disconnect(); if (timer) clearTimeout(timer); restore(); };
+  }, [lang]);
+}
