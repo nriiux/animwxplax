@@ -101,11 +101,24 @@ async function fromJimov(db: Awaited<ReturnType<typeof admin>>, c: Content, eps:
 /** Refreshes every series the admin marked for auto-sync. */
 export async function refreshMarked() {
   const db = await admin();
-  const { data } = await db.from("contents").select("id").eq("auto_sync", true);
+  const { data } = await db.from("contents").select("id, auto_sync_days, auto_synced_at").eq("auto_sync", true);
   const results: { id: string; added: number; error?: string | undefined }[] = [];
-  for (const r of data ?? []) {
+  const today = localDay(new Date());
+  const due = (data ?? []).filter((r) => {
+    const days = (r.auto_sync_days ?? []) as number[];
+    if (days.length && !days.includes(today.weekday)) return false;
+    // Only once per chosen day (the hook runs every 5 hours).
+    return !(days.length && r.auto_synced_at && localDay(new Date(r.auto_synced_at)).date === today.date);
+  });
+  for (const r of due) {
     try { results.push({ id: r.id, ...(await refreshContent(r.id)) }); }
     catch (e) { results.push({ id: r.id, added: 0, error: (e as Error).message }); }
   }
   return results;
+}
+
+/** Day in Honduras time (UTC-6): weekday 0=Sunday … 6=Saturday. */
+export function localDay(d: Date) {
+  const t = new Date(d.getTime() - 6 * 3600_000);
+  return { weekday: t.getUTCDay(), date: t.toISOString().slice(0, 10) };
 }

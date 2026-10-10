@@ -131,6 +131,7 @@ export type Database = {
       contents: {
         Row: {
           auto_sync: boolean
+          auto_sync_days: number[]
           auto_synced_at: string | null
           cover_url: string | null
           created_at: string
@@ -148,6 +149,7 @@ export type Database = {
         }
         Insert: {
           auto_sync?: boolean
+          auto_sync_days?: number[]
           auto_synced_at?: string | null
           cover_url?: string | null
           created_at?: string
@@ -165,6 +167,7 @@ export type Database = {
         }
         Update: {
           auto_sync?: boolean
+          auto_sync_days?: number[]
           auto_synced_at?: string | null
           cover_url?: string | null
           created_at?: string
