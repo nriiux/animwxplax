@@ -36,6 +36,13 @@
       "when": 1791606010006,
       "tag": "0004_contents_hd_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791637033645,
+      "tag": "0005_api_providers_and_logs",
+      "breakpoints": true
     }
   ]
 }

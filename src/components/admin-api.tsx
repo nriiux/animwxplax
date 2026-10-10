@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Search } from "@/components/app-icons";
+import { JimovPanel } from "@/components/admin-jimov";
 import { apiImportChunk, apiReject, apiSearch } from "@/lib/animeav.functions";
 
 type Season = { slug: string; title: string; cover: string | null; type: string; episodes: number; verified: boolean; added: boolean };
@@ -35,6 +36,8 @@ export function ApiTab({ token, onAuthError }: { token: string; onAuthError: () 
   }, [q]);
 
   return (
+    <>
+    <JimovPanel token={token} onAuthError={onAuthError} />
     <section className="settings-section">
       <h2>Buscar en AnimeAV</h2>
       <form className="admin-form" onSubmit={(e) => { e.preventDefault(); void run(q, true); }}>
@@ -50,6 +53,7 @@ export function ApiTab({ token, onAuthError }: { token: string; onAuthError: () 
         ))}
       </div>
     </section>
+    </>
   );
 }
 
