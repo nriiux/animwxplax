@@ -8,6 +8,7 @@ import { AniVellPlayer, EpisodeGridSheet } from "@/components/anivell-player";
 import { episodeQuery } from "@/lib/catalog-query";
 import { setEpStatus } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
+import { SeriesInfo } from "@/components/series-info";
 
 export const Route = createFileRoute("/ver/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(episodeQuery(params.id)),
@@ -132,6 +133,7 @@ function PlayerPage() {
         <span className="pt-kicker">{data.season != null ? `Temporada ${data.season} · ` : ""}{label}</span>
         <h1>{data.content?.title ?? label}</h1>
       </div>
+      {data.content?.title && <SeriesInfo title={data.content.title} seasons={Math.max(1, new Set((data.episodes ?? []).map((e) => e.season ?? 1)).size)} localEpisodes={data.episodes?.length ?? 0} fallbackCover={data.content.cover_url ?? null} />}
     </VideoShell>
   );
 }
