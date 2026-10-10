@@ -39,18 +39,19 @@ const kindOf = (u: string): Kind =>
 const rank: Record<Kind, number> = { file: 0, hls: 1, embed: 2 };
 
 const BLOCKED = /zilla-networks\.com|animeav1\.uns\.bio|voe\.sx/i;
+const TIO = /^https:\/\/v\.tioanime\.com\/embed\.php/i;
 
 function PlayerPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(episodeQuery(id));
-  const all = useMemo(
-    () =>
-      [...(data?.playback_urls ?? [])]
-        .filter((u) => /^https?:\/\//i.test(u) && !BLOCKED.test(u))
-        .map((u) => ({ url: u.replace(/#av-lang=dub$/, ""), dub: /#av-lang=dub$/.test(u) }))
-        .sort((a, b) => rank[kindOf(a.url)] - rank[kindOf(b.url)]),
-    [data],
-  );
+  const all = useMemo(() => {
+    let urls = [...(data?.playback_urls ?? [])].filter((u) => /^https?:\/\//i.test(u) && !BLOCKED.test(u));
+    // TioAnime: keep only its own players (the ones that work).
+    if (urls.some((u) => TIO.test(u))) urls = urls.filter((u) => TIO.test(u));
+    return urls
+      .map((u) => ({ url: u.replace(/#av-lang=dub$/, ""), dub: /#av-lang=dub$/.test(u) }))
+      .sort((a, b) => rank[kindOf(a.url)] - rank[kindOf(b.url)]);
+  }, [data]);
   const hasDub = all.some((s) => s.dub);
   const hasSub = all.some((s) => !s.dub);
   const [lang, setLang] = useState<"sub" | "dub">("sub");
