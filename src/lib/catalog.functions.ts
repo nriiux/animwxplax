@@ -136,3 +136,30 @@ export const getSeriesInfo = createServerFn({ method: "GET" })
     const { findSeriesInfo } = await import("./series-info.server");
     return findSeriesInfo(data.title);
   });
+
+export const translateTexts = createServerFn({ method: "POST" })
+  .inputValidator((d: { lang: string; texts: string[] }) => z.object({ lang: z.string().min(2).max(8), texts: z.array(z.string().max(2000)).max(60) }).parse(d))
+  .handler(async ({ data }) => {
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key || !data.texts.length) return data.texts;
+    try {
+      const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash-lite",
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: `Translate each UI string of an anime streaming app into the language with code "${data.lang}". Keep anime titles, character names, brand names (AniVell, Instagram, Sam Takumi), numbers and punctuation unchanged. Reply only JSON: {"t":[...]} with the same count and order.` },
+            { role: "user", content: JSON.stringify(data.texts) },
+          ],
+        }),
+      });
+      if (!r.ok) return data.texts;
+      const j: any = await r.json();
+      const out = JSON.parse(j.choices?.[0]?.message?.content ?? "{}").t;
+      return Array.isArray(out) && out.length === data.texts.length ? out.map((x: unknown, i: number) => (typeof x === "string" && x ? x : data.texts[i]!)) : data.texts;
+    } catch {
+      return data.texts;
+    }
+  });
