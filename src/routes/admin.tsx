@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "@/components/app-icons";
 import { ApiTab } from "@/components/admin-api";
 import { SyncTab } from "@/components/admin-sync";
-import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
+import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck, DevBanner } from "@/components/admin-icons";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -204,6 +204,8 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
+
+      <DevBanner tab={tab} title={({ video: "Escanear video", library: "Biblioteca", movies: "Series", sources: "Fuentes", repos: "Sincronizar", add: "API", } as Record<string, string>)[tab] ?? "Admin"} />
 
       {tab === "add" && <ApiTab token={token} onAuthError={onLogout} />}
 

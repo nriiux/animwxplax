@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "@/components/app-icons";
+import { IcCheck, IcSearch } from "@/components/admin-icons";
 import { listSyncSeries, setAutoSync, syncSeriesNow } from "@/lib/admin.functions";
 import { getCatalogItem } from "@/lib/catalog.functions";
 
@@ -19,6 +20,7 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
   const [eps, setEps] = useState<Record<string, Eps>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [q, setQ] = useState("");
 
   const fail = useCallback((e: unknown) => { if (/Unauthorized|expired/i.test((e as Error).message)) onAuthError(); else setMsg((e as Error).message); }, [onAuthError]);
   const load = useCallback(async () => { try { setRows(await list({ data: { token } })); } catch (e) { fail(e); } }, [list, token, fail]);
@@ -59,23 +61,24 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
         <div><h2>Sincronizar</h2><p className="admin-hint">{marked} series marcadas · se revisan solo el día elegido</p></div>
         {selecting ? (
           <div className="sync-actions">
-            <button className="admin-button ghost" onClick={() => setSelecting(false)}>Cancelar</button>
-            <button className="admin-button" disabled={busy === "save"} onClick={commit}>{busy === "save" ? "Guardando…" : `Guardar (${draft.size})`}</button>
+            <button className="sync-pill" onClick={() => setSelecting(false)}>Cancelar</button>
+            <button className="sync-pill" data-primary disabled={busy === "save"} onClick={commit}><IcCheck />{busy === "save" ? "…" : draft.size}</button>
           </div>
-        ) : <button className="admin-button" onClick={startSelect} disabled={!rows?.length}>Seleccionar</button>}
+        ) : <button className="sync-pill" onClick={startSelect} disabled={!rows?.length}>Seleccionar</button>}
       </div>
+      <label className="sync-search"><IcSearch /><input type="search" placeholder="Buscar serie" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       {msg && <p className="admin-ok">{msg}</p>}
       {!rows && <p className="catalog-note"><Loader2 className="spin" /> Cargando…</p>}
       {rows?.length === 0 && <p className="catalog-note">Aún no hay series.</p>}
       <div className="sync-list">
-        {rows?.map((r) => {
+        {rows?.filter((r) => r.title.toLowerCase().includes(q.trim().toLowerCase())).map((r) => {
           const checked = selecting ? draft.has(r.id) : r.auto;
           return (
             <div key={r.id} className="sync-item" data-on={checked}>
               <div className="sync-row">
                 <button className="sync-cover" aria-label={`Ver episodios de ${r.title}`} onClick={() => selecting ? (draft.has(r.id) ? setDraft((s) => { const n = new Map(s); n.delete(r.id); return n; }) : setAsk({ id: r.id, title: r.title, days: r.days.length ? r.days : [6] })) : void toggleOpen(r.id)}>
                   {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span />}
-                  {selecting && <i className="sync-check" data-on={checked}>{checked ? "✓" : ""}</i>}
+                  {selecting && <i className="sync-check" data-on={checked}>{checked ? <IcCheck /> : null}</i>}
                 </button>
                 <div className="sync-copy">
                   <strong>{r.title}</strong>
@@ -83,7 +86,7 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
                   {r.last && <span>Última revisión: {new Date(r.last).toLocaleString()}</span>}
                 </div>
                 {!selecting && r.auto && (
-                  <button className="admin-button ghost sync-now" disabled={busy === r.id} onClick={() => scanNow(r.id)}>{busy === r.id ? "…" : "Revisar"}</button>
+                  <button className="sync-pill sync-now" disabled={busy === r.id} onClick={() => scanNow(r.id)}>{busy === r.id ? "…" : "Revisar"}</button>
                 )}
               </div>
               {open === r.id && !selecting && (
@@ -107,8 +110,8 @@ export function SyncTab({ token, onAuthError }: { token: string; onAuthError: ()
               ))}
             </div>
             <div className="sync-actions">
-              <button className="admin-button ghost" onClick={() => setAsk(null)}>Cancelar</button>
-              <button className="admin-button" disabled={!ask.days.length} onClick={() => { setDraft((s) => new Map(s).set(ask.id, ask.days)); setAsk(null); }}>Confirmar</button>
+              <button className="sync-pill" onClick={() => setAsk(null)}>Cancelar</button>
+              <button className="sync-pill" data-primary disabled={!ask.days.length} onClick={() => { setDraft((s) => new Map(s).set(ask.id, ask.days)); setAsk(null); }}>Confirmar</button>
             </div>
           </div>
         </div>
