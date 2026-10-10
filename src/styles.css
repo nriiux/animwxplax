@@ -938,3 +938,76 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 .splash-kicker { animation-delay: .6s !important; } .splash-title { animation-delay: .8s !important; } .splash-tag { animation-delay: 1.1s !important; } .splash-feats { animation-delay: 1.35s !important; }
 .player-nav + .player-title { margin: 1rem 0 0.4rem; }
 .player-nav + .player-title h1 { font-size: 1.05rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Welcome v3: faster, smoother */
+.splash.splash-out { animation: sp-out .5s cubic-bezier(.4,0,.2,1) forwards !important; }
+.splash-glow, .splash-girl, .splash-kicker, .splash-title, .splash-tag, .splash-feats, .splash-enter, .splash-ig, .splash-legal { animation-duration: .7s !important; }
+.splash-girl { animation-delay: 0s !important; } .splash-ig { animation-delay: .1s !important; }
+.splash-kicker { animation-delay: .15s !important; } .splash-title { animation-delay: .25s !important; } .splash-tag { animation-delay: .35s !important; }
+.splash-feats { animation-delay: .45s !important; } .splash-enter { animation-delay: .55s !important; }
+.splash-title { font-size: 3.2rem; }
+.splash-feats div { border-radius: 1rem; width: 4.8rem; padding: .75rem 0; }
+.splash-enter { height: 3.2rem; margin-top: 1.2rem; }
+.splash-legal { margin-top: .8rem; font-size: .72rem; color: var(--ice-deep); opacity: .75; animation: sp-fade .7s ease .65s both; }
+.splash-legal button { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; color: inherit; }
+.splash-terms { position: absolute; inset: 0; z-index: 10; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 3.6rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem); background: color-mix(in oklab, var(--ice-light) 92%, transparent); backdrop-filter: blur(20px); color: var(--ice-deep); animation: sp-fade .3s ease both; }
+.splash-terms h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; }
+.splash-terms ol { display: grid; gap: .85rem; font-size: .88rem; line-height: 1.5; padding-left: 1.1rem; list-style: decimal; }
+.splash-terms-x { position: absolute; top: calc(env(safe-area-inset-top) + 1rem); right: 1.1rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; background: rgb(255 255 255 / .6); }
+.splash-terms-x svg { width: 1.2rem; height: 1.2rem; }
+.splash-terms .splash-enter { animation: none; margin: 1.6rem auto 0; }
+
+/* Prev / Next v3 */
+.player-nav { grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem; }
+.player-nav a, .player-nav span { height: 2.9rem; padding: 0 1rem; border-radius: 999px; font-size: .9rem; font-weight: 650; background: color-mix(in oklab, var(--foreground) 9%, transparent); border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); transition: transform .15s ease, background .2s ease; }
+.player-nav .pn-next { background: var(--primary); color: var(--primary-foreground); border-color: transparent; box-shadow: 0 8px 22px -12px var(--primary); }
+.player-nav span { opacity: .35; filter: none; }
+.player-nav a:active { transform: scale(.96); }
+
+/* Series info */
+.si { margin-top: 1.4rem; display: grid; gap: .9rem; padding-bottom: 1rem; }
+.si-skel { margin-top: 1.4rem; height: 9rem; border-radius: 1rem; background: color-mix(in oklab, var(--foreground) 6%, transparent); animation: pulse 1.4s ease infinite; }
+.si-head { display: flex; gap: .9rem; align-items: center; }
+.si-cover { width: 5.4rem; aspect-ratio: 2/3; object-fit: cover; border-radius: .7rem; flex: none; background: var(--muted); display: grid; place-items: center; }
+.si-head-text { min-width: 0; display: grid; gap: .45rem; }
+.si-head-text h2 { font-size: 1.1rem; font-weight: 800; line-height: 1.25; }
+.si-badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+.si-badges span, .si-genres span { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 650; padding: .25rem .55rem; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.si-badges svg, .si-studio svg, .si-h svg { width: .85rem; height: .85rem; color: var(--primary); }
+.si-studio { display: flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--muted-foreground); }
+.si-genres { display: flex; flex-wrap: wrap; gap: .35rem; }
+.si-genres span { color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); }
+.si-desc { font-size: .86rem; line-height: 1.55; color: var(--muted-foreground); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.si-h { display: flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-top: .5rem; }
+.si-chars { display: flex; gap: .9rem; overflow-x: auto; padding: .2rem .1rem .4rem; scrollbar-width: none; }
+.si-char { flex: none; width: 4.6rem; display: grid; justify-items: center; gap: .4rem; --ring: var(--primary); }
+.si-avatar { width: 4.2rem; height: 4.2rem; border-radius: 999px; padding: 2px; background: var(--ring); display: grid; place-items: center; transition: transform .2s ease; }
+.si-char:active .si-avatar { transform: scale(.94); }
+.si-avatar img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; border: 2px solid var(--background); }
+.si-char small { font-size: .7rem; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.si-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-radius: .9rem; overflow: hidden; background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+.si-stats div { background: var(--background); padding: .7rem .8rem; }
+.si-stats dt, .si-facts dt { font-size: .68rem; color: var(--muted-foreground); text-transform: uppercase; letter-spacing: .08em; }
+.si-stats dd { font-size: .9rem; font-weight: 700; margin-top: .15rem; }
+.si-src { font-size: .68rem; color: var(--muted-foreground); }
+.si-dev { display: flex; gap: .8rem; align-items: center; }
+.si-dev video { width: 3.4rem; height: 3.4rem; border-radius: 999px; object-fit: cover; flex: none; border: 2px solid var(--primary); }
+.si-dev strong { display: flex; align-items: center; gap: .3rem; font-size: .92rem; }
+.si-dev strong svg { width: .9rem; height: .9rem; color: var(--primary); }
+.si-dev p { font-size: .78rem; line-height: 1.45; color: var(--muted-foreground); margin-top: .2rem; }
+.si-sheet { position: fixed; inset: 0; z-index: 200; background: var(--background); overflow-y: auto; animation: sp-fade .25s ease both; }
+.si-sheet-body { padding: calc(env(safe-area-inset-top) + 3.8rem) 1.4rem calc(env(safe-area-inset-bottom) + 2rem); display: grid; justify-items: center; gap: .6rem; max-width: 36rem; margin: 0 auto; }
+.si-x { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top) + .9rem); right: 1rem; width: 2.5rem; height: 2.5rem; border-radius: 999px; display: grid; place-items: center; background: color-mix(in oklab, var(--foreground) 14%, transparent); backdrop-filter: blur(12px); color: var(--foreground); }
+.si-x svg { width: 1.2rem; height: 1.2rem; }
+.si-big { --ring: var(--primary); width: 8.5rem; height: 8.5rem; border-radius: 999px; padding: 3px; background: var(--ring); }
+.si-big img { width: 100%; height: 100%; object-fit: cover; border-radius: 999px; border: 3px solid var(--background); }
+.si-sheet h2 { font-size: 1.4rem; font-weight: 800; text-align: center; }
+.si-native { color: var(--muted-foreground); font-size: .85rem; }
+.si-facts { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .6rem; }
+.si-facts div { padding: .65rem .75rem; border-radius: .8rem; background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+.si-facts dd { font-size: .85rem; font-weight: 650; margin-top: .15rem; word-break: break-word; }
+.si-sheet h3 { justify-self: start; display: flex; gap: .4rem; align-items: center; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-top: .8rem; }
+.si-sheet h3 svg { width: .9rem; height: .9rem; color: var(--primary); }
+.si-about { font-size: .88rem; line-height: 1.6; color: var(--muted-foreground); white-space: pre-line; justify-self: start; }
+.si-full { position: fixed; inset: 0; z-index: 300; background: oklch(0 0 0 / .94); display: grid; place-items: center; padding: 1rem; animation: sp-fade .2s ease both; }
+.si-full img { max-width: 100%; max-height: 90dvh; object-fit: contain; border-radius: .6rem; }
+@keyframes pulse{50%{opacity:.5}}

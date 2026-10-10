@@ -129,3 +129,10 @@ export const getSeriesExtras = createServerFn({ method: "GET" })
     const { findSeriesExtras } = await import("./cover-lookup.server");
     return findSeriesExtras(data.title);
   });
+
+export const getSeriesInfo = createServerFn({ method: "GET" })
+  .inputValidator((d: { title: string }) => z.object({ title: z.string().min(1).max(300) }).parse(d))
+  .handler(async ({ data }) => {
+    const { findSeriesInfo } = await import("./series-info.server");
+    return findSeriesInfo(data.title);
+  });
