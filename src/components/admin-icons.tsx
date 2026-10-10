@@ -51,7 +51,7 @@ const SNIPPETS: Record<string, { file: string; lines: [string, string][] }> = {
 
 /** Decorative code illustration shown at the top of each admin tab. */
 export function DevBanner({ tab, title }: { tab: string; title: string }) {
-  const s = SNIPPETS[tab] ?? SNIPPETS.video!;
+  const s = SNIPPETS[tab] ?? SNIPPETS["video"]!;
   return (
     <div className="dev-banner" aria-hidden>
       <div className="dev-bar"><i /><i /><i /><span>{s.file}</span></div>
