@@ -28,7 +28,7 @@ function parseChar(desc: string | null) {
 const Q = `query($s:String){Media(search:$s,type:ANIME){title{romaji english} synonyms description(asHtml:false) genres seasonYear format status episodes averageScore coverImage{extraLarge}
 studios(isMain:true){nodes{name}} nextAiringEpisode{episode airingAt}
 relations{edges{relationType node{type status title{romaji} startDate{year month day}}}}
-characters(role:MAIN,perPage:8,sort:[ROLE,RELEVANCE]){nodes{id name{full native} image{large} age gender dateOfBirth{month day} description(asHtml:false)}}}}`;
+characters(perPage:8,sort:[ROLE,RELEVANCE]){nodes{id name{full native} image{large} age gender dateOfBirth{month day} description(asHtml:false)}}}}`;
 
 async function anilist(q: string): Promise<SeriesInfo | null> {
   const r = await j("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: Q, variables: { s: q } }) });
@@ -60,7 +60,7 @@ async function jikan(q: string): Promise<SeriesInfo | null> {
     source: "MyAnimeList", title: d.title_english || d.title, cover: d.images?.webp?.large_image_url ?? null, description: strip(d.synopsis),
     genres: (d.genres ?? []).map((g: any) => g.name), year: d.year ?? d.aired?.prop?.from?.year ?? null, format: d.type ?? null, status,
     episodes: d.episodes ?? null, score: d.score ?? null, studio: d.studios?.[0]?.name ?? null, nextEpisode: null, nextSeason: null,
-    characters: (ch?.data ?? []).filter((c: any) => c.role === "Main").slice(0, 8).map((c: any) => ({
+    characters: (ch?.data ?? []).sort((a: any, b: any) => (a.role === "Main" ? 0 : 1) - (b.role === "Main" ? 0 : 1)).slice(0, 8).map((c: any) => ({
       id: `mal${c.character?.mal_id}`, name: c.character?.name, native: null, image: c.character?.images?.webp?.image_url ?? null, age: null, gender: null, birthday: null, fields: [], about: null,
     })),
   };
