@@ -35,6 +35,75 @@ export type Database = {
         }
         Relationships: []
       }
+      api_logs: {
+        Row: {
+          created_at: string
+          endpoint: string
+          id: string
+          latency_ms: number | null
+          note: string | null
+          provider: string | null
+          status: number | null
+        }
+        Insert: {
+          created_at?: string
+          endpoint: string
+          id?: string
+          latency_ms?: number | null
+          note?: string | null
+          provider?: string | null
+          status?: number | null
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          id?: string
+          latency_ms?: number | null
+          note?: string | null
+          provider?: string | null
+          status?: number | null
+        }
+        Relationships: []
+      }
+      api_providers: {
+        Row: {
+          active: boolean
+          audio: string
+          base_url: string
+          created_at: string
+          id: string
+          last_checked_at: string | null
+          last_status: string
+          name: string
+          priority: number
+          provider_path: string
+        }
+        Insert: {
+          active?: boolean
+          audio?: string
+          base_url: string
+          created_at?: string
+          id?: string
+          last_checked_at?: string | null
+          last_status?: string
+          name: string
+          priority?: number
+          provider_path: string
+        }
+        Update: {
+          active?: boolean
+          audio?: string
+          base_url?: string
+          created_at?: string
+          id?: string
+          last_checked_at?: string | null
+          last_status?: string
+          name?: string
+          priority?: number
+          provider_path?: string
+        }
+        Relationships: []
+      }
       api_rejections: {
         Row: {
           created_at: string
