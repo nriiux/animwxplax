@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid } from "@/components/app-icons";
+import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid, Monitor } from "@/components/app-icons";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { AniVellPlayer, EpisodeGridSheet } from "@/components/anivell-player";
@@ -119,8 +119,9 @@ function PlayerPage() {
           {sources.length > 1 && (
             <div className="player-servers">
               {sources.map((s, i) => (
-                <button key={s} className="player-chip" data-active={i === active} onClick={() => setActive(i)}>
-                  {serverName(s, i)}
+                <button key={s} className="player-srv" data-active={i === active} onClick={() => setActive(i)}>
+                  <Monitor aria-hidden="true" />
+                  <span>Servidor {i + 1}</span>
                 </button>
               ))}
             </div>
@@ -140,14 +141,7 @@ function PlayerPage() {
   );
 }
 
-function serverName(u: string, i: number) {
-  try {
-    const h = new URL(u).hostname.replace(/^(www|embed|player|cdn)\./, "").split(".")[0] ?? "";
-    return h.length >= 2 && h.length <= 10 ? h.toUpperCase() : `${i + 1}`;
-  } catch {
-    return `${i + 1}`;
-  }
-}
+
 
 function Player({ src }: { src: string }) {
   return (
