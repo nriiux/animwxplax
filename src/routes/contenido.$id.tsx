@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { House, Film, Heart, LayoutGrid, List, Play } from "@/components/app-icons";
+import { House, Film, Heart, LayoutGrid, List, Play, Layers, Clapperboard } from "@/components/app-icons";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery, extrasQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
@@ -42,7 +42,7 @@ function ChapterList({ episodes, cover, images }: { episodes: Ep[]; cover: strin
   return (
     <section className="chapters">
       <div className="chapters-head">
-        <h2>{t("chapters")}</h2>
+        <h2><Clapperboard aria-hidden="true" className="chapters-ico" />{t("chapters")}</h2>
         <div className="chapters-toggle">
           <button aria-label={t("list")} data-active={!grid} onClick={() => setGrid(false)}><List /></button>
           <button aria-label={t("grid")} data-active={grid} onClick={() => setGrid(true)}><LayoutGrid /></button>
@@ -50,14 +50,23 @@ function ChapterList({ episodes, cover, images }: { episodes: Ep[]; cover: strin
       </div>
       {seasons.length > 1 && (
         <div className="season-tabs" role="tablist">
-          {seasons.map((n) => (
-            <button key={n} role="tab" aria-selected={n === season} data-active={n === season} onClick={() => setSeason(n)}>
-              T{n}
-            </button>
-          ))}
+          {seasons.map((n) => {
+            const count = episodes.filter((e) => (e.season ?? 1) === n).length;
+            const done = episodes.filter((e) => (e.season ?? 1) === n && progress[e.id] === "done").length;
+            return (
+              <button key={n} role="tab" aria-selected={n === season} data-active={n === season} onClick={() => setSeason(n)}>
+                <span className="st-ico"><Layers aria-hidden="true" /></span>
+                <span className="st-text">
+                  <b>Temporada {n}</b>
+                  <small>{count} {t("chaptersCount")}</small>
+                </span>
+                <i className="st-bar" style={{ ["--p" as string]: `${count ? (done / count) * 100 : 0}%` }} />
+              </button>
+            );
+          })}
         </div>
       )}
-      <p className="chapters-meta">{shown.length} {t("chaptersCount")}</p>
+      <p className="chapters-meta"><Play aria-hidden="true" />{seasons.length > 1 ? `Temporada ${season} · ` : ""}{shown.length} {t("chaptersCount")}</p>
       <div className={grid ? "chapters-grid" : "chapters-list"}>
         {shown.map((e, n) => {
           const img = images.length ? images[(Math.max(e.chapter, 1) - 1) % images.length] : cover;
@@ -145,27 +154,21 @@ function ContentPage() {
 }
 
 const Ico = {
-  spark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.2c.4 3.6 1.9 5.9 5.6 6.4-3.7.6-5.2 2.9-5.6 6.4-.4-3.5-1.9-5.8-5.6-6.4 3.7-.5 5.2-2.8 5.6-6.4Z" fill="currentColor" fillOpacity=".18"/><path d="M18.6 15.4c.2 1.6.9 2.5 2.4 2.8-1.5.3-2.2 1.2-2.4 2.8-.2-1.6-.9-2.5-2.4-2.8 1.5-.3 2.2-1.2 2.4-2.8Z"/></svg>,
-  tv: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2.8" y="6" width="18.4" height="12.6" rx="3"/><path d="m8.6 2.8 3.4 3.2 3.4-3.2M7.5 21.2h9"/><path d="M10.3 9.9v4.8l4.1-2.4-4.1-2.4Z" fill="currentColor"/></svg>,
-  stack: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="8.4" width="15" height="12" rx="2.6"/><path d="M6.4 5.4h11.2a2.6 2.6 0 0 1 2.6 2.6v8.6" opacity=".6"/><path d="M9.4 12v4.6l3.8-2.3L9.4 12Z" fill="currentColor"/></svg>,
+  series: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7.5 3.5h9" opacity=".55"/><path d="M5.5 6.5h13" opacity=".8"/><path d="M20.5 13v4.5a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5V12A2.5 2.5 0 0 1 6 9.5h12"/><path d="M10.4 12.3v4.4l3.8-2.2-3.8-2.2Z" fill="currentColor"/></svg>,
 };
 
 function Description({ text, kind, count, seasons }: { text: string | null; kind: string; count: number; seasons: number }) {
   const [open, setOpen] = useState(false);
   if (!text) return null;
   const clean = text.trim();
-  const m = clean.match(/^.+?[.!?](\s|$)/);
-  const lead = m && m[0].length < clean.length ? m[0] : "";
-  const rest = clean.slice(lead.length);
   return (
     <div className="cd-box">
       <div className="cd-meta">
-        <b className="cd-new">{Ico.spark}Nuevo</b>
-        <span>{Ico.tv}{kind === "movie" ? "Película" : "Serie"}</span>
-        {count > 0 && <span>{Ico.stack}{seasons > 1 ? `${seasons} temporadas` : `${count} capítulos`}</span>}
+        <span className="cd-chip">{kind === "movie" ? <Film aria-hidden="true" /> : Ico.series}{kind === "movie" ? "Película" : "Serie"}</span>
+        {count > 0 && <span className="cd-chip"><Layers aria-hidden="true" />{seasons > 1 ? `${seasons} temporadas` : `${count} capítulos`}</span>}
         <i className="cd-hd">HD</i>
       </div>
-      <p className="content-description" data-open={open}>{lead && <span className="cd-lead">{lead}</span>}{rest}</p>
+      <p className="content-description" data-open={open}>{clean}</p>
       {clean.length > 220 && <button type="button" className="cd-more" onClick={() => setOpen((v) => !v)}>{open ? "Ver menos" : "Ver más"}</button>}
     </div>
   );
