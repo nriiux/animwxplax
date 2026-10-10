@@ -112,6 +112,6 @@ async function fillCharacters(info: SeriesInfo) {
 export async function findSeriesInfo(name: string): Promise<SeriesInfo | null> {
   const q = cleanAnimeName(name);
   if (q.length < 2) return null;
-  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) { await fillCharacters(r); return r; } }
+  for (const f of [anilist, jikan, kitsu]) { const r = await f(q); if (r) { if (!r.characters.length && f !== jikan) r.characters = (await jikan(q))?.characters ?? []; await fillCharacters(r); return r; } }
   return null;
 }
