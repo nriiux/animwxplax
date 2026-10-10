@@ -98,11 +98,24 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const railBase = useRef<Set<string>>(new Set());
   const selectedRef = useRef<Set<string>>(new Set());
   selectedRef.current = selected;
-  const railPick = (y: number) => {
+  const [askDelete, setAskDelete] = useState<string[] | null>(null);
+  const railY = useRef(0);
+  const railRaf = useRef(0);
+  const railLoop = () => {
+    if (railStart.current === null) return;
+    const y = railY.current, h = window.innerHeight, edge = 110;
+    let v = 0;
+    if (y > h - edge - 80) v = Math.min(14, ((y - (h - edge - 80)) / edge) * 14);
+    else if (y < edge) v = -Math.min(14, ((edge - y) / edge) * 14);
+    if (v) { window.scrollBy(0, v); railPick(y); }
+    railRaf.current = requestAnimationFrame(railLoop);
+  };
+  const railPick = (cy: number) => {
+    const y = cy + window.scrollY;
     const a = Math.min(railStart.current ?? y, y), b = Math.max(railStart.current ?? y, y);
     const rows = railWrap.current?.querySelectorAll<HTMLElement>("[data-sel-id]") ?? [];
     const n = new Set<string>();
-    rows.forEach((r) => { const rc = r.getBoundingClientRect(); if (rc.bottom >= a && rc.top <= b) n.add(r.dataset["selId"]!); });
+    rows.forEach((r) => { const rc = r.getBoundingClientRect(); if (rc.bottom + window.scrollY >= a && rc.top + window.scrollY <= b) n.add(r.dataset["selId"]!); });
     selectedRef.current = n;
     setSelected(n);
     if (navigator.vibrate && n.size !== railBase.current.size) navigator.vibrate(8);
@@ -264,22 +277,19 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
               onPointerDown={(e) => {
                 e.preventDefault();
                 (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-                railStart.current = e.clientY; railBase.current = new Set();
+                railStart.current = e.clientY + window.scrollY; railBase.current = new Set();
+                railY.current = e.clientY;
                 railPick(e.clientY);
+                cancelAnimationFrame(railRaf.current); railRaf.current = requestAnimationFrame(railLoop);
               }}
-              onPointerMove={(e) => { if (railStart.current !== null) railPick(e.clientY); }}
-              onPointerUp={async () => {
+              onPointerMove={(e) => { if (railStart.current !== null) { railY.current = e.clientY; railPick(e.clientY); } }}
+              onPointerUp={() => {
                 if (railStart.current === null) return;
-                railStart.current = null;
+                railStart.current = null; cancelAnimationFrame(railRaf.current);
                 const ids = [...selectedRef.current];
-                if (!ids.length) return;
-                await new Promise((r) => setTimeout(r, 120));
-                if (!confirm(`¿Eliminar ${ids.length} fuente${ids.length > 1 ? "s" : ""} y su contenido?`)) return;
-                setBusy(true);
-                for (const id of ids) { try { await guard(del({ data: { token, id } })); } catch { /* sigue con las demás */ } }
-                setSelected(new Set()); setBusy(false); void refresh();
+                if (ids.length) setAskDelete(ids);
               }}
-              onPointerCancel={() => (railStart.current = null)}
+              onPointerCancel={() => { railStart.current = null; cancelAnimationFrame(railRaf.current); }}
             ><span className="src-rail-grip" /></div>
           )}
           <div className="settings-group"
@@ -340,6 +350,22 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
             })}
           </div>
           </div>
+          {askDelete && (
+            <div className="src-ask" role="dialog" aria-modal="true" onClick={() => !busy && setAskDelete(null)}>
+              <div className="src-ask-card" onClick={(e) => e.stopPropagation()}>
+                <strong>¿Eliminar {askDelete.length} fuente{askDelete.length > 1 ? "s" : ""}?</strong>
+                <span>También se borrará su contenido. No se puede deshacer.</span>
+                <div className="src-ask-btns">
+                  <button disabled={busy} onClick={() => { setAskDelete(null); setSelected(new Set()); }}>Cancelar</button>
+                  <button className="danger" disabled={busy} onClick={async () => {
+                    setBusy(true);
+                    for (const id of askDelete) { try { await del({ data: { token, id } }); } catch { /* sigue con las demás */ } }
+                    setAskDelete(null); setSelected(new Set()); setBusy(false); void refresh();
+                  }}>{busy ? <Loader2 className="animate-spin" /> : <Trash2 />}Eliminar</button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 
