@@ -3,6 +3,8 @@ import { translateTexts } from "./catalog.functions";
 
 // Translates every visible text in the app (including hardcoded strings) into the chosen language.
 const orig = new WeakMap<Text, string>();
+// Last value this script wrote/saw on each node, so changes made by React are detected reliably.
+const seen = new WeakMap<Text, string>();
 const SKIP = "script,style,input,textarea,code,[data-no-translate],.splash-title,.player-title h1,.si-head-text h2,.si-char small,.si-sheet h2";
 const shouldTranslate = (s: string) => /\p{L}{2}/u.test(s) && s.trim().length < 2000;
 
@@ -33,13 +35,13 @@ export function useAutoTranslate(lang: string) {
       for (const t of nodes()) {
         const cur = t.nodeValue ?? "";
         let src = orig.get(t);
-        // React changed the text: treat the new value as the source.
-        if (src === undefined || (cur !== src && cur !== cache[src.trim()] && !cur.includes(cache[src.trim()] ?? "\u0000"))) { src = cur; orig.set(t, cur); }
+        // React (or a language switch) changed the text: treat the new value as the source.
+        if (src === undefined || cur !== seen.get(t)) { src = cur; orig.set(t, cur); }
+        seen.set(t, cur);
         const key = src.trim();
         if (!shouldTranslate(key)) continue;
-        if (lang === "__off") { if (cur !== src) t.nodeValue = src; continue; }
         const tr = cache[key];
-        if (tr) { const v = src.replace(key, tr); if (cur !== v) t.nodeValue = v; }
+        if (tr) { const v = src.replace(key, tr); if (cur !== v) t.nodeValue = v; seen.set(t, v); }
         else if ((tries.get(key) ?? 0) < 3) pending.add(key);
       }
       applying = false;
@@ -61,7 +63,8 @@ export function useAutoTranslate(lang: string) {
       apply();
     };
 
-    const restore = () => { for (const t of nodes()) { const s = orig.get(t); if (s !== undefined && t.nodeValue !== s) t.nodeValue = s; } };
+    // Undo only our own translations; text React already replaced is left alone.
+    const restore = () => { for (const t of nodes()) { const s = orig.get(t); if (s !== undefined && t.nodeValue === seen.get(t) && t.nodeValue !== s) { t.nodeValue = s; seen.set(t, s); } } };
     if (!lang) return;
     // Spanish is the base language of most hardcoded text, but some is English, so translate for every language.
     apply();
