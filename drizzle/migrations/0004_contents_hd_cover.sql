@@ -1,0 +1,1 @@
+ALTER TABLE public.contents ADD COLUMN IF NOT EXISTS hd_cover_url text, ADD COLUMN IF NOT EXISTS hd_checked_at timestamptz;

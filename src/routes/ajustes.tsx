@@ -440,7 +440,7 @@ function SettingsPage() {
             </div>
             <span className="lang-select">
               <Languages aria-hidden="true" />
-              <select aria-label={t("language")} value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
+              <select data-no-translate aria-label={t("language")} value={prefs.lang} onChange={(e) => setPref("lang", e.target.value)}>
                 {LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>{l.name}</option>
                 ))}

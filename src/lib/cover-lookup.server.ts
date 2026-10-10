@@ -132,3 +132,12 @@ export async function findSeriesExtras(name: string): Promise<{ images: string[]
     description: stripHtml(al?.description) ?? stripHtml(jk?.synopsis) ?? stripHtml(kt?.synopsis),
   };
 }
+
+// Full-HD-first poster: queries AniList, Jikan and Kitsu and keeps the largest matching image.
+// Kitsu "original" posters are usually the biggest, then AniList extraLarge, then Jikan large.
+export async function findHdCover(name: string): Promise<string | null> {
+  const q = cleanAnimeName(name);
+  if (q.length < 2) return null;
+  const [a, j, k] = await Promise.all([anilist(q), jikan(q), kitsu(q)]);
+  return [k, a, j].find((u): u is string => !!u && /^https:\/\//.test(u)) ?? null;
+}

@@ -585,10 +585,25 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 @keyframes tut-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes tut-step { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-.season-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 10px; scrollbar-width: none; }
+.season-tabs { display: flex; gap: 10px; overflow-x: auto; margin: 8px -2px 12px; padding: 2px; scrollbar-width: none; scroll-snap-type: x mandatory; }
 .season-tabs::-webkit-scrollbar { display: none; }
-.season-tabs button { flex: none; padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--secondary); color: var(--muted-foreground); border: 1px solid var(--border); transition: background .25s, color .25s; }
-.season-tabs button[data-active="true"] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+.season-tabs button { position: relative; flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 10px; min-width: 148px; padding: 10px 14px 12px 10px; border-radius: 16px; text-align: left; overflow: hidden; background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--muted-foreground); border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); transition: background .3s, color .3s, border-color .3s, transform .2s; }
+.season-tabs button:active { transform: scale(.97); }
+.season-tabs .st-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.season-tabs .st-ico svg { width: 18px; height: 18px; }
+.season-tabs .st-text { display: flex; flex-direction: column; line-height: 1.2; }
+.season-tabs .st-text b { font-size: 14px; font-weight: 700; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+.season-tabs .st-text small { font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+.season-tabs .st-bar { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+.season-tabs .st-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: inherit; background: var(--primary); }
+.season-tabs button[data-active="true"] { background: color-mix(in oklab, var(--primary) 16%, transparent); border-color: color-mix(in oklab, var(--primary) 55%, transparent); color: var(--foreground); }
+.season-tabs button[data-active="true"] .st-ico { background: var(--primary); color: var(--primary-foreground); }
+.season-tabs button[data-active="true"] .st-text b { color: var(--foreground); }
+.chapters-head h2 { display: inline-flex; align-items: center; gap: 8px; }
+.chapters-head .chapters-ico { width: 22px; height: 22px; color: var(--primary); }
+.chapters-meta { display: flex; align-items: center; gap: 6px; }
+.chapters-meta svg { width: 13px; height: 13px; }
+.cd-chip { padding: 4px 10px 4px 8px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 7%, transparent); border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent); }
 .movie-list { margin-top: 0.7rem; }
 .movie-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.7rem 0.85rem; border: 0; border-bottom: 1px solid var(--color-divider); background: none; color: var(--color-foreground); text-align: left; cursor: pointer; }
 .movie-row:last-child { border-bottom: 0; }
@@ -902,7 +917,6 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 :root { --desc-accent: oklch(0.64 0.22 25); }
 .cd-box { margin: 14px 0 6px; }
 .cd-box .content-description { margin: 0; }
-.cd-lead { color: var(--desc-accent); font-weight: 600; }
 
 .cd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: color-mix(in oklab, var(--foreground) 78%, transparent); }
 .cd-meta > * { display: inline-flex; align-items: center; gap: 6px; }
