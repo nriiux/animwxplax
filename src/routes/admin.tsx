@@ -93,6 +93,21 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const dragMode = useRef<boolean | null>(null);
+  const railWrap = useRef<HTMLDivElement>(null);
+  const railStart = useRef<number | null>(null);
+  const railBase = useRef<Set<string>>(new Set());
+  const selectedRef = useRef<Set<string>>(new Set());
+  selectedRef.current = selected;
+  const railPick = (y: number) => {
+    const a = Math.min(railStart.current ?? y, y), b = Math.max(railStart.current ?? y, y);
+    const rows = railWrap.current?.querySelectorAll<HTMLElement>("[data-sel-id]") ?? [];
+    const n = new Set<string>();
+    rows.forEach((r) => { const rc = r.getBoundingClientRect(); if (rc.bottom >= a && rc.top <= b) n.add(r.dataset["selId"]!); });
+    selectedRef.current = n;
+    setSelected(n);
+    if (navigator.vibrate && n.size !== railBase.current.size) navigator.vibrate(8);
+    railBase.current = n;
+  };
 
   const guard = useCallback(async <T,>(p: Promise<T>) => {
     try { return await p; } catch (e) {
@@ -243,6 +258,30 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
               )}
             </div>
           )}
+          <div className="src-rail-wrap" ref={railWrap}>
+          {sources.length > 0 && (
+            <div className="src-rail" aria-label="Desliza para seleccionar" data-active={railStart.current !== null}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                railStart.current = e.clientY; railBase.current = new Set();
+                railPick(e.clientY);
+              }}
+              onPointerMove={(e) => { if (railStart.current !== null) railPick(e.clientY); }}
+              onPointerUp={async () => {
+                if (railStart.current === null) return;
+                railStart.current = null;
+                const ids = [...selectedRef.current];
+                if (!ids.length) return;
+                await new Promise((r) => setTimeout(r, 120));
+                if (!confirm(`¿Eliminar ${ids.length} fuente${ids.length > 1 ? "s" : ""} y su contenido?`)) return;
+                setBusy(true);
+                for (const id of ids) { try { await guard(del({ data: { token, id } })); } catch { /* sigue con las demás */ } }
+                setSelected(new Set()); setBusy(false); void refresh();
+              }}
+              onPointerCancel={() => (railStart.current = null)}
+            ><span className="src-rail-grip" /></div>
+          )}
           <div className="settings-group"
             onPointerMove={(e) => {
               if (dragMode.current === null) return;
@@ -299,6 +338,7 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
                 </div>
               );
             })}
+          </div>
           </div>
         </section>
       )}
