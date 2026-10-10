@@ -98,7 +98,9 @@ export const jimovImportChunk = createServerFn({ method: "POST" })
     const loaded = await Promise.all(chunk.map(async (e) => {
       const r = await call<S[] | { servers?: S[] }>(db, p, episodePath(e)).catch(() => []);
       const servers = Array.isArray(r) ? r : r.servers ?? [];
-      return { n: epNumber(e), urls: servers.map((s) => s.url).filter((u) => /^https:\/\//.test(u) && !/mega\.nz/.test(u)) };
+      let urls = servers.map((s) => s.url).filter((u) => /^https:\/\//.test(u) && !/mega\.nz/.test(u));
+      if (p.provider_path === "tioanime") urls = urls.filter((u) => /^https:\/\/v\.tioanime\.com\/embed\.php/i.test(u));
+      return { n: epNumber(e), urls };
     }));
     const failed = loaded.filter((x) => !x.urls.length).map((x) => x.n);
     const srcUrl = `${p.base_url}/anime/${p.provider_path}`;
