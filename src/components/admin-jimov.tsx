@@ -81,26 +81,28 @@ function ProviderCard({ p, token, onChange }: { p: P; token: string; onChange: (
 export function JimovResults({ token, provider, q, onCount }: { token: string; provider: P; q: string; onCount: (n: number) => void }) {
   const search = useServerFn(jimovSearch);
   const importChunk = useServerFn(jimovImportChunk);
-  const [st, setSt] = useState<{ loading: boolean; results: R[] | null; error?: string }>({ loading: false, results: null });
+  type S = { name: string; image: string | null; slug: string; type: string; episodes: number; added: boolean; season: number | null };
+  type G = { key: string; title: string; cover: string | null; seasons: S[] };
+  const [st, setSt] = useState<{ loading: boolean; groups: G[] | null; error?: string }>({ loading: false, groups: null });
   const [rows, setRows] = useState<Record<string, string>>({});
   const reqId = useRef(0);
 
   useEffect(() => {
     const id = ++reqId.current;
-    setSt({ loading: !!q, results: null }); onCount(0);
+    setSt({ loading: !!q, groups: null }); onCount(0);
     if (!q) return;
     search({ data: { token, providerId: provider.id, q } })
-      .then((r) => { if (id !== reqId.current) return; setSt(r.ok ? { loading: false, results: r.results } : { loading: false, results: null, error: r.error }); onCount(r.ok ? r.results.length : 0); })
-      .catch(() => { if (id === reqId.current) setSt({ loading: false, results: null, error: "No responde" }); });
+      .then((r) => { if (id !== reqId.current) return; setSt(r.ok ? { loading: false, groups: r.groups } : { loading: false, groups: null, error: r.error }); onCount(r.ok ? r.groups.length : 0); })
+      .catch(() => { if (id === reqId.current) setSt({ loading: false, groups: null, error: "No responde" }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, provider.id]);
 
-  const add = async (r: R) => {
+  const add = async (r: S) => {
     let from = 0; const failed: number[] = [];
     try {
       for (;;) {
-        setRows((p) => ({ ...p, [r.slug]: from ? `${from} capítulos…` : "Iniciando…" }));
-        const x = await importChunk({ data: { token, providerId: provider.id, slug: r.slug, season: 1, from } });
+        setRows((p) => ({ ...p, [r.slug]: from ? `${from}/${r.episodes} capítulos…` : "Iniciando…" }));
+        const x = await importChunk({ data: { token, providerId: provider.id, slug: r.slug, season: r.season ?? 1, from } });
         failed.push(...x.failed);
         if (x.done) break;
         from = x.next;
@@ -111,25 +113,44 @@ export function JimovResults({ token, provider, q, onCount }: { token: string; p
 
   return (
     <section className="api-sec">
-      <h3><span>{provider.name.replace(/^JIMOV · /, "")} · {audioLabel(provider.audio)}</span>{st.loading ? <Loader2 className="animate-spin" /> : <span>{st.results?.length ?? 0}</span>}</h3>
+      <h3><span>{provider.name.replace(/^JIMOV · /, "")} · {audioLabel(provider.audio)}</span>{st.loading ? <Loader2 className="animate-spin" /> : <span>{st.groups?.length ?? 0}</span>}</h3>
+      {st.loading && <p className="catalog-note">Detectando temporadas y capítulos…</p>}
       {st.error && <p className="admin-error">{st.error}</p>}
-      {st.results?.length === 0 && <p className="catalog-note">Sin resultados.</p>}
-      {st.results?.map((r) => {
-        const s = rows[r.slug];
-        const working = !!s && !s.startsWith("Error") && !s.startsWith("Agregada");
-        return (
-          <div className="api-row" key={r.slug}>
-            {r.image ? <img src={r.image} alt="" loading="lazy" /> : <div className="api-ph"><Search /></div>}
-            <span>
-              <b>{r.name}</b>
-              <small className={s?.startsWith("Error") ? "api-err" : "api-ok"}>{s ?? (r.added ? "Ya está en la app" : "")}</small>
-            </span>
-            <button type="button" className="admin-button" disabled={working || s?.startsWith("Agregada")} onClick={() => void add(r)}>
-              {working ? <Loader2 className="animate-spin" /> : r.added ? "Actualizar" : "Agregar"}
-            </button>
-          </div>
-        );
-      })}
+      {st.groups?.length === 0 && <p className="catalog-note">Sin resultados.</p>}
+      <div className="api-groups">
+        {st.groups?.map((g) => {
+          const total = g.seasons.reduce((n, s) => n + s.episodes, 0);
+          const tv = g.seasons.filter((s) => s.season).length;
+          return (
+            <article className="api-group" key={g.key}>
+              <header>
+                {g.cover ? <img src={g.cover} alt="" loading="lazy" /> : <div className="api-ph"><Search /></div>}
+                <div>
+                  <h3>{g.title}</h3>
+                  <p>{tv} {tv === 1 ? "temporada" : "temporadas"} · {total} cap. · {provider.name.replace(/^JIMOV · /, "")}</p>
+                </div>
+              </header>
+              {g.seasons.map((r) => {
+                const s = rows[r.slug];
+                const working = !!s && !s.startsWith("Error") && !s.startsWith("Agregada");
+                return (
+                  <div className="api-row" key={r.slug}>
+                    {r.image ? <img src={r.image} alt="" loading="lazy" /> : <div className="api-ph"><Search /></div>}
+                    <span>
+                      <b>{r.name}</b>
+                      <small>{r.season ? `Temporada ${r.season}` : `${r.type || "Especial"} · revisar`} · {r.episodes} cap.</small>
+                      {(s || r.added) && <small className={s?.startsWith("Error") ? "api-err" : "api-ok"}>{s ?? "Ya está en la app"}</small>}
+                    </span>
+                    <button type="button" className="admin-button" disabled={working || s?.startsWith("Agregada") || !r.episodes} onClick={() => void add(r)}>
+                      {working ? <Loader2 className="animate-spin" /> : r.added ? "Actualizar" : "Agregar"}
+                    </button>
+                  </div>
+                );
+              })}
+            </article>
+          );
+        })}
+      </div>
     </section>
   );
 }
