@@ -97,7 +97,7 @@ export async function buildGroups(results: SearchItem[]): Promise<Group[]> {
     }
     members.forEach((m) => assigned.add(m.slug));
     members.sort((a, b) => (a.start_date ?? "9").localeCompare(b.start_date ?? "9"));
-    const first = members[0];
+    const first = members[0] ?? root;
     groups.push({
       key: first.slug,
       title: first.title,
