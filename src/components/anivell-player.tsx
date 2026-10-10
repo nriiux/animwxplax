@@ -3,7 +3,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ChevronLeft, Play, Pause, RotateCcw, RotateCw, PictureInPicture2, Lock, LockOpen,
   Monitor, Gauge, Headphones, MessageSquareText, LayoutGrid, X, Maximize, AlertCircle, Loader2,
-} from "lucide-react";
+} from "@/components/app-icons";
 
 export type Ep = { id: string; season: number | null; chapter: number };
 type Track = { id: number; label: string };

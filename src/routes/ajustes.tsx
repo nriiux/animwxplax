@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "lucide-react";
+import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";

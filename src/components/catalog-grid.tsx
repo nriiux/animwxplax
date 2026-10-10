@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Film } from "lucide-react";
+import { Film } from "@/components/app-icons";
 import { useT } from "@/lib/i18n";
 import type { CatalogItem } from "@/lib/catalog.functions";
 

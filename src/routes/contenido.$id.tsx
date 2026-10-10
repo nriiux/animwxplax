@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { House, Film, Heart, LayoutGrid, List, Play } from "lucide-react";
+import { House, Film, Heart, LayoutGrid, List, Play } from "@/components/app-icons";
 import { VideoShell } from "@/components/video-shell";
 import { contentQuery, extrasQuery } from "@/lib/catalog-query";
 import { useProgress } from "@/lib/progress";
