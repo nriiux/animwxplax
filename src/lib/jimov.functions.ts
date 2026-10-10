@@ -69,14 +69,31 @@ export const jimovSearch = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const db = await guard(data.token);
     const p = await provider(db, data.providerId);
-    const { call, searchPath, slugFromUrl } = await import("./api/providers");
+    const { call, searchPath, slugFromUrl, animePath } = await import("./api/providers");
     try {
       const r = await call<{ results?: { name: string; image?: string; url: string; type?: string }[] }>(db, p, searchPath(p, data.q));
-      const results = (r.results ?? []).filter((x) => x.url.startsWith("/anime/")).slice(0, 30).map((x) => ({ name: x.name, image: x.image ?? null, slug: slugFromUrl(x.url) }));
-      const keys = results.map((x) => `jimov:${p.provider_path}:${x.slug}`);
+      const base = (r.results ?? []).filter((x) => x.url.startsWith("/anime/")).slice(0, 16).map((x) => ({ name: x.name, image: x.image ?? null, slug: slugFromUrl(x.url) }));
+      const keys = base.map((x) => `jimov:${p.provider_path}:${x.slug}`);
       const { data: have } = keys.length ? await db.from("contents").select("stable_key").in("stable_key", keys) : { data: [] };
       const added = new Set((have ?? []).map((h) => h.stable_key));
-      return { ok: true as const, results: results.map((x) => ({ ...x, added: added.has(`jimov:${p.provider_path}:${x.slug}`) })) };
+      // Same idea as AnimeAV: read each result's detail, then group seasons of the same series.
+      const detailed = await Promise.all(base.map(async (x) => {
+        const a = await call<import("./api/providers").JimovAnime>(db, p, animePath(p, x.slug)).catch(() => null);
+        return { ...x, type: a?.type ?? "", year: null as number | null, episodes: a?.episodes?.length ?? 0, added: added.has(`jimov:${p.provider_path}:${x.slug}`) };
+      }));
+      const norm = (t: string) => t.toLowerCase()
+        .replace(/[:\-–(].*$/, "")
+        .replace(/\b(\d+(st|nd|rd|th)\s+season|season\s*\d+|temporada\s*\d+|part\s*\d+|parte\s*\d+|ii+|iv|v|\d+)\b/g, "")
+        .replace(/[^a-z0-9]+/g, " ").trim();
+      const seasonOf = (t: string) => Number(t.match(/(\d+)(?:st|nd|rd|th)?\s*season|season\s*(\d+)|temporada\s*(\d+)/i)?.slice(1).find(Boolean) ?? (/\bii\b/i.test(t) ? 2 : /\biii\b/i.test(t) ? 3 : 1));
+      const map = new Map<string, typeof detailed>();
+      for (const d of detailed) { const k = norm(d.name) || d.slug; map.set(k, [...(map.get(k) ?? []), d]); }
+      const groups = [...map.entries()].map(([key, items]) => {
+        const sorted = [...items].sort((a, b) => (/movie|pel|ova|special/i.test(a.type) ? 1 : 0) - (/movie|pel|ova|special/i.test(b.type) ? 1 : 0) || seasonOf(a.name) - seasonOf(b.name));
+        let n = 0;
+        return { key, title: sorted[0]!.name, cover: sorted[0]!.image, seasons: sorted.map((s) => ({ ...s, season: /movie|pel|ova|special/i.test(s.type) ? null : Math.max(++n, seasonOf(s.name)) })) };
+      });
+      return { ok: true as const, groups, total: detailed.length };
     } catch (e) {
       return { ok: false as const, error: `${p.name}: ${(e as Error).message}` };
     }
