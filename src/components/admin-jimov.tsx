@@ -5,7 +5,6 @@ import { jimovImportChunk, jimovProviders, jimovSaveProvider, jimovSearch, jimov
 
 type P = { id: string; name: string; base_url: string; provider_path: string; audio: string; priority: number; active: boolean; last_status: string; last_checked_at: string | null };
 type L = { id: string; provider: string | null; endpoint: string; status: number | null; latency_ms: number | null; note: string | null; created_at: string };
-type R = { name: string; image: string | null; slug: string; added: boolean };
 
 const AUDIO: Record<string, string> = { latino: "Audio latino", "sub-es": "Sub español", "dub-en": "Dub inglés" };
 const STATUS: Record<string, string> = { up: "Operativa", down: "Caída", unchecked: "Sin verificar" };
