@@ -1,8 +1,8 @@
 /** App-wide icon set drawn in the same bold, rounded, open-stroke style as the bottom bar. */
-import type { SVGProps } from "react";
+import type { ReactNode, SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string };
-const mk = (d: React.ReactNode) => {
+const mk = (d: ReactNode) => {
   const C = ({ size, strokeWidth = 2.3, ...p }: P) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
       {...(size ? { width: size, height: size } : {})} {...p}>{d}</svg>
