@@ -19,10 +19,10 @@ function parseChar(desc: string | null) {
   const fields: [string, string][] = [];
   const rest: string[] = [];
   for (const line of (desc ?? "").split("\n")) {
-    const m = line.match(/^\s*__([^_]{2,30}):?__:?\s*(.+)$/);
-    if (m) fields.push([(m[1] ?? "").replace(/:$/, "").trim(), (m[2] ?? "").replace(/__/g, "").trim()]); else rest.push(line);
+    const m = line.match(/^\s*(?:__|\*\*)([^_*]{2,30}?):?(?:__|\*\*):?\s*(.+)$/);
+    if (m) fields.push([(m[1] ?? "").replace(/:$/, "").trim(), (m[2] ?? "").replace(/__|\*\*/g, "").trim()]); else rest.push(line);
   }
-  return { fields: fields.slice(0, 14), about: strip(rest.join("\n").replace(/__/g, "")) };
+  return { fields: fields.slice(0, 14), about: strip(rest.join("\n").replace(/__|\*\*/g, "")) };
 }
 
 const Q = `query($s:String){Media(search:$s,type:ANIME){title{romaji english} synonyms description(asHtml:false) genres seasonYear format status episodes averageScore coverImage{extraLarge}
