@@ -151,6 +151,7 @@ const Ico = {
 };
 
 function Description({ text, kind, count, seasons }: { text: string | null; kind: string; count: number; seasons: number }) {
+  const [open, setOpen] = useState(false);
   if (!text) return null;
   const clean = text.trim();
   const m = clean.match(/^.+?[.!?](\s|$)/);
@@ -164,7 +165,8 @@ function Description({ text, kind, count, seasons }: { text: string | null; kind
         {count > 0 && <span>{Ico.stack}{seasons > 1 ? `${seasons} temporadas` : `${count} capítulos`}</span>}
         <i className="cd-hd">HD</i>
       </div>
-      <p className="content-description">{lead && <span className="cd-lead">{lead}</span>}{rest}</p>
+      <p className="content-description" data-open={open}>{lead && <span className="cd-lead">{lead}</span>}{rest}</p>
+      {clean.length > 220 && <button type="button" className="cd-more" onClick={() => setOpen((v) => !v)}>{open ? "Ver menos" : "Ver más"}</button>}
     </div>
   );
 }
