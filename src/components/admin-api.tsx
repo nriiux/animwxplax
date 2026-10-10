@@ -10,7 +10,7 @@ type SeasonState = { status: "idle" | "working" | "ok" | "error"; text?: string 
 export function ApiTab({ token, onAuthError }: { token: string; onAuthError: () => void }) {
   const search = useServerFn(apiSearch);
   const [q, setQ] = useState("");
-  const [state, setState] = useState<{ loading: boolean; groups: Group[] | null; error?: string; hidden?: number }>({ loading: false, groups: null });
+  const [state, setState] = useState<{ loading: boolean; groups: Group[] | null; error?: string | undefined; hidden?: number | undefined }>({ loading: false, groups: null });
   const reqId = useRef(0);
 
   const run = async (term: string, includeRejected = false) => {

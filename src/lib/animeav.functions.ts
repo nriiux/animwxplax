@@ -89,7 +89,7 @@ export const apiImportChunk = createServerFn({ method: "POST" })
     if (done) {
       const { data: c } = await db.from("contents").select("id").eq("source_id", src.id).eq("stable_key", `animeav:${data.groupKey}`).single();
       const { error } = await db.from("series").upsert(
-        { slug: det.slug, source: "animeav1", title: det.title, image: det.cover, content_id: c?.id ?? null, season: data.season, last_episode_seen: eps[eps.length - 1].number, updated_at: new Date().toISOString() },
+        { slug: det.slug, source: "animeav1", title: det.title, image: det.cover, content_id: c?.id ?? null, season: data.season, last_episode_seen: eps[eps.length - 1]?.number ?? null, updated_at: new Date().toISOString() },
         { onConflict: "slug,source" },
       );
       if (error) throw new Error(error.message);
