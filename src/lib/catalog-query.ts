@@ -9,3 +9,6 @@ export const episodeQuery = (id: string) =>
 export const heroQuery = queryOptions({ queryKey: ["hero-covers-v4"], queryFn: () => getHeroCovers(), staleTime: 6 * 60 * 60 * 1000 });
 export const extrasQuery = (title: string) =>
   queryOptions({ queryKey: ["series-extras", title], queryFn: () => getSeriesExtras({ data: { title } }), staleTime: 6 * 60 * 60 * 1000 });
+import { getSeriesInfo } from "./catalog.functions";
+export const seriesInfoQuery = (title: string) =>
+  queryOptions({ queryKey: ["series-info", title], queryFn: () => getSeriesInfo({ data: { title } }), staleTime: 12 * 60 * 60 * 1000 });
