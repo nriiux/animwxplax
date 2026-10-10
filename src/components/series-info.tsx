@@ -21,8 +21,8 @@ function useRing(src: string | null) {
         const d = x.getImageData(0, 0, 16, 16).data;
         let r = 0, g = 0, b = 0, n = 0;
         for (let i = 0; i < d.length; i += 4) {
-          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
-          const w = (mx - mn) / 255 + 0.05; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; n += w;
+          const R = d[i] ?? 0, G = d[i + 1] ?? 0, B = d[i + 2] ?? 0;
+          const w = (Math.max(R, G, B) - Math.min(R, G, B)) / 255 + 0.05; r += R * w; g += G * w; b += B * w; n += w;
         }
         setC(`rgb(${(r / n) | 0} ${(g / n) | 0} ${(b / n) | 0})`);
       } catch { /* cross-origin blocked: keep app color */ }
