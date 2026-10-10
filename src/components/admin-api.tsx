@@ -35,6 +35,8 @@ export function ApiTab({ token, onAuthError }: { token: string; onAuthError: () 
   }, [q]);
 
   return (
+    <>
+    <JimovPanel token={token} onAuthError={onAuthError} />
     <section className="settings-section">
       <h2>Buscar en AnimeAV</h2>
       <form className="admin-form" onSubmit={(e) => { e.preventDefault(); void run(q, true); }}>
