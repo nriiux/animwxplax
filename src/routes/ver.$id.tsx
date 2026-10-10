@@ -38,13 +38,15 @@ const kindOf = (u: string): Kind =>
   /\.m3u8(\?|$)/i.test(u) ? "hls" : /\.(mp4|webm|ogg|mov)(\?|$)/i.test(u) ? "file" : "embed";
 const rank: Record<Kind, number> = { file: 0, hls: 1, embed: 2 };
 
+const BLOCKED = /zilla-networks\.com|animeav1\.uns\.bio|voe\.sx/i;
+
 function PlayerPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(episodeQuery(id));
   const all = useMemo(
     () =>
       [...(data?.playback_urls ?? [])]
-        .filter((u) => /^https?:\/\//i.test(u))
+        .filter((u) => /^https?:\/\//i.test(u) && !BLOCKED.test(u))
         .map((u) => ({ url: u.replace(/#av-lang=dub$/, ""), dub: /#av-lang=dub$/.test(u) }))
         .sort((a, b) => rank[kindOf(a.url)] - rank[kindOf(b.url)]),
     [data],

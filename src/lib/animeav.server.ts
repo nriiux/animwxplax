@@ -109,7 +109,8 @@ export async function buildGroups(results: SearchItem[]): Promise<Group[]> {
   return groups;
 }
 
-export function playbackFrom(embeds: Embed[]) {
+export function playbackFrom(all: Embed[]) {
+  const embeds = all.filter((e) => /byse|mp4upload/i.test(e.name) || /byselapuix|mp4upload/i.test(e.url));
   const sub = embeds.filter((e) => !/dub/i.test(e.type)).map((e) => e.url);
   const dub = embeds.filter((e) => /dub/i.test(e.type)).map((e) => `${e.url}#av-lang=dub`);
   return [...sub, ...dub].filter((u) => /^https?:\/\//.test(u)).slice(0, 30);
