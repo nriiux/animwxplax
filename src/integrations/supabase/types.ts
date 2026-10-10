@@ -35,6 +35,30 @@ export type Database = {
         }
         Relationships: []
       }
+      api_rejections: {
+        Row: {
+          created_at: string
+          group_key: string
+          id: string
+          slugs: string[]
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          group_key: string
+          id?: string
+          slugs?: string[]
+          title: string
+        }
+        Update: {
+          created_at?: string
+          group_key?: string
+          id?: string
+          slugs?: string[]
+          title?: string
+        }
+        Relationships: []
+      }
       contents: {
         Row: {
           cover_url: string | null
@@ -204,6 +228,45 @@ export type Database = {
           lang?: string
           last_error?: string | null
           p256dh?: string
+        }
+        Relationships: []
+      }
+      series: {
+        Row: {
+          added_at: string
+          content_id: string | null
+          id: string
+          image: string | null
+          last_episode_seen: number | null
+          season: number | null
+          slug: string
+          source: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          added_at?: string
+          content_id?: string | null
+          id?: string
+          image?: string | null
+          last_episode_seen?: number | null
+          season?: number | null
+          slug: string
+          source?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          added_at?: string
+          content_id?: string | null
+          id?: string
+          image?: string | null
+          last_episode_seen?: number | null
+          season?: number | null
+          slug?: string
+          source?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
