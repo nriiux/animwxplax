@@ -31,18 +31,20 @@ export type CatalogItem = {
 export const listCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<CatalogItem[]> => {
   const { data, error } = await publicClient()
     .from("contents")
-    .select("id, title, description, cover_url, kind, updated_at, episodes(count)")
+    .select("id, title, description, cover_url, hd_cover_url, hd_checked_at, kind, updated_at, episodes(count)")
     .order("updated_at", { ascending: false })
     .limit(500);
   if (error) {
     console.error(error);
     return [];
   }
-  return (data ?? []).map((c) => ({
+  const { fillHdCovers } = await import("./hd-cover.server");
+  const rows = await fillHdCovers(data ?? []);
+  return rows.map((c) => ({
     id: c.id,
     title: c.title,
     description: c.description,
-    cover_url: c.cover_url,
+    cover_url: c.hd_cover_url || c.cover_url,
     kind: c.kind,
     episodeCount: (c.episodes as unknown as { count: number }[])?.[0]?.count ?? 0,
   }));
@@ -54,18 +56,21 @@ export const getCatalogItem = createServerFn({ method: "GET" })
     const db = publicClient();
     const { data: content, error } = await db
       .from("contents")
-      .select("id, title, description, cover_url, kind")
+      .select("id, title, description, cover_url, hd_cover_url, hd_checked_at, kind")
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error("Could not load content");
     if (!content) return null;
+    const { fillHdCovers } = await import("./hd-cover.server");
+    await fillHdCovers([content], 1);
     const { data: episodes } = await db
       .from("episodes")
       .select("id, season, number, title, url, stable_key, sort_order")
       .eq("content_id", data.id)
       .limit(3000);
     const sorted = sortChapters(episodes ?? []).map(({ url: _u, stable_key: _k, ...e }) => e);
-    return { ...content, episodes: sorted };
+    const { hd_cover_url, hd_checked_at: _c, ...base } = content;
+    return { ...base, cover_url: hd_cover_url || base.cover_url, episodes: sorted };
   });
 
 export const getEpisode = createServerFn({ method: "GET" })
@@ -80,7 +85,7 @@ export const getEpisode = createServerFn({ method: "GET" })
     if (error) throw new Error("Could not load episode");
     if (!ep) return null;
     const [{ data: content }, { data: siblings }] = await Promise.all([
-      db.from("contents").select("id, title, cover_url").eq("id", ep.content_id).maybeSingle(),
+      db.from("contents").select("id, title, cover_url, hd_cover_url").eq("id", ep.content_id).maybeSingle(),
       db.from("episodes").select("id, season, number, title, url, stable_key, sort_order").eq("content_id", ep.content_id).limit(3000),
     ]);
     const list = sortChapters(siblings ?? []);
@@ -91,7 +96,7 @@ export const getEpisode = createServerFn({ method: "GET" })
       ...rest,
       chapter: idx >= 0 ? list[idx]!.chapter : chapterNumber(ep),
       playback_urls: playback,
-      content: content ?? null,
+      content: content ? { id: content.id, title: content.title, cover_url: content.hd_cover_url || content.cover_url } : null,
       prevId: idx > 0 ? list[idx - 1]!.id : null,
       nextId: idx >= 0 && idx < list.length - 1 ? list[idx + 1]!.id : null,
       episodes: list.map((s) => ({ id: s.id, season: s.season, chapter: s.chapter })),
