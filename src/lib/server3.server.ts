@@ -23,7 +23,8 @@ export function adaptEmbeds(embeds: { name: string; url: string; type: string }[
     provider: e.name,
   }));
   const rank = { file: 0, hls: 1, embed: 2 } as const;
-  return out.sort((a, b) => rank[a.kind] - rank[b.kind]);
+  const pref = (x: S3Source) => (/mp4upload/i.test(x.url) ? 0 : 1);
+  return out.sort((a, b) => rank[a.kind] - rank[b.kind] || pref(a) - pref(b));
 }
 
 export async function resolveSlug(contentId: string, season: number | null, title: string): Promise<string | null> {

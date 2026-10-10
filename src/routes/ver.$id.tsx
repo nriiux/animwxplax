@@ -116,6 +116,9 @@ function PlayerPage() {
       {src && kindOf(src) === "embed" && (data.episodes?.length ?? 0) > 1 && (
         <button className="player-chip avp-embed-eps" onClick={() => setEpsOpen(true)}><LayoutGrid aria-hidden="true" /> Episodios</button>
       )}
+      {s3 && (s3Lang.length || s3List.length) > 1 && (
+        <button className="player-chip" onClick={() => setS3Idx((i) => (i + 1) % (s3Lang.length || s3List.length))}><Monitor aria-hidden="true" /> Otra fuente ({s3Idx + 1}/{s3Lang.length || s3List.length})</button>
+      )}
       {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
       {(
 
