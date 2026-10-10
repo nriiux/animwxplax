@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "@/components/app-icons";
 import { ApiTab } from "@/components/admin-api";
+import { SyncTab } from "@/components/admin-sync";
 import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck } from "@/components/admin-icons";
 import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
@@ -199,41 +200,14 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Repos", IcRepo], ["add", "API", IcAdd]] as const).map(([k, l, I]) => (
+        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Sincronizar", IcRepo], ["add", "API", IcAdd]] as const).map(([k, l, I]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
       {tab === "add" && <ApiTab token={token} onAuthError={onLogout} />}
 
-      {tab === "repos" && (
-        <section className="settings-section">
-          <h2>Repositorios de extensiones</h2>
-          <form className="admin-form" onSubmit={addRepoAndSync}>
-            <input className="admin-input" placeholder="Pega el enlace de un repositorio" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
-            <button className="admin-button" disabled={!repoUrl || busy}>{busy ? "Procesando…" : "Agregar"}</button>
-          </form>
-          <p className="admin-hint">Lee JSON, index.pb/protobuf y listas simples. Las extensiones, fuentes y sus sitios se detectan y activan automáticamente, y luego se escanea cada serie y capítulo.</p>
-          {repoMsg && <p className="admin-ok">{repoMsg}</p>}
-          {err && <p className="admin-error">{err}</p>}
-          <div className="settings-group">
-            {repos.length === 0 && <p className="catalog-note">Aún no hay repositorios.</p>}
-            {repos.map((r) => (
-              <div key={r.id} className="admin-source">
-                <div className="settings-row-copy">
-                  <strong>{r.name}</strong>
-                  <span>{r.url}</span>
-                  <span>{r.format ?? "—"} · {r.extension_count} extensiones · {r.source_count} fuentes · {r.last_synced_at ? new Date(r.last_synced_at).toLocaleString() : "nunca"}</span>
-                  {r.last_error && <span className="admin-error">{r.last_error}</span>}
-                </div>
-                <div className="admin-actions">
-                  <button aria-label="Eliminar" onClick={async () => { if (!confirm(`¿Quitar ${r.name}? Sus fuentes y contenido se conservan.`)) return; await guard(delRepo({ data: { token, id: r.id } })); void refresh(); }}><Trash2 /></button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {tab === "repos" && <SyncTab token={token} onAuthError={onLogout} />}
 
       {tab === "sources" && (
         <section className="settings-section">

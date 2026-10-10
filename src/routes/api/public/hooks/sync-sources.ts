@@ -30,7 +30,10 @@ export const Route = createFileRoute("/api/public/hooks/sync-sources")({
             results.push({ id: s.id, started: false, error: (e as Error).message });
           }
         }
-        return Response.json({ ok: true, results });
+        // Series the admin marked in "Sincronizar": rescan URL or query its API for new chapters.
+        const { refreshMarked } = await import("@/lib/auto-sync.server");
+        const marked = await refreshMarked().catch((e) => [{ id: "", added: 0, error: (e as Error).message }]);
+        return Response.json({ ok: true, results, marked });
       },
     },
   },

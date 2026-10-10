@@ -340,3 +340,36 @@ export const updateCredentials = createServerFn({ method: "POST" })
     if (error) return { ok: false as const, error: "No se pudo guardar" };
     return { ok: true as const };
   });
+
+export const listSyncSeries = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: rows, error } = await db
+      .from("contents")
+      .select("id, title, cover_url, hd_cover_url, auto_sync, auto_synced_at, episodes(count)")
+      .order("title");
+    if (error) throw new Error(error.message);
+    return (rows ?? []).map((r) => ({
+      id: r.id, title: r.title, cover: r.hd_cover_url || r.cover_url, auto: r.auto_sync, last: r.auto_synced_at,
+      episodes: (r.episodes as unknown as { count: number }[])?.[0]?.count ?? 0,
+    }));
+  });
+
+export const setAutoSync = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ ids: z.array(z.string().uuid()).max(2000), auto: z.boolean() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    if (!data.ids.length) return { ok: true as const };
+    const { error } = await db.from("contents").update({ auto_sync: data.auto }).in("id", data.ids);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+export const syncSeriesNow = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { refreshContent } = await import("./auto-sync.server");
+    return refreshContent(data.id);
+  });
