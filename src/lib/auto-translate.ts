@@ -55,7 +55,7 @@ export function useAutoTranslate(lang: string) {
       batch.forEach((k, i) => {
         const v = res[i];
         // Only remember real answers; failures are retried later instead of being cached as untranslated.
-        if (res !== batch && v) cache[k] = v; else tries.set(k, (tries.get(k) ?? 0) + 1);
+        if (v) cache[k] = v; else tries.set(k, (tries.get(k) ?? 0) + 1);
       });
       try { localStorage.setItem(ck, JSON.stringify(cache)); } catch { /* full */ }
       apply();
