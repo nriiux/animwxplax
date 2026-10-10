@@ -11,7 +11,7 @@ async function admin() {
 const LOCK_MINUTES = 15;
 
 /** Merge discovered data without ever deleting existing rows. */
-export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
+export async function saveDiscovery(sourceId: string, result: DiscoveryResult, opts: { notify?: boolean } = {}) {
   const db = await admin();
   const now = new Date().toISOString();
   const stats = { contentsAdded: 0, contentsUpdated: 0, episodesAdded: 0, episodesUpdated: 0 };
@@ -111,7 +111,7 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult) {
   }
   // Real events only; skip first-ever import of a source to avoid a flood.
   const firstImport = stats.contentsUpdated === 0 && stats.contentsAdded > 3;
-  await broadcast(firstImport ? events.filter((e) => e.kind !== "newAnime").concat(events.filter((e) => e.kind === "newAnime").slice(0, 1)) : events);
+  if (opts.notify !== false) await broadcast(firstImport ? events.filter((e) => e.kind !== "newAnime").concat(events.filter((e) => e.kind === "newAnime").slice(0, 1)) : events);
   return stats;
 }
 
