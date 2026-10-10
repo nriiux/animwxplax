@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronRight, Film, Info, Play, Plus } from "lucide-react";
+import { ChevronRight, Film, Info, Play, Plus } from "@/components/app-icons";
 import { FlexEpisodes, FlexSaved } from "@/components/flex-icons";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { useQuery } from "@tanstack/react-query";

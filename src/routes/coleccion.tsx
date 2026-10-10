@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import { Heart } from "@/components/app-icons";
 import { useFavorites } from "@/lib/favorites";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { CatalogGrid } from "@/components/catalog-grid";

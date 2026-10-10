@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, CalendarDays, Clapperboard, Code, Film, Layers, Sparkles, User, X } from "lucide-react";
+import { BadgeCheck, CalendarDays, Clapperboard, Code, Film, Layers, Sparkles, User, X } from "@/components/app-icons";
 import { seriesInfoQuery } from "@/lib/catalog-query";
 
 type Char = { id: string; name: string; native: string | null; image: string | null; age: string | null; gender: string | null; birthday: string | null; fields: [string, string][]; about: string | null };

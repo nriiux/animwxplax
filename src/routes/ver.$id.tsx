@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid } from "lucide-react";
+import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid } from "@/components/app-icons";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
 import { AniVellPlayer, EpisodeGridSheet } from "@/components/anivell-player";

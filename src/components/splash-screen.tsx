@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Bell, House, Instagram, LayoutGrid, X } from "lucide-react";
+import { ArrowRight, Bell, House, Instagram, LayoutGrid, X } from "@/components/app-icons";
 import girl from "@/assets/splash-girl.png";
 
 const IG = "https://www.instagram.com/nryukx?stkn=MTBxcml3dHR6OXJsaA%3D%3D&utm_source=qr";

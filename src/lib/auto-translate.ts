@@ -8,7 +8,8 @@ const shouldTranslate = (s: string) => /\p{L}{2}/u.test(s) && s.trim().length < 
 
 export function useAutoTranslate(lang: string) {
   useEffect(() => {
-    const ck = `av-tr-${lang}`;
+    const ck = `av-tr2-${lang}`;
+    const tries = new Map<string, number>();
     let cache: Record<string, string> = {};
     try { cache = JSON.parse(localStorage.getItem(ck) || "{}"); } catch { /* ignore */ }
     const pending = new Set<string>();
@@ -39,7 +40,7 @@ export function useAutoTranslate(lang: string) {
         if (lang === "__off") { if (cur !== src) t.nodeValue = src; continue; }
         const tr = cache[key];
         if (tr) { const v = src.replace(key, tr); if (cur !== v) t.nodeValue = v; }
-        else pending.add(key);
+        else if ((tries.get(key) ?? 0) < 3) pending.add(key);
       }
       applying = false;
       if (pending.size && !timer) timer = setTimeout(flush, 250);
@@ -48,9 +49,14 @@ export function useAutoTranslate(lang: string) {
       timer = null;
       const batch = [...pending].slice(0, 50);
       batch.forEach((k) => pending.delete(k));
-      const res = await translateTexts({ data: { lang, texts: batch } });
+      let res: string[] = batch;
+      try { res = await translateTexts({ data: { lang, texts: batch } }); } catch { /* retry later */ }
       if (!alive) return;
-      batch.forEach((k, i) => { cache[k] = res[i] ?? k; });
+      batch.forEach((k, i) => {
+        const v = res[i];
+        // Only remember real answers; failures are retried later instead of being cached as untranslated.
+        if (v) cache[k] = v; else tries.set(k, (tries.get(k) ?? 0) + 1);
+      });
       try { localStorage.setItem(ck, JSON.stringify(cache)); } catch { /* full */ }
       apply();
     };

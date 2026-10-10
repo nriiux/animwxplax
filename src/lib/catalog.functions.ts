@@ -141,7 +141,7 @@ export const translateTexts = createServerFn({ method: "POST" })
   .inputValidator((d: { lang: string; texts: string[] }) => z.object({ lang: z.string().min(2).max(8), texts: z.array(z.string().max(2000)).max(60) }).parse(d))
   .handler(async ({ data }) => {
     const key = process.env["LOVABLE_API_KEY"];
-    if (!key || !data.texts.length) return data.texts;
+    if (!key || !data.texts.length) return [] as string[];
     try {
       const r = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
         method: "POST",
@@ -151,12 +151,12 @@ export const translateTexts = createServerFn({ method: "POST" })
           stream: true,
           store: false,
           reasoning: { effort: "low" },
-          instructions: `Translate each UI string of an anime streaming app into the language with code "${data.lang}". Keep anime titles, character names, brand names (AniVell, Instagram, Sam Takumi), numbers and punctuation unchanged. Return the same count and order.`,
+          instructions: `Translate each UI string of an anime streaming app into the language with code "${data.lang}". Keep anime titles, character names, brand names (AniVell, Instagram, Sam Takumi), numbers and punctuation unchanged. Every string must end up in that language, whatever language it is written in now (Spanish, English, etc.). Return the same count and order.`,
           input: JSON.stringify(data.texts),
           text: { format: { type: "json_schema", name: "tr", strict: true, schema: { type: "object", additionalProperties: false, required: ["t"], properties: { t: { type: "array", items: { type: "string" } } } } } },
         }),
       });
-      if (!r.ok || !r.body) return data.texts;
+      if (!r.ok || !r.body) return [] as string[];
       let txt = "", buf = "";
       const rd = r.body.getReader(); const dec = new TextDecoder();
       for (;;) {
@@ -169,8 +169,8 @@ export const translateTexts = createServerFn({ method: "POST" })
         }
       }
       const out = JSON.parse(txt || "{}").t;
-      return Array.isArray(out) && out.length === data.texts.length ? out.map((x: unknown, i: number) => (typeof x === "string" && x ? x : data.texts[i]!)) : data.texts;
+      return Array.isArray(out) && out.length === data.texts.length ? out.map((x: unknown, i: number) => (typeof x === "string" && x ? x : data.texts[i]!)) : ([] as string[]);
     } catch {
-      return data.texts;
+      return [] as string[];
     }
   });
