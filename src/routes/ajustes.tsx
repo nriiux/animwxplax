@@ -434,7 +434,6 @@ function SettingsPage() {
 
       <section className="settings-section">
         <h2>{t("appearance")}</h2>
-        <SetArt k="appearance" />
         <div className="settings-group">
           <label className="settings-row">
             <div className="settings-row-copy">
@@ -476,7 +475,6 @@ function SettingsPage() {
 
       <section className="settings-section">
         <h2>{t("viewing")}</h2>
-        <SetArt k="viewing" />
         <div className="settings-group">
           <SettingToggle label="autoplay" description="autoplayDesc" pref="autoplay" />
           <SettingToggle label="autoNext" description="autoNextDesc" pref="autoNext" />
