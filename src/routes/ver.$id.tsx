@@ -9,6 +9,8 @@ import { episodeQuery } from "@/lib/catalog-query";
 import { setEpStatus } from "@/lib/progress";
 import { useT } from "@/lib/i18n";
 import { SeriesInfo } from "@/components/series-info";
+import { useServerFn } from "@tanstack/react-start";
+import { resolveServer3 } from "@/lib/server3.functions";
 
 export const Route = createFileRoute("/ver/$id")({
   loader: ({ context, params }) => context.queryClient.ensureQueryData(episodeQuery(params.id)),
@@ -69,6 +71,19 @@ function PlayerPage() {
   const finish = useCallback(() => setEpStatus(id, "done"), [id]);
   const next = useCallback(() => setActive((i) => (i + 1 < sources.length ? i + 1 : i)), [sources.length]);
 
+  const resolve3 = useServerFn(resolveServer3);
+  const s3On = sources.length > 0 && active === sources.length;
+  const [s3, setS3] = useState<{ state: "idle" | "load" | "ok" | "err"; src?: string; hls?: boolean; error?: string }>({ state: "idle" });
+  useEffect(() => { setS3({ state: "idle" }); }, [id, lang]);
+  useEffect(() => {
+    if (!s3On || s3.state !== "idle") return;
+    setS3({ state: "load" });
+    resolve3({ data: { urls: sources.slice(0, 12) } })
+      .then((r) => setS3(r.ok ? { state: "ok", src: r.src, hls: r.hls } : { state: "err", error: r.error }))
+      .catch(() => setS3({ state: "err", error: "No se pudo conectar con Servidor 3. Prueba con Servidor 1 o 2." }));
+  }, [s3On, s3.state, sources, resolve3]);
+  const fail3 = useCallback(() => setS3({ state: "err", error: "Este video no se puede reproducir de forma integrada. Prueba con Servidor 1 o 2." }), []);
+
   if (!data)
     return (
       <VideoShell>
@@ -81,7 +96,28 @@ function PlayerPage() {
   return (
     <VideoShell>
       <Link to="/" className="home-exit" aria-label="Inicio"><House aria-hidden="true" /> {t("home")}</Link>
-      {src && kindOf(src) !== "embed" ? (
+      {s3On ? (
+        s3.state === "ok" && s3.src ? (
+          <AniVellPlayer
+            key={s3.src}
+            episodeId={id}
+            src={s3.src}
+            isHls={!!s3.hls}
+            poster={data.content?.cover_url ?? undefined}
+            title={`${data.content?.title ?? ""}${data.season != null ? ` · T${data.season}` : ""} · ${label}`}
+            episodes={data.episodes ?? []}
+            currentSeason={data.season}
+            autoPlay={prefs.autoplay}
+            onFail={fail3}
+            onNearEnd={finish}
+            onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }}
+          />
+        ) : (
+          <div className="player-frame player-big">
+            <div className="player-empty">{s3.state === "err" ? s3.error : "Cargando Servidor 3…"}</div>
+          </div>
+        )
+      ) : src && kindOf(src) !== "embed" ? (
         <AniVellPlayer
           key={src}
           episodeId={id}
@@ -101,11 +137,11 @@ function PlayerPage() {
           {src ? <Player key={src} src={src} /> : <div className="player-empty">{t("noVideo")}</div>}
         </div>
       )}
-      {src && kindOf(src) === "embed" && (data.episodes?.length ?? 0) > 1 && (
+      {!s3On && src && kindOf(src) === "embed" && (data.episodes?.length ?? 0) > 1 && (
         <button className="player-chip avp-embed-eps" onClick={() => setEpsOpen(true)}><LayoutGrid aria-hidden="true" /> Episodios</button>
       )}
       {epsOpen && <EpisodeGridSheet episodes={data.episodes ?? []} currentId={id} currentSeason={data.season} onClose={() => setEpsOpen(false)} />}
-      {(sources.length > 1 || hasDub) && (
+      {(sources.length > 0 || hasDub) && (
         <div className="player-panel">
           {hasDub && hasSub && (
             <div className="player-lang" role="tablist">
@@ -118,7 +154,7 @@ function PlayerPage() {
             </div>
           )}
           {hasDub && !hasSub && <div className="player-lang-note"><Mic aria-hidden="true" /> Dub</div>}
-          {sources.length > 1 && (
+          {sources.length > 0 && (
             <div className="player-servers">
               {sources.map((s, i) => (
                 <button key={s} className="player-srv" data-active={i === active} onClick={() => setActive(i)}>
@@ -126,6 +162,10 @@ function PlayerPage() {
                   <span>Servidor {i + 1}</span>
                 </button>
               ))}
+              <button className="player-srv" data-active={s3On} onClick={() => { setActive(sources.length); if (s3.state === "err") setS3({ state: "idle" }); }}>
+                <Monitor aria-hidden="true" />
+                <span>Servidor 3</span>
+              </button>
             </div>
           )}
         </div>
