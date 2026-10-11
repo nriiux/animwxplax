@@ -16,6 +16,7 @@ import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ColeccionRouteImport } from './routes/coleccion'
 import { Route as ContenidoIdRouteImport } from './routes/contenido.$id'
 import { Route as VerIdRouteImport } from './routes/ver.$id'
+import { Route as ApiPublicS3RouteImport } from './routes/api/public/s3'
 import { Route as ApiPublicHooksSyncSourcesRouteImport } from './routes/api/public/hooks/sync-sources'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const VerIdRoute = VerIdRouteImport.update({
   path: '/ver/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicS3Route = ApiPublicS3RouteImport.update({
+  id: '/api/public/s3',
+  path: '/api/public/s3',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksSyncSourcesRoute =
   ApiPublicHooksSyncSourcesRouteImport.update({
     id: '/api/public/hooks/sync-sources',
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/s3': typeof ApiPublicS3Route
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRoutesByTo {
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/s3': typeof ApiPublicS3Route
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRoutesById {
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/coleccion': typeof ColeccionRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/s3': typeof ApiPublicS3Route
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
 }
 export interface FileRouteTypes {
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/coleccion'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/s3'
     | '/api/public/hooks/sync-sources'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/coleccion'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/s3'
     | '/api/public/hooks/sync-sources'
   id:
     | '__root__'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/coleccion'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/s3'
     | '/api/public/hooks/sync-sources'
   fileRoutesById: FileRoutesById
 }
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   ColeccionRoute: typeof ColeccionRoute
   ContenidoIdRoute: typeof ContenidoIdRoute
   VerIdRoute: typeof VerIdRoute
+  ApiPublicS3Route: typeof ApiPublicS3Route
   ApiPublicHooksSyncSourcesRoute: typeof ApiPublicHooksSyncSourcesRoute
 }
 
@@ -186,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/s3': {
+      id: '/api/public/s3'
+      path: '/api/public/s3'
+      fullPath: '/api/public/s3'
+      preLoaderRoute: typeof ApiPublicS3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-sources': {
       id: '/api/public/hooks/sync-sources'
       path: '/api/public/hooks/sync-sources'
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   ColeccionRoute: ColeccionRoute,
   ContenidoIdRoute: ContenidoIdRoute,
   VerIdRoute: VerIdRoute,
+  ApiPublicS3Route: ApiPublicS3Route,
   ApiPublicHooksSyncSourcesRoute: ApiPublicHooksSyncSourcesRoute,
 }
 export const routeTree = rootRouteImport
