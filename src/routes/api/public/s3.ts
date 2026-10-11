@@ -13,7 +13,9 @@ export const Route = createFileRoute("/api/public/s3")({
         if (r) { h["referer"] = r; h["origin"] = new URL(r).origin; }
         const range = request.headers.get("range");
         if (range) h["range"] = range;
-        const up = await fetch(u, { headers: h, redirect: "follow" });
+        let up: Response;
+        try { up = await fetch(u, { headers: h, redirect: "follow", signal: AbortSignal.timeout(20000) }); }
+        catch { return new Response("Upstream unavailable", { status: 502, headers: { "access-control-allow-origin": "*" } }); }
         const ct = up.headers.get("content-type") ?? "";
         const out = new Headers({ "access-control-allow-origin": "*", "cache-control": "private, max-age=300" });
         if (/mpegurl/i.test(ct) || /\.m3u8(\?|$)/i.test(u)) {
