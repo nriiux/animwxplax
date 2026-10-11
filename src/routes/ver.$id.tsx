@@ -73,16 +73,23 @@ function PlayerPage() {
 
   const resolve3 = useServerFn(resolveServer3);
   const s3On = sources.length > 0 && active === sources.length;
-  const [s3, setS3] = useState<{ state: "idle" | "load" | "ok" | "err"; src?: string; hls?: boolean; error?: string }>({ state: "idle" });
+  const [s3, setS3] = useState<{ state: "idle" | "load" | "ok" | "err"; srcs?: string[]; i?: number; hls?: boolean; error?: string }>({ state: "idle" });
   useEffect(() => { setS3({ state: "idle" }); }, [id, lang]);
   useEffect(() => {
     if (!s3On || s3.state !== "idle") return;
     setS3({ state: "load" });
     resolve3({ data: { urls: sources.slice(0, 12) } })
-      .then((r) => setS3(r.ok ? { state: "ok", src: r.src, hls: r.hls } : { state: "err", error: r.error }))
+      .then((r) => setS3(r.ok ? { state: "ok", srcs: r.srcs, i: 0, hls: r.hls } : { state: "err", error: r.error }))
       .catch(() => setS3({ state: "err", error: "No se pudo conectar con Servidor 3. Prueba con Servidor 1 o 2." }));
   }, [s3On, s3.state, sources, resolve3]);
-  const fail3 = useCallback(() => setS3({ state: "err", error: "Este video no se puede reproducir de forma integrada. Prueba con Servidor 1 o 2." }), []);
+  const fail3 = useCallback(() => setS3((p) => (p.srcs && (p.i ?? 0) + 1 < p.srcs.length ? { ...p, i: (p.i ?? 0) + 1 } : { state: "err", error: "Este video no se puede reproducir de forma integrada. Prueba con Servidor 1 o 2." })), []);
+  useEffect(() => {
+    if (!s3On) return;
+    const m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer";
+    document.head.appendChild(m);
+    return () => m.remove();
+  }, [s3On]);
+  const s3src = s3.srcs?.[s3.i ?? 0];
 
   if (!data)
     return (
@@ -97,11 +104,11 @@ function PlayerPage() {
     <VideoShell>
       <Link to="/" className="home-exit" aria-label="Inicio"><House aria-hidden="true" /> {t("home")}</Link>
       {s3On ? (
-        s3.state === "ok" && s3.src ? (
+        s3.state === "ok" && s3src ? (
           <AniVellPlayer
-            key={s3.src}
+            key={s3src}
             episodeId={id}
-            src={s3.src}
+            src={s3src}
             isHls={!!s3.hls}
             poster={data.content?.cover_url ?? undefined}
             title={`${data.content?.title ?? ""}${data.season != null ? ` · T${data.season}` : ""} · ${label}`}
