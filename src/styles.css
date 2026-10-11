@@ -1204,3 +1204,6 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .ca-f { color: oklch(0.88 0.15 100); }
 .ca-s { color: oklch(0.82 0.12 60); }
 .ca-n { color: oklch(0.78 0.14 300); }
+.code-art { margin: 0.2rem 0 0.9rem; max-width: 100%; }
+.code-art-body { padding-block: 0.5rem !important; font-size: 0.68rem; }
+.code-art-line { min-height: 0; line-height: 1.45; }
