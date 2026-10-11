@@ -65,7 +65,7 @@ const GENRES: [string, string][] = [
 function GenreRows({ items }: { items: CatalogItem[] }) {
   const titles = items.map((c) => c.title);
   const { data } = useQuery({ ...genresQuery(titles), enabled: titles.length > 0 });
-  if (!data) return null;
+  if (!data) return <HomeRow title="# Anime" items={items} />;
   // Each series appears in only one row: the first of its genres in GENRES order.
   const used = new Set<string>();
   return (
@@ -75,6 +75,8 @@ function GenreRows({ items }: { items: CatalogItem[] }) {
         list.forEach((c) => used.add(c.id));
         return list.length ? <HomeRow key={key} title={`# ${label}`} items={list} /> : null;
       })}
+      {/* Series without a recognized genre still appear, so nothing goes missing. */}
+      <HomeRow title="# Anime" items={items.filter((c) => !used.has(c.id))} />
     </>
   );
 }
