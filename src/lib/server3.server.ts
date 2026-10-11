@@ -19,9 +19,9 @@ async function page(url: string) {
 
 function generic(html: string): { url: string; hls: boolean } | null {
   const h = unesc(html);
-  const m3 = h.match(/https?:[^"'\s<>]+?\.m3u8[^"'\s<>]*/i);
+  const m3 = h.match(/https?:[^"'\s<>]+?\.m3u8(?=[?"'\s<>]|$)[^"'\s<>]*/i);
   if (m3) return { url: m3[0], hls: true };
-  const mp = h.match(/https?:[^"'\s<>]+?\.mp4[^"'\s<>]*/i);
+  const mp = h.match(/https?:[^"'\s<>]+?\.mp4(?=[?"'\s<>]|$)[^"'\s<>]*/i);
   if (mp) return { url: mp[0], hls: false };
   return null;
 }
@@ -65,5 +65,11 @@ export async function resolveEmbed(url: string): Promise<Resolved | null> {
   if (/\.(mp4|webm)(\?|$)/i.test(url)) return { url, referer: new URL(url).origin + "/", hls: false };
   if (/ok\.ru\//i.test(url)) return okru(url);
   if (/yourupload\.com\//i.test(url)) return yourupload(url);
+  if (/mp4upload\.com\//i.test(url)) {
+    const html = await page(url);
+    const m = html.match(/player\.src\(\{[\s\S]*?src:\s*"([^"]+)"/)?.[1];
+    return m ? { url: m, referer: "https://www.mp4upload.com/", hls: /\.m3u8/i.test(m) } : null;
+  }
+  if (/byselapuix\.com\//i.test(url)) return null; // encrypted SPA player, not extractable
   return anyPage(url);
 }
