@@ -42,8 +42,6 @@ function Index() {
       {data.length ? (
         <>
           <HomeHero items={data} />
-          <HomeRow title={t("recentlyUpdated")} items={data.slice(0, 20)} />
-          <HomeRow title={t("series")} items={series.slice(20, 40).length ? series.slice(20, 40) : series.slice(0, 20)} />
           <GenreRows items={series} />
           {movies.length > 0 && <HomeRow title={t("movie")} items={movies.slice(0, 20)} />}
         </>
@@ -68,11 +66,14 @@ function GenreRows({ items }: { items: CatalogItem[] }) {
   const titles = items.map((c) => c.title);
   const { data } = useQuery({ ...genresQuery(titles), enabled: titles.length > 0 });
   if (!data) return null;
+  // Each series appears in only one row: the first of its genres in GENRES order.
+  const used = new Set<string>();
   return (
     <>
       {GENRES.map(([key, label]) => {
-        const list = items.filter((c) => (data[c.title] ?? []).some((g) => g.toLowerCase() === key.toLowerCase()));
-        return list.length ? <HomeRow key={key} title={label} items={list} /> : null;
+        const list = items.filter((c) => !used.has(c.id) && (data[c.title] ?? []).some((g) => g.toLowerCase() === key.toLowerCase()));
+        list.forEach((c) => used.add(c.id));
+        return list.length ? <HomeRow key={key} title={`# ${label}`} items={list} /> : null;
       })}
     </>
   );
