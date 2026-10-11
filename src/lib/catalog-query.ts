@@ -12,3 +12,6 @@ export const extrasQuery = (title: string) =>
 import { getSeriesInfo } from "./catalog.functions";
 export const seriesInfoQuery = (title: string) =>
   queryOptions({ queryKey: ["series-info", title], queryFn: () => getSeriesInfo({ data: { title } }), staleTime: 12 * 60 * 60 * 1000 });
+import { getCatalogGenres } from "./catalog.functions";
+export const genresQuery = (titles: string[]) =>
+  queryOptions({ queryKey: ["catalog-genres", titles.length, titles[0] ?? ""], queryFn: () => getCatalogGenres({ data: { titles } }), staleTime: 12 * 60 * 60 * 1000 });

@@ -179,3 +179,11 @@ export const translateTexts = createServerFn({ method: "POST" })
       return [] as string[];
     }
   });
+
+// Home genre rows: genres per catalog title via AniList -> Jikan.
+export const getCatalogGenres = createServerFn({ method: "POST" })
+  .inputValidator((d: { titles: string[] }) => z.object({ titles: z.array(z.string().min(1).max(300)).max(500) }).parse(d))
+  .handler(async ({ data }) => {
+    const { findGenres } = await import("./genres.server");
+    return findGenres([...new Set(data.titles)]);
+  });
