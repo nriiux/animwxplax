@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "@/components/app-icons";
 import { ApiTab } from "@/components/admin-api";
@@ -586,6 +587,7 @@ function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void })
   return (
     <>
       <button className="admin-burger" aria-label="Menú" onClick={() => setOpen(true)}><IcMenu /></button>
+      {typeof document !== "undefined" && createPortal(<>
       <div className="admin-drawer-scrim" data-open={open} onClick={close} />
       <aside className="admin-drawer" data-open={open} aria-hidden={!open}>
         <div className="admin-drawer-head">
@@ -619,6 +621,7 @@ function AdminMenu({ token, onLogout }: { token: string; onLogout: () => void })
         )}
         <button className="admin-drawer-logout" onClick={() => { close(); onLogout(); }}><LogOut />Cerrar sesión</button>
       </aside>
+      </>, document.body)}
     </>
   );
 }
