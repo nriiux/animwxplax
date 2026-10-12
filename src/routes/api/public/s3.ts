@@ -34,6 +34,12 @@ export const Route = createFileRoute("/api/public/s3")({
         for (const k of ["content-type", "content-length", "content-range", "accept-ranges"]) {
           const v = up.headers.get(k); if (v) out.set(k, v);
         }
+        // Some hosts send octet-stream; iOS Safari refuses to play that as video.
+        if (!/^video\//i.test(ct)) {
+          const ext = /\.webm(\?|$)/i.test(u) ? "video/webm" : /\.mp4(\?|$)/i.test(u) || /octet-stream/i.test(ct) ? "video/mp4" : "";
+          if (ext) out.set("content-type", ext);
+        }
+        if (!out.has("accept-ranges")) out.set("accept-ranges", "bytes");
         return new Response(up.body, { status: up.status, headers: out });
       },
     },

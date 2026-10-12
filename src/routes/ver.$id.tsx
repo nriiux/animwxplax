@@ -73,23 +73,47 @@ function PlayerPage() {
 
   const resolve3 = useServerFn(resolveServer3);
   const s3On = sources.length > 0 && active === sources.length;
-  const [s3, setS3] = useState<{ state: "idle" | "load" | "ok" | "err"; srcs?: string[]; i?: number; hls?: boolean; error?: string }>({ state: "idle" });
+  type S3 = { state: "idle" | "load" | "ok" | "embed" | "err"; srcs?: { src: string; hls: boolean }[]; embeds?: string[]; i?: number; error?: string };
+  const [s3, setS3] = useState<S3>({ state: "idle" });
   useEffect(() => { setS3({ state: "idle" }); }, [id, lang]);
   useEffect(() => {
     if (!s3On || s3.state !== "idle") return;
     setS3({ state: "load" });
     resolve3({ data: { urls: sources.slice(0, 12) } })
-      .then((r) => setS3(r.ok ? { state: "ok", srcs: r.srcs, i: 0, hls: r.hls } : { state: "err", error: r.error }))
-      .catch(() => setS3({ state: "err", error: "No se pudo conectar con Servidor 3. Prueba con Servidor 1 o 2." }));
+      .then((r) => {
+        if (!r.ok) return setS3({ state: "err", error: r.error });
+        if (r.srcs.length) setS3({ state: "ok", srcs: r.srcs, embeds: r.embeds, i: 0 });
+        else setS3({ state: "embed", embeds: r.embeds, i: 0 });
+      })
+      // Resolver unreachable: still play the stored embeds in-app.
+      .catch(() => setS3({ state: "embed", embeds: sources, i: 0 }));
   }, [s3On, s3.state, sources, resolve3]);
-  const fail3 = useCallback(() => setS3((p) => (p.srcs && (p.i ?? 0) + 1 < p.srcs.length ? { ...p, i: (p.i ?? 0) + 1 } : { state: "err", error: "Este video no se puede reproducir de forma integrada. Prueba con Servidor 1 o 2." })), []);
+  // Native candidate failed → next candidate → in-app embed fallback (never a dead screen).
+  const fail3 = useCallback(() => setS3((p) => {
+    const i = (p.i ?? 0) + 1;
+    if (p.state === "ok" && p.srcs && i < p.srcs.length) return { ...p, i };
+    const embeds = p.embeds?.length ? p.embeds : sources;
+    return embeds.length ? { state: "embed", embeds, i: 0 } : { state: "err", error: "No hay fuentes disponibles para este capítulo." };
+  }), [sources]);
+  // Stall guard: if a native candidate doesn't start within 20 s, move on automatically.
+  useEffect(() => {
+    if (!s3On || s3.state !== "ok") return;
+    let started = false;
+    const onPlay = () => { started = true; };
+    const vid = () => document.querySelector<HTMLVideoElement>(".avp video, video");
+    const t0 = window.setTimeout(() => vid()?.addEventListener("loadeddata", onPlay, { once: true }), 50);
+    const t = window.setTimeout(() => { const v = vid(); if (!started && !(v && v.readyState >= 2)) fail3(); }, 20000);
+    return () => { clearTimeout(t0); clearTimeout(t); vid()?.removeEventListener("loadeddata", onPlay); };
+  }, [s3On, s3.state, s3.i, fail3]);
   useEffect(() => {
     if (!s3On) return;
     const m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer";
     document.head.appendChild(m);
     return () => m.remove();
   }, [s3On]);
-  const s3src = s3.srcs?.[s3.i ?? 0];
+  const s3cur = s3.state === "ok" ? s3.srcs?.[s3.i ?? 0] : undefined;
+  const s3src = s3cur?.src;
+  const s3embed = s3.state === "embed" ? s3.embeds?.[0] : undefined;
 
   if (!data)
     return (
