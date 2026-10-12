@@ -9,6 +9,12 @@ export const sign = (u: string, r: string) => createHmac("sha256", secret()).upd
 export const proxied = (u: string, r: string) =>
   `/api/public/s3?u=${encodeURIComponent(u)}&r=${encodeURIComponent(r)}&s=${sign(u, r)}`;
 
+// MP4Upload / OK.ru media reject requests without their own Referer (browsers can't send it), and MP4Upload
+// serves from a non-standard port. These must go through the signed pass-through route.
+export const needsProxy = (u: string) =>
+  /mp4upload\.com|okcdn\.ru|vkuser|mycdn\.me|yourupload\.com|vidcache/i.test(u) ||
+  (/^https?:\/\/[^/]+:\d+/.test(u) && !/^https?:\/\/[^/]+:(80|443)\//.test(u));
+
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\\\//g, "/").replace(/\\u0026/g, "&");
 
 async function page(url: string) {
