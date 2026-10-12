@@ -22,8 +22,10 @@ export const resolveServer3 = createServerFn({ method: "POST" })
       if (needsProxy(r.url)) srcs.push(p);
       else srcs.push(d, p);
     }
-    // Embeds that are not known to be broken, as the final in-app fallback.
-    const embeds = data.urls.filter((u) => !/\.(m3u8|mp4|webm)(\?|$)/i.test(u));
+    // Original embeds as the final in-app fallback, ones whose media we could resolve first.
+    const embeds = data.urls
+      .filter((u) => !/\.(m3u8|mp4|webm)(\?|$)/i.test(u))
+      .sort((a, b) => Number(!results[data.urls.indexOf(a)]) - Number(!results[data.urls.indexOf(b)]));
     if (srcs.length || embeds.length) return { ok: true as const, srcs, embeds };
     return { ok: false as const, error: "No hay fuentes disponibles para este capítulo." };
   });
