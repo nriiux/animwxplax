@@ -89,7 +89,11 @@ function PlayerPage() {
       if (tries < 3) window.setTimeout(() => alive() && setS3({ state: "idle", tries: tries + 1 }), 1200);
       else setS3({ state: "err", tries, error });
     };
-    resolve3({ data: { urls: sources.slice(0, 12) } })
+    // A request that never answers would leave "Cargando" forever: give up after 40 s and resolve again.
+    Promise.race([
+      resolve3({ data: { urls: sources.slice(0, 12) } }),
+      new Promise<never>((_, rej) => window.setTimeout(() => rej(new Error("timeout")), 40000)),
+    ])
       .then((r) => {
         if (!alive()) return;
         if (r.ok) setS3({ state: "ok", srcs: r.srcs, i: 0, tries });
