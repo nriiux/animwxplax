@@ -141,13 +141,16 @@ function PlayerPage() {
             onNearEnd={finish}
             onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }}
           />
-        ) : s3embed ? (
-          <div className="player-frame player-big">
-            <Player key={s3embed} src={s3embed} />
-          </div>
         ) : (
           <div className="player-frame player-big">
-            <div className="player-empty">{s3.state === "err" ? s3.error : "Cargando Servidor 3…"}</div>
+            <div className="player-empty">
+              {s3.state === "err" ? (
+                <>
+                  {s3.error}{" "}
+                  <button className="player-srv" onClick={() => setS3({ state: "idle", tries: 0 })}>Reintentar</button>
+                </>
+              ) : s3.tries > 0 ? "Reconectando Servidor 3…" : "Cargando Servidor 3…"}
+            </div>
           </div>
         )
       ) : src && kindOf(src) !== "embed" ? (
@@ -195,7 +198,7 @@ function PlayerPage() {
                   <span>Servidor {i + 1}</span>
                 </button>
               ))}
-              <button className="player-srv" data-active={s3On} onClick={() => { setActive(sources.length); if (s3.state === "err") setS3({ state: "idle" }); }}>
+              <button className="player-srv" data-active={s3On} onClick={() => { setActive(sources.length); if (s3.state === "err") setS3({ state: "idle", tries: 0 }); }}>
                 <Monitor aria-hidden="true" />
                 <span>Servidor 3</span>
               </button>
