@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid, Monitor } from "@/components/app-icons";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
@@ -73,38 +73,41 @@ function PlayerPage() {
 
   const resolve3 = useServerFn(resolveServer3);
   const s3On = sources.length > 0 && active === sources.length;
-  type S3 = { state: "idle" | "load" | "ok" | "embed" | "err"; srcs?: { src: string; hls: boolean }[]; embeds?: string[]; i?: number; error?: string };
-  const [s3, setS3] = useState<S3>({ state: "idle" });
-  useEffect(() => { setS3({ state: "idle" }); }, [id, lang]);
+  // Servidor 3 always stays in the native player: failed candidate → next candidate → fresh re-resolve.
+  type S3 = { state: "idle" | "load" | "ok" | "err"; srcs?: { src: string; hls: boolean }[]; i?: number; tries: number; error?: string };
+  const [s3, setS3] = useState<S3>({ state: "idle", tries: 0 });
+  const s3Gen = useRef(0);
+  useEffect(() => { s3Gen.current++; setS3({ state: "idle", tries: 0 }); }, [id, lang]);
   useEffect(() => {
     if (!s3On || s3.state !== "idle") return;
-    setS3({ state: "load" });
-    resolve3({ data: { urls: sources.slice(0, 12) } })
+    const tries = s3.tries;
+    setS3({ state: "load", tries });
+    const gen = s3Gen.current;
+    const alive = () => gen === s3Gen.current;
+    const retry = (error: string) => {
+      if (!alive()) return;
+      if (tries < 3) window.setTimeout(() => alive() && setS3({ state: "idle", tries: tries + 1 }), 1200);
+      else setS3({ state: "err", tries, error });
+    };
+    // A request that never answers would leave "Cargando" forever: give up after 40 s and resolve again.
+    Promise.race([
+      resolve3({ data: { urls: sources.slice(0, 12) } }),
+      new Promise<never>((_, rej) => window.setTimeout(() => rej(new Error("timeout")), 40000)),
+    ])
       .then((r) => {
-        if (!r.ok) return setS3({ state: "err", error: r.error });
-        if (r.srcs.length) setS3({ state: "ok", srcs: r.srcs, embeds: r.embeds, i: 0 });
-        else setS3({ state: "embed", embeds: r.embeds, i: 0 });
+        if (!alive()) return;
+        if (r.ok) setS3({ state: "ok", srcs: r.srcs, i: 0, tries });
+        else retry(r.error);
       })
-      // Resolver unreachable: still play the stored embeds in-app.
-      .catch(() => setS3({ state: "embed", embeds: sources, i: 0 }));
-  }, [s3On, s3.state, sources, resolve3]);
-  // Native candidate failed → next candidate → in-app embed fallback (never a dead screen).
+      .catch(() => retry("No se pudo conectar con Servidor 3."));
+  }, [s3On, s3.state, s3.tries, sources, resolve3]);
   const fail3 = useCallback(() => setS3((p) => {
     const i = (p.i ?? 0) + 1;
     if (p.state === "ok" && p.srcs && i < p.srcs.length) return { ...p, i };
-    const embeds = p.embeds?.length ? p.embeds : sources;
-    return embeds.length ? { state: "embed", embeds, i: 0 } : { state: "err", error: "No hay fuentes disponibles para este capítulo." };
-  }), [sources]);
-  // Stall guard: if a native candidate doesn't start within 20 s, move on automatically.
-  useEffect(() => {
-    if (!s3On || s3.state !== "ok") return;
-    let started = false;
-    const onPlay = () => { started = true; };
-    const vid = () => document.querySelector<HTMLVideoElement>(".avp video, video");
-    const t0 = window.setTimeout(() => vid()?.addEventListener("loadeddata", onPlay, { once: true }), 50);
-    const t = window.setTimeout(() => { const v = vid(); if (!started && !(v && v.readyState >= 2)) fail3(); }, 20000);
-    return () => { clearTimeout(t0); clearTimeout(t); vid()?.removeEventListener("loadeddata", onPlay); };
-  }, [s3On, s3.state, s3.i, fail3]);
+    // All candidates failed: links may have expired, resolve fresh ones (still Servidor 3).
+    if (p.tries < 3) return { state: "idle", tries: p.tries + 1 };
+    return { state: "err", tries: p.tries, error: "No se pudo reproducir Servidor 3." };
+  }), []);
   useEffect(() => {
     if (!s3On) return;
     const m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer";
@@ -113,7 +116,6 @@ function PlayerPage() {
   }, [s3On]);
   const s3cur = s3.state === "ok" ? s3.srcs?.[s3.i ?? 0] : undefined;
   const s3src = s3cur?.src;
-  const s3embed = s3.state === "embed" ? s3.embeds?.[0] : undefined;
 
   if (!data)
     return (
@@ -143,13 +145,16 @@ function PlayerPage() {
             onNearEnd={finish}
             onEnded={() => { finish(); if (prefs.autoNext && data.nextId) navigate({ to: "/ver/$id", params: { id: data.nextId } }); }}
           />
-        ) : s3embed ? (
-          <div className="player-frame player-big">
-            <Player key={s3embed} src={s3embed} />
-          </div>
         ) : (
           <div className="player-frame player-big">
-            <div className="player-empty">{s3.state === "err" ? s3.error : "Cargando Servidor 3…"}</div>
+            <div className="player-empty">
+              {s3.state === "err" ? (
+                <>
+                  {s3.error}{" "}
+                  <button className="player-srv" onClick={() => setS3({ state: "idle", tries: 0 })}>Reintentar</button>
+                </>
+              ) : s3.tries > 0 ? "Reconectando Servidor 3…" : "Cargando Servidor 3…"}
+            </div>
           </div>
         )
       ) : src && kindOf(src) !== "embed" ? (
@@ -197,7 +202,7 @@ function PlayerPage() {
                   <span>Servidor {i + 1}</span>
                 </button>
               ))}
-              <button className="player-srv" data-active={s3On} onClick={() => { setActive(sources.length); if (s3.state === "err") setS3({ state: "idle" }); }}>
+              <button className="player-srv" data-active={s3On} onClick={() => { setActive(sources.length); if (s3.state === "err") setS3({ state: "idle", tries: 0 }); }}>
                 <Monitor aria-hidden="true" />
                 <span>Servidor 3</span>
               </button>
