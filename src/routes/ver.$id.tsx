@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Play, Captions, Mic, House, LayoutGrid, Monitor } from "@/components/app-icons";
 import { usePrefs } from "@/lib/prefs";
 import { VideoShell } from "@/components/video-shell";
@@ -76,26 +76,26 @@ function PlayerPage() {
   // Servidor 3 always stays in the native player: failed candidate → next candidate → fresh re-resolve.
   type S3 = { state: "idle" | "load" | "ok" | "err"; srcs?: { src: string; hls: boolean }[]; i?: number; tries: number; error?: string };
   const [s3, setS3] = useState<S3>({ state: "idle", tries: 0 });
-  useEffect(() => { setS3({ state: "idle", tries: 0 }); }, [id, lang]);
+  const s3Gen = useRef(0);
+  useEffect(() => { s3Gen.current++; setS3({ state: "idle", tries: 0 }); }, [id, lang]);
   useEffect(() => {
     if (!s3On || s3.state !== "idle") return;
     const tries = s3.tries;
     setS3({ state: "load", tries });
-    let alive = true;
+    const gen = s3Gen.current;
+    const alive = () => gen === s3Gen.current;
     const retry = (error: string) => {
-      if (!alive) return;
-      if (tries < 3) window.setTimeout(() => alive && setS3({ state: "idle", tries: tries + 1 }), 1200);
+      if (!alive()) return;
+      if (tries < 3) window.setTimeout(() => alive() && setS3({ state: "idle", tries: tries + 1 }), 1200);
       else setS3({ state: "err", tries, error });
     };
     resolve3({ data: { urls: sources.slice(0, 12) } })
       .then((r) => {
-        if (!alive) return;
+        if (!alive()) return;
         if (r.ok) setS3({ state: "ok", srcs: r.srcs, i: 0, tries });
         else retry(r.error);
       })
       .catch(() => retry("No se pudo conectar con Servidor 3."));
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s3On, s3.state, s3.tries, sources, resolve3]);
   const fail3 = useCallback(() => setS3((p) => {
     const i = (p.i ?? 0) + 1;

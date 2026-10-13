@@ -75,7 +75,7 @@ function unpack(html: string): string {
     const base = Number(a), keys = k.split("|");
     let n = Number(c);
     const enc = (x: number): string => (x < base ? "" : enc(Math.floor(x / base))) + ((x = x % base) > 35 ? String.fromCharCode(x + 29) : x.toString(36));
-    while (n--) if (keys[n]) p = p.replace(new RegExp(`\\b${enc(n)}\\b`, "g"), keys[n]);
+    while (n--) { const kw = keys[n]; if (kw) p = p.replace(new RegExp(`\\b${enc(n)}\\b`, "g"), kw); }
     out.push(p.replace(/\\'/g, "'"));
   }
   return out.join("\n");
