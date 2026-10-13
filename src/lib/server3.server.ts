@@ -66,16 +66,52 @@ async function anyPage(url: string): Promise<Resolved | null> {
   return g ? { ...g, referer: new URL(url).origin + "/" } : null;
 }
 
-export async function resolveEmbed(url: string): Promise<Resolved | null> {
+// Dean Edwards p,a,c,k,e,d unpacker (used by MP4Upload and similar hosts on some pages).
+function unpack(html: string): string {
+  const out: string[] = [];
+  const re = /eval\(function\(p,a,c,k,e,[rd]\)[\s\S]*?\}\('([\s\S]*?)',(\d+),(\d+),'([\s\S]*?)'\.split\('\|'\)/g;
+  for (const m of html.matchAll(re)) {
+    let [, p, a, c, k] = m as unknown as [string, string, string, string, string];
+    const base = Number(a), keys = k.split("|");
+    let n = Number(c);
+    const enc = (x: number): string => (x < base ? "" : enc(Math.floor(x / base))) + ((x = x % base) > 35 ? String.fromCharCode(x + 29) : x.toString(36));
+    while (n--) if (keys[n]) p = p.replace(new RegExp(`\\b${enc(n)}\\b`, "g"), keys[n]);
+    out.push(p.replace(/\\'/g, "'"));
+  }
+  return out.join("\n");
+}
+
+async function mp4upload(url: string): Promise<Resolved | null> {
+  const ref = "https://www.mp4upload.com/";
+  const html = await page(url);
+  const all = html + "\n" + unpack(html);
+  const m = all.match(/player\.src\(\{[\s\S]*?src:\s*["']([^"']+)["']/)?.[1]
+    ?? all.match(/(?:src|file)\s*[:=]\s*["'](https?:\/\/[^"']+\.(?:mp4|m3u8)[^"']*)["']/i)?.[1];
+  if (m) return { url: m, referer: ref, hls: /\.m3u8/i.test(m) };
+  const g = generic(all);
+  return g ? { ...g, referer: ref } : null;
+}
+
+async function once(url: string): Promise<Resolved | null> {
   if (/\.(m3u8)(\?|$)/i.test(url)) return { url, referer: new URL(url).origin + "/", hls: true };
   if (/\.(mp4|webm)(\?|$)/i.test(url)) return { url, referer: new URL(url).origin + "/", hls: false };
   if (/ok\.ru\//i.test(url)) return okru(url);
   if (/yourupload\.com\//i.test(url)) return yourupload(url);
-  if (/mp4upload\.com\//i.test(url)) {
-    const html = await page(url);
-    const m = html.match(/player\.src\(\{[\s\S]*?src:\s*"([^"]+)"/)?.[1];
-    return m ? { url: m, referer: "https://www.mp4upload.com/", hls: /\.m3u8/i.test(m) } : null;
-  }
+  if (/mp4upload\.com\//i.test(url)) return mp4upload(url);
   if (/byselapuix\.com\//i.test(url)) return null; // encrypted SPA player, not extractable
   return anyPage(url);
+}
+
+// Retries transient host failures so a single slow response doesn't lose a playable source.
+export async function resolveEmbed(url: string): Promise<Resolved | null> {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await once(url);
+      if (r || /byselapuix\.com\//i.test(url)) return r;
+    } catch (e) {
+      if (i === 2) throw e;
+    }
+    await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+  }
+  return null;
 }

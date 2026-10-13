@@ -22,10 +22,6 @@ export const resolveServer3 = createServerFn({ method: "POST" })
       if (needsProxy(r.url)) srcs.push(p);
       else srcs.push(d, p);
     }
-    // Original embeds as the final in-app fallback, ones whose media we could resolve first.
-    const embeds = data.urls
-      .filter((u) => !/\.(m3u8|mp4|webm)(\?|$)/i.test(u))
-      .sort((a, b) => Number(!results[data.urls.indexOf(a)]) - Number(!results[data.urls.indexOf(b)]));
-    if (srcs.length || embeds.length) return { ok: true as const, srcs, embeds };
-    return { ok: false as const, error: "No hay fuentes disponibles para este capítulo." };
+    if (srcs.length) return { ok: true as const, srcs };
+    return { ok: false as const, error: "No se pudo obtener el video de Servidor 3." };
   });
