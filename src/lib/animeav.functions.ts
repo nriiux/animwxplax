@@ -105,3 +105,11 @@ export const apiReject = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export const apiRejectedKeys = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ token }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: rows } = await db.from("api_rejections").select("group_key");
+    return (rows ?? []).map((r) => r.group_key);
+  });

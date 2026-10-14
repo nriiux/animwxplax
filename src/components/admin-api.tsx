@@ -1,173 +1,206 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState } from "react";
-import { Loader2, Search } from "@/components/app-icons";
-import { JimovResults, ProvidersPanel, useJimovProviders } from "@/components/admin-jimov";
-import { apiImportChunk, apiReject, apiSearch } from "@/lib/animeav.functions";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronRight, Loader2, Search, X } from "@/components/app-icons";
+import { ProvidersPanel, useJimovProviders } from "@/components/admin-jimov";
+import { apiImportChunk, apiReject, apiRejectedKeys, apiSearch } from "@/lib/animeav.functions";
+import { jimovImportChunk, jimovSearch } from "@/lib/jimov.functions";
+import { anikotoImport, anikotoSearch } from "@/lib/anikoto.functions";
 
-type Season = { slug: string; title: string; cover: string | null; type: string; episodes: number; verified: boolean; added: boolean };
-type Group = { key: string; title: string; cover: string | null; seasons: Season[]; rejected: boolean };
-type SeasonState = { status: "idle" | "working" | "ok" | "error"; text?: string };
+type SrcId = "animeav" | "tioanime" | "anikoto";
+const NAMES: Record<SrcId, string> = { animeav: "AnimeAV", tioanime: "TioAnime", anikoto: "Anikoto" };
+const PREFIX: Record<SrcId, string> = { animeav: "", tioanime: "tio-", anikoto: "ak-" };
+type Season = { ref: string; title: string; season: number | null; episodes: number; added: boolean };
+type Result = { src: SrcId; key: string; title: string; cover: string | null; seasons: Season[]; added: boolean };
+type SrcState = { status: "idle" | "loading" | "ok" | "down"; results: Result[]; error?: string };
+const empty: Record<SrcId, SrcState> = { animeav: { status: "idle", results: [] }, tioanime: { status: "idle", results: [] }, anikoto: { status: "idle", results: [] } };
+
+const mergeKey = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/[:\-–(].*$/, "")
+  .replace(/\b(\d+(st|nd|rd|th)\s+season|season\s*\d+|temporada\s*\d+|part\s*\d+|parte\s*\d+|ii+|iv|\d+)\b/g, "")
+  .replace(/[^a-z0-9]+/g, "");
+const total = (r: Result) => r.seasons.reduce((n, s) => n + s.episodes, 0);
+const rejKey = (r: Result) => (PREFIX[r.src] + r.key).replace(/[^a-z0-9-]+/gi, "-").slice(0, 200);
 
 export function ApiTab({ token, onAuthError }: { token: string; onAuthError: () => void }) {
-  const search = useServerFn(apiSearch);
+  const searchAv = useServerFn(apiSearch);
+  const searchTio = useServerFn(jimovSearch);
+  const searchAk = useServerFn(anikotoSearch);
+  const rejected = useServerFn(apiRejectedKeys);
   const jm = useJimovProviders(token, onAuthError);
+  const tio = jm.providers.find((p) => p.provider_path === "tioanime");
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
-  const [filter, setFilter] = useState("all");
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [state, setState] = useState<{ loading: boolean; groups: Group[] | null; error?: string | undefined; hidden?: number | undefined }>({ loading: false, groups: null });
+  const [st, setSt] = useState(empty);
+  const [rej, setRej] = useState<Set<string>>(new Set());
   const reqId = useRef(0);
 
-  const run = async (t: string, includeRejected = false) => {
-    if (!t.trim()) return setState({ loading: false, groups: null });
+  useEffect(() => { rejected({ data: { token } }).then((k) => setRej(new Set(k))).catch(() => {}); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  const run = (t: string) => {
     const id = ++reqId.current;
-    setState((s) => ({ ...s, loading: true, error: undefined }));
-    try {
-      const r = await search({ data: { token, q: t, includeRejected } });
-      if (id !== reqId.current) return;
-      if (!r.ok) setState({ loading: false, groups: null, error: r.error });
-      else setState({ loading: false, groups: r.groups as Group[], hidden: r.hidden });
-    } catch (e) {
-      if (/Unauthorized|expired/i.test((e as Error).message)) onAuthError();
-      if (id === reqId.current) setState({ loading: false, groups: null, error: "No responde" });
-    }
+    setTerm(t);
+    if (!t) return setSt(empty);
+    setSt({ animeav: { status: "loading", results: [] }, tioanime: { status: tio ? "loading" : "down", results: [], error: tio ? undefined : "No configurada" }, anikoto: { status: "loading", results: [] } });
+    const set = (src: SrcId, s: SrcState) => id === reqId.current && setSt((p) => ({ ...p, [src]: s }));
+    const fail = (src: SrcId) => (e: Error) => { if (/Unauthorized|expired/i.test(e.message)) onAuthError(); set(src, { status: "down", results: [], error: "No responde" }); };
+
+    searchAv({ data: { token, q: t } }).then((r) => set("animeav", r.ok ? { status: "ok", results: r.groups.map((g) => ({
+      src: "animeav", key: g.key, title: g.title, cover: g.cover, added: g.seasons.every((s) => s.added),
+      seasons: g.seasons.filter((s) => s.verified).map((s) => ({ ref: s.slug, title: s.title, season: /tv/i.test(s.type) ? 0 : null, episodes: s.episodes, added: s.added })),
+    })) } : { status: "down", results: [], error: r.error })).catch(fail("animeav"));
+
+    if (tio) searchTio({ data: { token, providerId: tio.id, q: t } }).then((r) => set("tioanime", r.ok ? { status: "ok", results: r.groups.map((g) => ({
+      src: "tioanime", key: g.key, title: g.title, cover: g.cover, added: g.seasons.every((s) => s.added),
+      seasons: g.seasons.map((s) => ({ ref: s.slug, title: s.name, season: s.season, episodes: s.episodes, added: s.added })),
+    })) } : { status: "down", results: [], error: r.error })).catch(fail("tioanime"));
+
+    searchAk({ data: { token, q: t } }).then((r) => set("anikoto", r.ok ? { status: "ok", results: r.groups.map((g) => ({
+      src: "anikoto", key: g.key, title: g.title, cover: g.cover, added: g.added,
+      seasons: g.seasons.map((s) => ({ ref: String(s.id), title: s.title, season: s.season, episodes: s.episodes, added: g.added })),
+    })) } : { status: "down", results: [], error: r.error })).catch(fail("anikoto"));
   };
 
   useEffect(() => {
-    const t = setTimeout(() => { setTerm(q.trim()); void run(q); }, 450);
-    return () => clearTimeout(t);
+    const h = setTimeout(() => run(q.trim()), 500);
+    return () => clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, tio?.id]);
 
-  const chips = [{ id: "all", label: "Todas" }, { id: "animeav", label: "AnimeAV", n: state.groups?.length }, ...jm.searchable.map((p) => ({ id: p.id, label: p.name.replace(/^JIMOV · /, ""), n: counts[p.id] }))];
-  const show = (id: string) => filter === "all" || filter === id;
+  const series = useMemo(() => {
+    const map = new Map<string, Result[]>();
+    for (const s of Object.values(st)) for (const r of s.results) {
+      if (rej.has(rejKey(r))) continue;
+      const k = mergeKey(r.title) || `${r.src}:${r.key}`;
+      const list = map.get(k) ?? [];
+      if (!list.some((x) => x.src === r.src)) list.push(r);
+      else map.set(`${k}:${r.src}:${r.key}`, [r]);
+      map.set(k, list);
+    }
+    return [...map.entries()]
+      .map(([k, list]) => ({ k, list: list.filter(Boolean).sort((a, b) => total(b) - total(a)) }))
+      .filter((x) => x.list.length)
+      .sort((a, b) => b.list.length - a.list.length || total(b.list[0]!) - total(a.list[0]!));
+  }, [st, rej]);
 
+  const anyLoading = Object.values(st).some((s) => s.status === "loading");
   return (
-    <section className="settings-section">
-      <form className="api-search" onSubmit={(e) => { e.preventDefault(); void run(q, true); }}>
+    <section className="settings-section apx">
+      <form className="api-search" onSubmit={(e) => { e.preventDefault(); run(q.trim()); }}>
         <Search />
-        <input type="search" placeholder="Buscar serie en todas las API" value={q} onChange={(e) => setQ(e.target.value)} autoCorrect="off" enterKeyHint="search" />
-        {state.loading && <Loader2 className="animate-spin" />}
+        <input type="search" placeholder="Buscar anime en AnimeAV, TioAnime y Anikoto" value={q} onChange={(e) => setQ(e.target.value)} autoCorrect="off" enterKeyHint="search" />
+        {anyLoading && <Loader2 className="animate-spin" />}
       </form>
-      <div className="api-chips">
-        {chips.map((c) => (
-          <button key={c.id} type="button" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
-            {c.label}{term && c.n !== undefined && <b>{c.n}</b>}
-          </button>
+      {term && (
+        <div className="apx-status">
+          {(Object.keys(NAMES) as SrcId[]).map((id) => {
+            const s = st[id];
+            const label = s.status === "loading" ? "Buscando…" : s.status === "down" ? (s.error === "No configurada" ? "No configurada" : "Caída") : s.results.length ? `${s.results.length} resultado(s)` : "Sin resultados";
+            return <span key={id} data-state={s.status === "ok" && !s.results.length ? "empty" : s.status} title={s.error}><i />{NAMES[id]} · {label}</span>;
+          })}
+        </div>
+      )}
+      {!term && <p className="catalog-note">Escribe el nombre de un anime para comparar las tres fuentes.</p>}
+      {term && !anyLoading && !series.length && <p className="catalog-note">Ninguna API encontró «{term}».</p>}
+      <div className="apx-list">
+        {series.map(({ k, list }) => (
+          <SeriesCard key={k} list={list} token={token} tioId={tio?.id} onReject={(r) => setRej((p) => new Set(p).add(rejKey(r)))} />
         ))}
       </div>
-      {!term && <p className="catalog-note">Escribe un nombre: los resultados aparecen separados por API.</p>}
-      {term && show("animeav") && (
-        <section className="api-sec">
-          <h3><span>AnimeAV · temporadas</span>{state.loading ? <Loader2 className="animate-spin" /> : <span>{state.groups?.length ?? 0}</span>}</h3>
-          {state.error && <p className="admin-error">{state.error}</p>}
-          {!state.loading && state.groups?.length === 0 && <p className="catalog-note">Sin resultados.</p>}
-          {!!state.hidden && <p className="admin-hint">{state.hidden} rechazado(s) ocultos. Pulsa Intro para verlos.</p>}
-          <div className="api-groups">
-            {state.groups?.map((g) => (
-              <ApiGroup key={g.key} group={g} token={token} onRejected={() => setState((s) => ({ ...s, groups: s.groups?.filter((x) => x.key !== g.key) ?? null }))} />
-            ))}
-          </div>
-        </section>
-      )}
-      {term && jm.searchable.map((p) => (
-        <div key={p.id} hidden={!show(p.id)}>
-          <JimovResults token={token} provider={p} q={term} onCount={(n) => setCounts((c) => (c[p.id] === n ? c : { ...c, [p.id]: n }))} />
-        </div>
-      ))}
       <ProvidersPanel token={token} providers={jm.providers} logs={jm.logs} reload={() => void jm.reload()} />
     </section>
   );
 }
 
-function ApiGroup({ group, token, onRejected }: { group: Group; token: string; onRejected: () => void }) {
-  const importChunk = useServerFn(apiImportChunk);
-  const reject = useServerFn(apiReject);
-  const [sel, setSel] = useState(() => new Set(group.seasons.filter((s) => !s.added && s.verified).map((s) => s.slug)));
-  const [st, setSt] = useState<Record<string, SeasonState>>({});
-  const [added, setAdded] = useState(() => new Set(group.seasons.filter((s) => s.added).map((s) => s.slug)));
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const verified = group.seasons.filter((s) => s.verified).length;
-  const tvSeasons = group.seasons.filter((s) => /tv/i.test(s.type));
-  const seasonNo = (slug: string) => {
-    const i = tvSeasons.findIndex((s) => s.slug === slug);
-    return i >= 0 ? i + 1 : tvSeasons.length + 1 + group.seasons.filter((s) => !/tv/i.test(s.type)).findIndex((s) => s.slug === slug);
-  };
+function SeriesCard({ list, token, tioId, onReject }: { list: Result[]; token: string; tioId?: string | undefined; onReject: (r: Result) => void }) {
+  const head = list.find((r) => r.cover) ?? list[0]!;
+  return (
+    <article className="apx-card">
+      <header>
+        {head.cover ? <img src={head.cover} alt="" loading="lazy" /> : <div className="api-ph"><Search /></div>}
+        <div>
+          <h3>{head.title}</h3>
+          <p>{list.length} {list.length === 1 ? "fuente" : "fuentes"} · más completa: {NAMES[list[0]!.src]}</p>
+        </div>
+      </header>
+      {list.map((r, i) => <SourcePanel key={r.src} r={r} open={i === 0} token={token} tioId={tioId} onReject={() => onReject(r)} />)}
+    </article>
+  );
+}
 
-  const add = async (only?: string[]) => {
-    const list = group.seasons.filter((s) => (only ? only.includes(s.slug) : sel.has(s.slug)) && !added.has(s.slug));
-    if (!list.length) return;
-    setBusy(true); setMsg("");
-    let ok = 0, bad = 0;
-    for (const s of list) {
-      setSt((p) => ({ ...p, [s.slug]: { status: "working", text: "Iniciando…" } }));
-      try {
-        let from = 0; const failed: number[] = [];
-        for (;;) {
-          const r = await importChunk({ data: { token, groupKey: group.key, groupTitle: group.title, slug: s.slug, season: seasonNo(s.slug), from } });
-          failed.push(...r.failed);
-          setSt((p) => ({ ...p, [s.slug]: { status: "working", text: `${r.next}/${r.total} capítulos` } }));
-          if (r.done) break;
-          from = r.next;
+function SourcePanel({ r, open, token, tioId, onReject }: { r: Result; open: boolean; token: string; tioId?: string | undefined; onReject: () => void }) {
+  const avChunk = useServerFn(apiImportChunk);
+  const tioChunk = useServerFn(jimovImportChunk);
+  const akImport = useServerFn(anikotoImport);
+  const reject = useServerFn(apiReject);
+  const [msg, setMsg] = useState<{ kind: "work" | "ok" | "err"; text: string } | null>(r.added ? { kind: "ok", text: "Ya está en la app" } : null);
+  const busy = msg?.kind === "work";
+  // Number regular seasons 1..n, then specials after them.
+  const numbered = useMemo(() => {
+    let n = 0;
+    const regs = r.seasons.map((s) => (s.season === null ? null : r.src === "animeav" ? ++n : Math.max(++n, s.season)));
+    let extra = Math.max(0, ...regs.map((x) => x ?? 0));
+    return r.seasons.map((s, i) => ({ ...s, no: regs[i] ?? ++extra, special: s.season === null }));
+  }, [r]);
+  const eps = total(r);
+  const regular = numbered.filter((s) => !s.special).length;
+
+  const accept = async () => {
+    const todo = numbered.filter((s) => s.episodes > 0);
+    if (!todo.length) return;
+    const failed: number[] = [];
+    try {
+      for (const s of todo) {
+        setMsg({ kind: "work", text: `Temporada ${s.no}…` });
+        if (r.src === "anikoto") {
+          const x = await akImport({ data: { token, groupKey: r.key, groupTitle: r.title, id: Number(s.ref), season: s.no } });
+          failed.push(...x.failed);
+        } else {
+          let from = 0;
+          for (;;) {
+            const x = r.src === "animeav"
+              ? await avChunk({ data: { token, groupKey: r.key, groupTitle: r.title, slug: s.ref, season: s.no, from } })
+              : await tioChunk({ data: { token, providerId: tioId!, slug: s.ref, season: s.no, from } });
+            failed.push(...x.failed);
+            setMsg({ kind: "work", text: `Temporada ${s.no} · ${x.next}/${x.total}` });
+            if (x.done) break;
+            from = x.next;
+          }
         }
-        ok++;
-        setAdded((p) => new Set(p).add(s.slug));
-        setSt((p) => ({ ...p, [s.slug]: { status: "ok", text: failed.length ? `Agregada · sin video: ${failed.join(", ")}` : "Agregada" } }));
-      } catch (e) {
-        bad++;
-        setSt((p) => ({ ...p, [s.slug]: { status: "error", text: (e as Error).message || "Falló" } }));
       }
+      setMsg({ kind: "ok", text: failed.length ? `Aceptada · ${failed.length} cap. sin video` : "Aceptada · ya aparece en Inicio" });
+    } catch (e) {
+      setMsg({ kind: "err", text: (e as Error).message || "Falló, intenta de nuevo" });
     }
-    setBusy(false);
-    setMsg(bad ? `${ok} agregada(s), ${bad} con error. Puedes reintentar.` : `${ok} temporada(s) guardada(s). Ya aparecen en Inicio.`);
   };
 
   const doReject = async () => {
-    setBusy(true);
-    try { await reject({ data: { token, groupKey: group.key, title: group.title, slugs: group.seasons.map((s) => s.slug) } }); onRejected(); }
-    catch { setMsg("No se pudo registrar el rechazo"); setBusy(false); }
+    setMsg({ kind: "work", text: "Rechazando…" });
+    try {
+      await reject({ data: { token, groupKey: rejKey(r), title: r.title.slice(0, 300), slugs: r.src === "anikoto" ? [] : r.seasons.map((s) => s.ref).slice(0, 50) } });
+      onReject();
+    } catch { setMsg({ kind: "err", text: "No se pudo rechazar" }); }
   };
 
-  const failed = Object.entries(st).filter(([, v]) => v.status === "error").map(([k]) => k);
-  const allAdded = group.seasons.every((s) => added.has(s.slug));
   return (
-    <article className="api-group">
-      <header>
-        {group.cover ? <img src={group.cover} alt="" loading="lazy" /> : <div className="api-ph"><Search /></div>}
-        <div>
-          <h3>{group.title}</h3>
-          <p>{verified} {verified === 1 ? "temporada encontrada" : "temporadas encontradas"} · AnimeAV</p>
-          {allAdded && <span className="api-badge">Ya agregada</span>}
-          {group.rejected && <span className="api-badge api-badge-muted">Rechazada antes</span>}
-        </div>
-      </header>
+    <details className="apx-src" open={open} data-src={r.src}>
+      <summary>
+        <ChevronRight className="apx-chev" />
+        <b>{NAMES[r.src]}</b>
+        <span>{regular || numbered.length} temp. · {eps} cap.</span>
+      </summary>
       <ul>
-        {group.seasons.map((s) => {
-          const ss = st[s.slug];
-          const isAdded = added.has(s.slug);
-          return (
-            <li key={s.slug}>
-              <label>
-                <input type="checkbox" disabled={isAdded || busy} checked={isAdded || sel.has(s.slug)} onChange={(e) => setSel((p) => { const n = new Set(p); if (e.target.checked) n.add(s.slug); else n.delete(s.slug); return n; })} />
-                {s.cover && <img src={s.cover} alt="" loading="lazy" />}
-                <span>
-                  <b>{s.title}</b>
-                  <small>{/tv/i.test(s.type) ? `Temporada ${seasonNo(s.slug)}` : `${s.type} · revisar`} · {s.episodes} cap.{!s.verified && " · sin verificar"}</small>
-                  {isAdded && !ss && <small className="api-ok">Ya está en la app</small>}
-                  {ss?.text && <small className={ss.status === "error" ? "api-err" : ss.status === "ok" ? "api-ok" : ""}>{ss.text}</small>}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+        {numbered.map((s) => (
+          <li key={s.ref}>
+            <span>{s.special ? `Especial ${s.no}` : `Temporada ${s.no}`}</span>
+            <small>{s.episodes ? `${s.episodes} ${s.episodes === 1 ? "capítulo" : "capítulos"}` : "Sin capítulos"}</small>
+          </li>
+        ))}
       </ul>
-      {msg && <p className={failed.length ? "admin-error" : "admin-ok"}>{msg}</p>}
-      <div className="api-actions">
-        <button type="button" className="admin-button" disabled={busy || allAdded || ![...sel].some((x) => !added.has(x))} onClick={() => void add()}>{busy ? "Agregando…" : "Agregar"}</button>
-        {failed.length > 0 && !busy && <button type="button" className="admin-button" onClick={() => void add(failed)}>Reintentar</button>}
-        <button type="button" className="admin-button api-reject" disabled={busy} onClick={() => void doReject()}>Rechazar</button>
+      {msg && <p className={`apx-msg apx-${msg.kind}`}>{msg.kind === "work" && <Loader2 className="animate-spin" />}{msg.text}</p>}
+      <div className="apx-actions">
+        <button type="button" className="apx-accept" disabled={busy || !eps} onClick={() => void accept()}><Check />{r.added || msg?.kind === "ok" ? "Actualizar" : "Accept"}</button>
+        <button type="button" className="apx-reject" disabled={busy} onClick={() => void doReject()}><X />Reject</button>
       </div>
-    </article>
+    </details>
   );
 }
