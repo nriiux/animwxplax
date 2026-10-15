@@ -11,7 +11,7 @@ const NAMES: Record<SrcId, string> = { animeav: "AnimeAV", tioanime: "TioAnime",
 const PREFIX: Record<SrcId, string> = { animeav: "", tioanime: "tio-", anikoto: "ak-" };
 type Season = { ref: string; title: string; season: number | null; episodes: number; added: boolean };
 type Result = { src: SrcId; key: string; title: string; cover: string | null; seasons: Season[]; added: boolean };
-type SrcState = { status: "idle" | "loading" | "ok" | "down"; results: Result[]; error?: string };
+type SrcState = { status: "idle" | "loading" | "ok" | "down"; results: Result[]; error?: string | undefined };
 const empty: Record<SrcId, SrcState> = { animeav: { status: "idle", results: [] }, tioanime: { status: "idle", results: [] }, anikoto: { status: "idle", results: [] } };
 
 const mergeKey = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
