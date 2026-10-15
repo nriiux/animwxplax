@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRoun
 import { ApiTab } from "@/components/admin-api";
 import { SyncTab } from "@/components/admin-sync";
 import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck, DevBanner } from "@/components/admin-icons";
-import { deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
+import { listContentEpisodes, deleteEpisode, deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -509,6 +509,7 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
   const [items, setItems] = useState<Movie[] | null>(null);
   const [q, setQ] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const load = useCallback(async () => {
     try { setItems(await list({ data: { token } })); }
@@ -525,9 +526,10 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
         {items === null && <p className="catalog-note"><Loader2 className="animate-spin" /></p>}
         {items && shown.length === 0 && <p className="catalog-note">Aún no hay videos.</p>}
         {shown.map((m) => (
-          <div key={m.id} className="movie-row">
+          <div key={m.id}>
+          <div className="movie-row">
             {m.cover_url ? <img src={m.cover_url} alt="" loading="lazy" /> : <span className="movie-thumb" />}
-            <span className="settings-row-copy"><strong>{m.title}</strong><span>{m.seasons} temporada{m.seasons === 1 ? "" : "s"} · {m.episodes} capítulos</span></span>
+            <span className="settings-row-copy" role="button" style={{ cursor: "pointer" }} onClick={() => setOpenId(openId === m.id ? null : m.id)}><strong>{m.title}</strong><span>{m.seasons} temporada{m.seasons === 1 ? "" : "s"} · {m.episodes} capítulos</span></span>
             <div className="admin-actions">
               <button aria-label={`Eliminar ${m.title}`} disabled={busyId === m.id} onClick={async () => {
                 if (!confirm(`¿Eliminar "${m.title}" y todos sus capítulos?`)) return;
@@ -538,9 +540,48 @@ function Library({ token, onAuthError }: { token: string; onAuthError: () => voi
               }}>{busyId === m.id ? <Loader2 className="animate-spin" /> : <Trash2 />}</button>
             </div>
           </div>
+          {openId === m.id && <LibEpisodes token={token} contentId={m.id} onAuthError={onAuthError} onCount={(n) => setItems((p) => (p ?? []).map((x) => x.id === m.id ? { ...x, episodes: n } : x))} />}
+          </div>
         ))}
       </div>
     </section>
+  );
+}
+
+type LibEp = Awaited<ReturnType<typeof listContentEpisodes>>[number];
+function LibEpisodes({ token, contentId, onAuthError, onCount }: { token: string; contentId: string; onAuthError: () => void; onCount: (n: number) => void }) {
+  const list = useServerFn(listContentEpisodes);
+  const del = useServerFn(deleteEpisode);
+  const [eps, setEps] = useState<LibEp[] | null>(null);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    list({ data: { token, id: contentId } })
+      .then((r) => setEps([...r].sort((a, b) => (a.season ?? 1) - (b.season ?? 1) || (a.number ?? 0) - (b.number ?? 0) || a.sort_order - b.sort_order)))
+      .catch((e) => { if (/Unauthorized|expired/i.test((e as Error).message)) onAuthError(); setEps([]); });
+  }, [list, token, contentId, onAuthError]);
+  const t = q.trim().toLowerCase();
+  const shown = (eps ?? []).filter((e) => !t || String(e.number ?? "") === t.replace(/\D/g, "") || `t${e.season ?? 1} cap ${e.number ?? ""} ${e.title ?? ""}`.toLowerCase().includes(t));
+  return (
+    <div style={{ padding: "6px 4px 12px 12px", display: "grid", gap: 6 }}>
+      <input className="admin-input" style={{ fontSize: 16, padding: "6px 10px" }} placeholder="Buscar capítulo (ej. 12)" value={q} onChange={(e) => setQ(e.target.value)} />
+      {eps === null && <Loader2 className="animate-spin" />}
+      {eps && shown.length === 0 && <p className="catalog-note">Sin capítulos.</p>}
+      <div style={{ maxHeight: 320, overflowY: "auto", display: "grid", gap: 4 }}>
+        {shown.map((e) => (
+          <div key={e.id} style={{ display: "flex", alignItems: "center", gap: 8, justifyContent: "space-between" }}>
+            <span style={{ fontSize: 14 }}>T{e.season ?? 1} · Capítulo {e.number ?? "?"}</span>
+            <button className="admin-actions" aria-label={`Eliminar capítulo ${e.number ?? ""}`} disabled={busy === e.id} onClick={async () => {
+              if (!confirm(`¿Eliminar T${e.season ?? 1} · Capítulo ${e.number ?? "?"}?`)) return;
+              setBusy(e.id);
+              try { await del({ data: { token, id: e.id } }); setEps((p) => { const n = (p ?? []).filter((x) => x.id !== e.id); onCount(n.length); return n; }); }
+              catch (err) { if (/Unauthorized|expired/i.test((err as Error).message)) onAuthError(); }
+              setBusy(null);
+            }}>{busy === e.id ? <Loader2 className="animate-spin" /> : <Trash2 size={16} />}</button>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
