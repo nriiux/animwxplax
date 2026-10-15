@@ -373,3 +373,21 @@ export const syncSeriesNow = createServerFn({ method: "POST" })
     const { refreshContent } = await import("./auto-sync.server");
     return refreshContent(data.id);
   });
+
+export const listContentEpisodes = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { data: rows, error } = await db.from("episodes").select("id, season, number, title, url, sort_order").eq("content_id", data.id);
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+export const deleteEpisode = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const { error } = await db.from("episodes").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
