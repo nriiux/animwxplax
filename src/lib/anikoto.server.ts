@@ -1,6 +1,6 @@
 const BASE = "https://anikotoapi.site";
 
-export type AnikotoItem = { id: number; title: string; alternative: string | null; poster: string | null; episodes: number; year: number | null };
+export type AnikotoItem = { id: number; title: string; alternative: string | null; search?: string; poster: string | null; episodes: number; year: number | null };
 export type AnikotoEpisode = { number: number; embed_url?: { sub?: string; dub?: string } | null };
 
 async function get<T>(path: string): Promise<T> {
@@ -11,8 +11,10 @@ async function get<T>(path: string): Promise<T> {
   return Object.assign(j.data as object, { __pages: j.pagination?.total_pages }) as T;
 }
 
-type Raw = { id: number; title: string; alternative?: string; poster?: string; episodes?: string | number; year?: number };
-const toItem = (r: Raw): AnikotoItem => ({ id: r.id, title: r.title, alternative: r.alternative || null, poster: r.poster || null, episodes: Number(r.episodes) || 0, year: r.year ?? null });
+const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+type Raw = { id: number; title: string; alternative?: string; titles?: string; native?: string; slug?: string; poster?: string; episodes?: string | number; year?: number };
+const toItem = (r: Raw): AnikotoItem => ({ id: r.id, title: r.title, alternative: r.alternative || null, search: fold(`${r.title} ${r.alternative ?? ""} ${r.titles ?? ""} ${r.native ?? ""} ${(r.slug ?? "").replace(/-[a-z0-9]{5}$/, "")}`), poster: r.poster || null, episodes: Number(r.episodes) || 0, year: r.year ?? null });
 
 // The API has no search endpoint: keep an in-memory title index built from /recent-anime pages.
 let index: { at: number; items: AnikotoItem[] } | null = null;
@@ -38,15 +40,29 @@ async function allItems() {
   return building;
 }
 
-const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export async function searchAnikoto(q: string) {
-  const words = fold(q).split(" ").filter(Boolean);
+  const query = fold(q);
+  const words = query.split(" ").filter(Boolean);
   if (!words.length) return [];
   const items = await allItems();
-  return items
-    .filter((it) => { const t = fold(`${it.title} ${it.alternative ?? ""}`); return words.every((w) => t.includes(w)); })
-    .slice(0, 14);
+  const seen = new Set<number>();
+  const scored: { it: AnikotoItem; score: number }[] = [];
+  for (const it of items) {
+    if (seen.has(it.id)) continue;
+    seen.add(it.id);
+    const t = it.search ?? fold(`${it.title} ${it.alternative ?? ""}`);
+    const tw = t.split(" ");
+    const hits = words.filter((w) => tw.some((x) => x.startsWith(w)) || (w.length > 3 && t.includes(w))).length;
+    if (hits < Math.max(1, Math.ceil(words.length * 0.75))) continue;
+    const title = fold(it.title);
+    let score = hits * 10;
+    if (title === query) score += 100;
+    else if (title.startsWith(query) || t.includes(query)) score += 50;
+    score -= title.length / 100;
+    scored.push({ it, score });
+  }
+  return scored.sort((a, b) => b.score - a.score).slice(0, 20).map((x) => x.it);
 }
 
 export async function getSeries(id: number) {
