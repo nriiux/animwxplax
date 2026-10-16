@@ -402,7 +402,7 @@ function SettingsPage() {
             </span>
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
-              <span className="developer-desc"><Code aria-hidden="true" />Software developer and app creator focused on building clean, modern platforms for anime fans. <Sparkles aria-hidden="true" />Creating simple and accessible experiences to discover and <Play aria-hidden="true" />watch anime for free.</span>
+              <span className="developer-desc"><Code aria-hidden="true" />Programmer by passion, creator by ambition. <Play aria-hidden="true" />Building apps to watch anime for free. <Sparkles aria-hidden="true" />I don’t follow trends. I code the future.</span>
               <MusicChip />
             </div>
           </div>

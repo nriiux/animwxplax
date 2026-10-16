@@ -124,7 +124,7 @@ export function SeriesInfo({ title, seasons, localEpisodes, fallbackCover }: { t
         <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="metadata" aria-label="Sam Takumi" />
         <div>
           <strong>Sam Takumi <BadgeCheck aria-label="Verified" /></strong>
-          <p>Software developer and app creator focused on building clean, modern platforms for anime fans. Creating simple and accessible experiences to discover and watch anime for free.</p>
+          <p>Programmer by passion, creator by ambition. Building apps to watch anime for free. I don’t follow trends. I code the future.</p>
         </div>
       </div>
       {open && <CharSheet c={open} onClose={() => setOpen(null)} />}
