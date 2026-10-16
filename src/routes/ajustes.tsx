@@ -283,7 +283,7 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
   );
 }
 
-const DEV_COLORS = ["#E83B73", "#F34B82", "#C72F62", "#65C9D2", "#78D9E0", "#4EABB7"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+const DEV_COLORS = ["#FFFFFF", "#D4D4D8", "#A1A1AA", "#52525B", "#3F3F46", "#A1A1AA"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 function useDevColor(ref: { current: HTMLDivElement | null }) {
   useEffect(() => {
     let raf = 0;
@@ -402,7 +402,7 @@ function SettingsPage() {
             </span>
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
-              <span className="developer-desc"><Code aria-hidden="true" />Programmer by passion, creator by ambition. <Play aria-hidden="true" />Building apps to watch anime for free. <Sparkles aria-hidden="true" />I don’t follow trends. I code the future.</span>
+              <span className="developer-desc developer-desc-clean"><span>Programmer by passion, creator by ambition.</span><span>Building apps to watch anime for free.</span><span>I don’t follow trends. I code the future.</span></span>
               <MusicChip />
             </div>
           </div>
