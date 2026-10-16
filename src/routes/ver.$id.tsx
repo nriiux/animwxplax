@@ -145,6 +145,9 @@ function PlayerPage() {
 
 
 
+// Players that refuse to run inside a sandboxed iframe (Anikoto / MegaPlay).
+const NO_SANDBOX = /^https:\/\/([a-z0-9-]+\.)*megaplay\.buzz\//i;
+
 function Player({ src }: { src: string }) {
   return (
     <iframe
@@ -153,7 +156,7 @@ function Player({ src }: { src: string }) {
       allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
-      sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
+      {...(NO_SANDBOX.test(src) ? {} : { sandbox: "allow-scripts allow-same-origin allow-presentation allow-forms" })}
     />
   );
 }
