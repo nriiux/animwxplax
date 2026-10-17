@@ -14,3 +14,4 @@
 - Sync merges discovered content and never deletes rows, so a failed or partial scrape cannot wipe the catalog.
 - Episodes play only inside the in-app player route (/ver/$id) using stored playback URLs; original source pages are never linked to users, because sources exist only for scraping.
 - All JIMOV API calls go through src/lib/api/providers.ts with providers read from the api_providers table, so endpoints are admin-configurable and logged in api_logs.
+- Settings profile banner media uses imported Lovable Assets pointers separately from avatar media, so changing the banner preserves the developer identity.

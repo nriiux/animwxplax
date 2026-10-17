@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
 import { SetArt } from "@/components/settings-art";
+import developerBanner from "@/assets/developer-banner.mp4.asset.json";
+import developerBannerPoster from "@/assets/developer-banner-poster.jpg.asset.json";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -394,9 +396,11 @@ function SettingsPage() {
       <ScreenHeader title="settings" />
       <section className="settings-section">
         <h2>{t("developer")}</h2>
-        <SetArt k="developer" />
         <div className="settings-group">
-          <div className="developer-row" ref={devRef}>
+          <div className="developer-row developer-discord-profile" ref={devRef}>
+            <div className="developer-banner" aria-hidden="true">
+              <video src={developerBanner.url} poster={developerBannerPoster.url} autoPlay loop muted playsInline preload="auto" />
+            </div>
             <span className="developer-avatar-ring">
               <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi" />
             </span>
@@ -430,6 +434,7 @@ function SettingsPage() {
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </a>
         </div>
+        <SetArt k="developer" />
       </section>
 
       <section className="settings-section">
