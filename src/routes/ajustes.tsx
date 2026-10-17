@@ -3,6 +3,7 @@ import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X
 import { SetArt } from "@/components/settings-art";
 import developerBanner from "@/assets/developer-banner.mp4.asset.json";
 import developerBannerPoster from "@/assets/developer-banner-poster.jpg.asset.json";
+import developerBannerWebm from "@/assets/developer-banner.webm.asset.json";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -400,7 +401,10 @@ function SettingsPage() {
         <div className="settings-group">
           <div className="developer-row developer-discord-profile" ref={devRef}>
             <div className="developer-banner" aria-hidden="true">
-              <video src={developerBanner.url} poster={developerBannerPoster.url} autoPlay loop muted playsInline preload="auto" />
+              <video poster={developerBannerPoster.url} autoPlay loop muted playsInline preload="auto">
+                <source src={developerBannerWebm.url} type="video/webm" />
+                <source src={developerBanner.url} type="video/mp4" />
+              </video>
             </div>
             <span className="developer-avatar-ring">
               <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi" />
