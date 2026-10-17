@@ -291,11 +291,12 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const t = (now - start) / 1000;
+      const t = Math.max(0, (now - start) / 1000);
       const i = Math.floor(t) % DEV_COLORS.length;
-      const a = DEV_COLORS[i]!, b = DEV_COLORS[(i + 1) % DEV_COLORS.length]!;
+      const a = DEV_COLORS[i], b = DEV_COLORS[(i + 1) % DEV_COLORS.length];
+      if (!a || !b) { raf = requestAnimationFrame(tick); return; }
       const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-      const c = a.map((v, k) => Math.round(v + (b[k]! - v) * e));
+      const c = a.map((v, k) => Math.round(v + ((b[k] ?? v) - v) * e));
       ref.current?.style.setProperty("--dev-color", `rgb(${c.join(",")})`);
       raf = requestAnimationFrame(tick);
     };
