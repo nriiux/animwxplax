@@ -4,6 +4,10 @@ import { SetArt } from "@/components/settings-art";
 import developerBanner from "@/assets/developer-banner.mp4.asset.json";
 import developerBannerPoster from "@/assets/developer-banner-poster.jpg.asset.json";
 import developerBannerWebm from "@/assets/developer-banner.webm.asset.json";
+import developerAvatar from "@/assets/developer-avatar.mp4.asset.json";
+import developerAvatarWebm from "@/assets/developer-avatar.webm.asset.json";
+import developerAvatarPoster from "@/assets/developer-avatar-poster.jpg.asset.json";
+import { Github } from "lucide-react";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -286,15 +290,19 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
   );
 }
 
-const DEV_COLORS = ["#FFFFFF", "#D4D4D8", "#A1A1AA", "#52525B", "#3F3F46", "#A1A1AA"].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 function useDevColor(ref: { current: HTMLDivElement | null }) {
   useEffect(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const colors = [1, 2, 3, 4].map((n) => {
+      const hex = styles.getPropertyValue(`--developer-pink-${n}`).trim();
+      return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    });
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / 1000);
-      const i = Math.floor(t) % DEV_COLORS.length;
-      const a = DEV_COLORS[i], b = DEV_COLORS[(i + 1) % DEV_COLORS.length];
+      const i = Math.floor(t) % colors.length;
+      const a = colors[i], b = colors[(i + 1) % colors.length];
       if (!a || !b) { raf = requestAnimationFrame(tick); return; }
       const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
       const c = a.map((v, k) => Math.round(v + ((b[k] ?? v) - v) * e));
@@ -407,11 +415,20 @@ function SettingsPage() {
               </video>
             </div>
             <span className="developer-avatar-ring">
-              <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi" />
+              <video className="developer-avatar-video" poster={developerAvatarPoster.url} autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi">
+                <source src={developerAvatarWebm.url} type="video/webm" />
+                <source src={developerAvatar.url} type="video/mp4" />
+              </video>
             </span>
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
               <span className="developer-desc developer-desc-clean"><span>Programmer by passion, creator by ambition.</span><span>Building apps to watch anime for free.</span><span>I don’t follow trends. I code the future.</span></span>
+              <div className="developer-tool-icons">
+                <span role="img" aria-label="GitHub" title="GitHub"><Github aria-hidden="true" /></span>
+                <span role="img" aria-label="Visual Studio Code" title="Visual Studio Code">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m17 3 4 2v14l-4 2-10-9L3 15V9l4 3 10-9Z" /><path d="M17 3v18M3 9l14 12M3 15 17 3" /></svg>
+                </span>
+              </div>
               <MusicChip />
             </div>
           </div>
