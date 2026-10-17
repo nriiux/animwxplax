@@ -39,6 +39,10 @@
 }
 
 :root {
+  --developer-pink-1: #E83B73;
+  --developer-pink-2: #F34B82;
+  --developer-pink-3: #C72F62;
+  --developer-pink-4: #F6A3C1;
   --app-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --radius: 0.72rem;
   --background: oklch(0.05 0 0);
@@ -1286,3 +1290,8 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .developer-discord-profile .developer-desc-clean { gap: 0.3rem; line-height: 1.55; }
 .developer-discord-profile .music-chip { margin-top: 0.25rem; }
 .settings-group + .code-art { margin-top: 1rem; }
+.developer-discord-profile { --dev-color: var(--developer-pink-1); }
+.developer-discord-profile .developer-avatar-video { object-position: 75% center; }
+.developer-tool-icons { display: flex; align-items: center; gap: 0.9rem; padding-block: 0.15rem; color: var(--muted-foreground); }
+.developer-tool-icons > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
+.developer-tool-icons svg { display: block; width: 1.2rem; height: 1.2rem; }
