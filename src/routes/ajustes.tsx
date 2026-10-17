@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
 import { SetArt } from "@/components/settings-art";
+import developerBanner from "@/assets/developer-banner.mp4.asset.json";
+import developerBannerPoster from "@/assets/developer-banner-poster.jpg.asset.json";
+import developerBannerWebm from "@/assets/developer-banner.webm.asset.json";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -289,11 +292,12 @@ function useDevColor(ref: { current: HTMLDivElement | null }) {
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const t = (now - start) / 1000;
+      const t = Math.max(0, (now - start) / 1000);
       const i = Math.floor(t) % DEV_COLORS.length;
-      const a = DEV_COLORS[i]!, b = DEV_COLORS[(i + 1) % DEV_COLORS.length]!;
+      const a = DEV_COLORS[i], b = DEV_COLORS[(i + 1) % DEV_COLORS.length];
+      if (!a || !b) { raf = requestAnimationFrame(tick); return; }
       const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-      const c = a.map((v, k) => Math.round(v + (b[k]! - v) * e));
+      const c = a.map((v, k) => Math.round(v + ((b[k] ?? v) - v) * e));
       ref.current?.style.setProperty("--dev-color", `rgb(${c.join(",")})`);
       raf = requestAnimationFrame(tick);
     };
@@ -394,9 +398,14 @@ function SettingsPage() {
       <ScreenHeader title="settings" />
       <section className="settings-section">
         <h2>{t("developer")}</h2>
-        <SetArt k="developer" />
         <div className="settings-group">
-          <div className="developer-row" ref={devRef}>
+          <div className="developer-row developer-discord-profile" ref={devRef}>
+            <div className="developer-banner" aria-hidden="true">
+              <video poster={developerBannerPoster.url} autoPlay loop muted playsInline preload="auto">
+                <source src={developerBannerWebm.url} type="video/webm" />
+                <source src={developerBanner.url} type="video/mp4" />
+              </video>
+            </div>
             <span className="developer-avatar-ring">
               <video src="/profile.mp4" poster="/profile-poster.jpg" autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi" />
             </span>
@@ -430,6 +439,7 @@ function SettingsPage() {
             <ChevronRight className="settings-chevron" aria-hidden="true" />
           </a>
         </div>
+        <SetArt k="developer" />
       </section>
 
       <section className="settings-section">
