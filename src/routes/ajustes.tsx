@@ -7,7 +7,7 @@ import developerBannerWebm from "@/assets/developer-banner.webm.asset.json";
 import developerAvatar from "@/assets/developer-avatar.mp4.asset.json";
 import developerAvatarWebm from "@/assets/developer-avatar.webm.asset.json";
 import developerAvatarPoster from "@/assets/developer-avatar-poster.jpg.asset.json";
-import { Github } from "lucide-react";
+import { DeveloperMedia, DeveloperTools } from "@/components/developer-media";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
 import { useEffect, useRef, useState } from "react";
@@ -409,26 +409,15 @@ function SettingsPage() {
         <div className="settings-group">
           <div className="developer-row developer-discord-profile" ref={devRef}>
             <div className="developer-banner" aria-hidden="true">
-              <video poster={developerBannerPoster.url} autoPlay loop muted playsInline preload="auto">
-                <source src={developerBannerWebm.url} type="video/webm" />
-                <source src={developerBanner.url} type="video/mp4" />
-              </video>
+              <DeveloperMedia mp4={developerBanner.url} webm={developerBannerWebm.url} poster={developerBannerPoster.url} />
             </div>
             <span className="developer-avatar-ring">
-              <video className="developer-avatar-video" poster={developerAvatarPoster.url} autoPlay loop muted playsInline preload="auto" aria-label="Sam Takumi">
-                <source src={developerAvatarWebm.url} type="video/webm" />
-                <source src={developerAvatar.url} type="video/mp4" />
-              </video>
+              <DeveloperMedia className="developer-avatar-video" mp4={developerAvatar.url} webm={developerAvatarWebm.url} poster={developerAvatarPoster.url} label="Sam Takumi" />
             </span>
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
               <span className="developer-desc developer-desc-clean"><span>Programmer by passion, creator by ambition.</span><span>Building apps to watch anime for free.</span><span>I don’t follow trends. I code the future.</span></span>
-              <div className="developer-tool-icons">
-                <span role="img" aria-label="GitHub" title="GitHub"><Github aria-hidden="true" /></span>
-                <span role="img" aria-label="Visual Studio Code" title="Visual Studio Code">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m17 3 4 2v14l-4 2-10-9L3 15V9l4 3 10-9Z" /><path d="M17 3v18M3 9l14 12M3 15 17 3" /></svg>
-                </span>
-              </div>
+              <DeveloperTools />
               <MusicChip />
             </div>
           </div>
