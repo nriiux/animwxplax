@@ -57,6 +57,13 @@
       "when": 1791675107672,
       "tag": "0007_contents_auto_sync_days",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792282227378,
+      "tag": "0008_airing_schedules_and_history",
+      "breakpoints": true
     }
   ]
 }
