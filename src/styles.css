@@ -1267,7 +1267,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   overflow: hidden;
   background: var(--surface-soft);
 }
-.developer-banner video {
+.developer-banner video, .developer-banner img {
   display: block;
   width: 100%;
   height: 100%;
@@ -1295,3 +1295,10 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .developer-tool-icons { display: flex; align-items: center; gap: 0.9rem; padding-block: 0.15rem; color: var(--muted-foreground); }
 .developer-tool-icons > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
 .developer-tool-icons svg { display: block; width: 1.2rem; height: 1.2rem; }
+.developer-avatar-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.sync-schedule { display: grid; gap: .25rem; padding-top: .5rem; font-size: .75rem; color: var(--muted-foreground); }
+.sync-schedule strong { color: var(--foreground); font-weight: 500; }
+.sync-schedule-error { color: var(--primary); overflow-wrap: anywhere; }
+.sync-research { border-block: 1px solid var(--border); margin-block: .75rem; padding-block: .75rem; font-size: .8rem; }
+.sync-history { margin-top: 1rem; font-size: .75rem; color: var(--muted-foreground); }
+.sync-history p { padding-block: .45rem; border-bottom: 1px solid var(--border); }

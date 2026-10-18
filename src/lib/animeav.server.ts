@@ -18,7 +18,7 @@ async function get<T>(path: string, tries = 2): Promise<T> {
   let last: unknown;
   for (let i = 0; i < tries; i++) {
     try {
-      const r = await fetch(BASE + path, { headers: { accept: "application/json" } });
+      const r = await fetch(BASE + path, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) throw new Error(`AnimeAV respondió ${r.status}`);
       const j = (await r.json()) as { success?: boolean; data?: T };
       if (!j.success || !j.data) throw new Error("AnimeAV no devolvió datos");

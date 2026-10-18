@@ -350,9 +350,12 @@ export const listSyncSeries = createServerFn({ method: "POST" })
       .select("id, title, cover_url, hd_cover_url, auto_sync, auto_sync_days, auto_synced_at, episodes(count)")
       .order("title");
     if (error) throw new Error(error.message);
+    const { data: schedules } = await db.from("airing_schedules").select("*");
+    const scheduleMap = new Map((schedules ?? []).map((s) => [s.content_id, s]));
     return (rows ?? []).map((r) => ({
       id: r.id, title: r.title, cover: r.hd_cover_url || r.cover_url, auto: r.auto_sync, days: (r.auto_sync_days ?? []) as number[], last: r.auto_synced_at,
       episodes: (r.episodes as unknown as { count: number }[])?.[0]?.count ?? 0,
+      schedule: scheduleMap.get(r.id) ?? null,
     }));
   });
 
@@ -363,6 +366,7 @@ export const setAutoSync = createServerFn({ method: "POST" })
     if (!data.ids.length) return { ok: true as const };
     const { error } = await db.from("contents").update(data.days ? { auto_sync: data.auto, auto_sync_days: data.days } : { auto_sync: data.auto }).in("id", data.ids);
     if (error) throw new Error(error.message);
+    await db.from("airing_schedules").upsert(data.ids.map((id) => ({ content_id: id, next_scan_at: data.auto ? new Date().toISOString() : null })), { onConflict: "content_id" });
     return { ok: true as const };
   });
 
@@ -370,8 +374,28 @@ export const syncSeriesNow = createServerFn({ method: "POST" })
   .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     await guard(data.token);
-    const { refreshContent } = await import("./auto-sync.server");
-    return refreshContent(data.id);
+    const { scanContent } = await import("./airing.server");
+    return scanContent(data.id, "manual");
+  });
+
+export const researchAiring = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ id: z.string().uuid().optional() }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const { requestResearch } = await import("./airing.server");
+    await requestResearch(data.id);
+    return { ok: true };
+  });
+
+export const getAiringOverview = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const [{ data: research }, { data: logs }] = await Promise.all([
+      db.from("release_research").select("last_success_at,next_run_at,last_error,releases").eq("id", 1).maybeSingle(),
+      db.from("airing_scan_logs").select("*,contents(title)").order("started_at", { ascending: false }).limit(20),
+    ]);
+    return { research, logs: logs ?? [] };
   });
 
 export const listContentEpisodes = createServerFn({ method: "POST" })

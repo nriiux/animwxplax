@@ -17,6 +17,7 @@ import { Route as ColeccionRouteImport } from './routes/coleccion'
 import { Route as ContenidoIdRouteImport } from './routes/contenido.$id'
 import { Route as VerIdRouteImport } from './routes/ver.$id'
 import { Route as ApiPublicHooksSyncSourcesRouteImport } from './routes/api/public/hooks/sync-sources'
+import { Route as ApiPublicJobsAiringSyncRouteImport } from './routes/api/public/jobs/airing-sync'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,6 +60,11 @@ const ApiPublicHooksSyncSourcesRoute =
     path: '/api/public/hooks/sync-sources',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsAiringSyncRoute = ApiPublicJobsAiringSyncRouteImport.update({
+  id: '/api/public/jobs/airing-sync',
+  path: '/api/public/jobs/airing-sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
+  '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
+  '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -90,6 +98,7 @@ export interface FileRoutesById {
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
+  '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -102,6 +111,7 @@ export interface FileRouteTypes {
     | '/contenido/$id'
     | '/ver/$id'
     | '/api/public/hooks/sync-sources'
+    | '/api/public/jobs/airing-sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
     | '/contenido/$id'
     | '/ver/$id'
     | '/api/public/hooks/sync-sources'
+    | '/api/public/jobs/airing-sync'
   id:
     | '__root__'
     | '/'
@@ -122,6 +133,7 @@ export interface FileRouteTypes {
     | '/contenido/$id'
     | '/ver/$id'
     | '/api/public/hooks/sync-sources'
+    | '/api/public/jobs/airing-sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -133,6 +145,7 @@ export interface RootRouteChildren {
   ContenidoIdRoute: typeof ContenidoIdRoute
   VerIdRoute: typeof VerIdRoute
   ApiPublicHooksSyncSourcesRoute: typeof ApiPublicHooksSyncSourcesRoute
+  ApiPublicJobsAiringSyncRoute: typeof ApiPublicJobsAiringSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSyncSourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/airing-sync': {
+      id: '/api/public/jobs/airing-sync'
+      path: '/api/public/jobs/airing-sync'
+      fullPath: '/api/public/jobs/airing-sync'
+      preLoaderRoute: typeof ApiPublicJobsAiringSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -205,6 +225,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContenidoIdRoute: ContenidoIdRoute,
   VerIdRoute: VerIdRoute,
   ApiPublicHooksSyncSourcesRoute: ApiPublicHooksSyncSourcesRoute,
+  ApiPublicJobsAiringSyncRoute: ApiPublicJobsAiringSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
