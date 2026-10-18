@@ -1,4 +1,5 @@
 import { chapterNumber } from "./chapter-number";
+import { episodeIdentity } from "./airing-policy";
 import { discover } from "./discovery.server";
 import type { DiscoveryResult } from "./discovery-types";
 import { broadcast, type PushEvent } from "./webpush.server";
@@ -75,20 +76,31 @@ export async function saveDiscovery(sourceId: string, result: DiscoveryResult, o
       .eq("content_id", contentId);
     if (epErr) throw epErr;
     const byKey = new Map((oldEps ?? []).map((e) => [e.stable_key, e]));
+    const byNumber = new Map((oldEps ?? []).map((e) => [episodeIdentity(e.season, e.number), e]));
+    const uniqueEpisodes = new Map<string, typeof c.episodes[number]>();
+    c.episodes.forEach((e, i) => {
+      const num = chapterNumber({ number: e.number, title: e.title, url: e.url, stable_key: e.key }, i);
+      const identity = episodeIdentity(e.season, num) ?? e.key;
+      const old = byKey.get(e.key) ?? byNumber.get(identity);
+      const key = old?.stable_key ?? e.key;
+      const prior = uniqueEpisodes.get(key);
+      uniqueEpisodes.set(key, { ...e, key, number: num, playback: [...new Set([...(prior?.playback ?? []), ...e.playback])].slice(0, 30) });
+    });
+    const discoveredEpisodes = [...uniqueEpisodes.values()];
 
     const isNewContent = !existing;
     const hadEpisodes = (oldEps ?? []).length > 0;
-    const added = c.episodes.filter((e) => !byKey.has(e.key)).length;
+    const added = discoveredEpisodes.filter((e) => !byKey.has(e.key)).length;
     if (!isNewContent && hadEpisodes && added > 0) {
       const i = events.findIndex((x) => x.contentId === contentId);
       if (i >= 0) events.splice(i, 1);
-      events.unshift({ kind: "newChapter", title: c.title || existing!.title, cover: c.cover ?? existing!.cover_url, contentId, chapters: added });
+      events.unshift({ kind: "newChapter", title: c.title || existing?.title || "", cover: c.cover ?? existing?.cover_url ?? null, contentId, chapters: added });
     }
-    const rows = c.episodes.map((e, i) => {
+    const rows = discoveredEpisodes.map((e, i) => {
       const old = byKey.get(e.key);
       if (old) stats.episodesUpdated++;
       else stats.episodesAdded++;
-      const oldPlayback = Array.isArray(old?.playback_urls) ? (old!.playback_urls as string[]) : [];
+      const oldPlayback = old && Array.isArray(old.playback_urls) ? (old.playback_urls as string[]) : [];
       const season = e.season ?? old?.season ?? null;
       const num = chapterNumber({ number: e.number ?? old?.number ?? null, title: e.title, url: e.url, stable_key: e.key }, i);
       return {

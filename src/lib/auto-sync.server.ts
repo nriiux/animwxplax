@@ -22,12 +22,29 @@ export async function refreshContent(contentId: string): Promise<{ added: number
   try {
     if (c.stable_key.startsWith("animeav:")) found = await fromAnimeAv(eps, have);
     else if (c.stable_key.startsWith("jimov:")) found = await fromJimov(db, c as Content, eps, have);
+    else if (c.stable_key.startsWith("anikoto:")) {
+      const { getSeries } = await import("./anikoto.server");
+      const seasons = new Map<number, number>();
+      for (const e of eps) {
+        const match = /^anikoto:(\d+):/.exec(e.stable_key);
+        if (match?.[1]) seasons.set(Number(match[1]), e.season ?? 1);
+      }
+      for (const [id, season] of seasons) {
+        const series = await getSeries(id);
+        for (const e of series.episodes ?? []) {
+          const key = `anikoto:${id}:${e.number}`;
+          if (have.has(key)) continue;
+          const playback = [e.embed_url?.sub, e.embed_url?.dub ? `${e.embed_url.dub}#av-lang=dub` : undefined].filter((u): u is string => Boolean(u && /^https:\/\//.test(u)));
+          if (playback.length) found.push({ key, season, number: e.number, title: `Capítulo ${e.number}`, url: null, playback });
+        }
+      }
+    }
     else {
       const withUrl = eps.filter((e) => e.url).sort((a, b) => (b.season ?? 1) - (a.season ?? 1) || Number(b.number) - Number(a.number))[0];
       if (!withUrl?.url) {
         const { runSync } = await import("./sync.server");
         const r = await runSync(c.source_id);
-        await mark(c.id);
+        if (!r.error) await mark(c.id);
         return { added: 0, error: r.error };
       }
       const { followEpisodes } = await import("./manual-add.server");
@@ -35,7 +52,6 @@ export async function refreshContent(contentId: string): Promise<{ added: number
       found = (await followEpisodes(withUrl.url, skip, 30)).episodes.filter((e) => !skip.has(`s${e.season ?? 1}e${e.number}`));
     }
   } catch (e) {
-    await mark(c.id);
     return { added: 0, error: (e as Error).message };
   }
   let added = 0;
@@ -61,14 +77,14 @@ async function fromAnimeAv(eps: Ep[], have: Set<string>) {
   const seasons = new Map<string, number>();
   for (const e of eps) {
     const m = /^animeav:(.+):[\d.]+$/.exec(e.stable_key);
-    if (m) seasons.set(m[1]!, e.season ?? 1);
+    if (m?.[1]) seasons.set(m[1], e.season ?? 1);
   }
   const out: DiscoveredEpisode[] = [];
   for (const [slug, season] of seasons) {
     const det = await getDetail(slug);
     const missing = (det.episodes ?? []).filter((x) => !have.has(`animeav:${slug}:${x.number}`)).slice(0, 30);
     for (const x of missing) {
-      const embeds = await getEpisode(slug, x.number).then((r) => r.embeds ?? []).catch(() => []);
+      const embeds = await getEpisode(slug, x.number).then((r) => r.embeds ?? []);
       const playback = playbackFrom(embeds);
       if (playback.length) out.push({ key: `animeav:${slug}:${x.number}`, season, number: x.number, title: `Capítulo ${x.number}`, url: null, playback });
     }
@@ -78,17 +94,18 @@ async function fromAnimeAv(eps: Ep[], have: Set<string>) {
 
 async function fromJimov(db: Awaited<ReturnType<typeof admin>>, c: Content, eps: Ep[], have: Set<string>) {
   const [, path, slug] = c.stable_key.split(":");
-  const { data: p } = await db.from("api_providers").select("*").eq("provider_path", path!).limit(1).maybeSingle();
+  if (!path || !slug) throw new Error("Identificador de API inválido");
+  const { data: p } = await db.from("api_providers").select("*").eq("provider_path", path).limit(1).maybeSingle();
   if (!p) throw new Error("Proveedor de API no encontrado");
   const { call, animePath, episodePath, epNumber } = await import("./api/providers");
   type A = import("./api/providers").JimovAnime;
   type S = import("./api/providers").JimovServer;
-  const a = await call<A>(db, p, animePath(p, slug!));
+  const a = await call<A>(db, p, animePath(p, slug));
   const season = Math.max(1, ...eps.map((e) => e.season ?? 1));
   const missing = (a.episodes ?? []).filter((e) => !have.has(`${c.stable_key}:${epNumber(e)}`)).slice(0, 30);
   const out: DiscoveredEpisode[] = [];
   for (const e of missing) {
-    const r = await call<S[] | { servers?: S[] }>(db, p, episodePath(e)).catch(() => [] as S[]);
+    const r = await call<S[] | { servers?: S[] }>(db, p, episodePath(e));
     const servers = Array.isArray(r) ? r : r.servers ?? [];
     let urls = servers.map((s) => s.url).filter((u) => /^https:\/\//.test(u) && !/mega\.nz/.test(u));
     if (p.provider_path === "tioanime") urls = urls.filter((u) => /^https:\/\/(ok\.ru\/videoembed|www\.yourupload\.com\/embed)\//i.test(u));
@@ -100,21 +117,8 @@ async function fromJimov(db: Awaited<ReturnType<typeof admin>>, c: Content, eps:
 
 /** Refreshes every series the admin marked for auto-sync. */
 export async function refreshMarked() {
-  const db = await admin();
-  const { data } = await db.from("contents").select("id, auto_sync_days, auto_synced_at").eq("auto_sync", true);
-  const results: { id: string; added: number; error?: string | undefined }[] = [];
-  const today = localDay(new Date());
-  const due = (data ?? []).filter((r) => {
-    const days = (r.auto_sync_days ?? []) as number[];
-    if (days.length && !days.includes(today.weekday)) return false;
-    // Only once per chosen day (the hook runs every 5 hours).
-    return !(days.length && r.auto_synced_at && localDay(new Date(r.auto_synced_at)).date === today.date);
-  });
-  for (const r of due) {
-    try { results.push({ id: r.id, ...(await refreshContent(r.id)) }); }
-    catch (e) { results.push({ id: r.id, added: 0, error: (e as Error).message }); }
-  }
-  return results;
+  const { runAiringTick } = await import("./airing.server");
+  return runAiringTick();
 }
 
 /** Day in Honduras time (UTC-6): weekday 0=Sunday … 6=Saturday. */

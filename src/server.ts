@@ -47,6 +47,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // Pass the host's request-scoped background lifetime to bounded scheduled work.
+      if (ctx && typeof ctx === "object" && "waitUntil" in ctx && typeof ctx.waitUntil === "function") {
+        const context = ctx as { waitUntil: (task: Promise<unknown>) => void };
+        (request as Request & { waitUntil?: (task: Promise<unknown>) => void }).waitUntil = context.waitUntil.bind(context);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return await normalizeCatastrophicSsrResponse(response);

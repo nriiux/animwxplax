@@ -35,6 +35,121 @@ export type Database = {
         }
         Relationships: []
       }
+      airing_scan_logs: {
+        Row: {
+          added: number
+          content_id: string | null
+          finished_at: string | null
+          id: string
+          message: string | null
+          started_at: string
+          status: string
+          trigger_kind: string
+        }
+        Insert: {
+          added?: number
+          content_id?: string | null
+          finished_at?: string | null
+          id?: string
+          message?: string | null
+          started_at?: string
+          status: string
+          trigger_kind: string
+        }
+        Update: {
+          added?: number
+          content_id?: string | null
+          finished_at?: string | null
+          id?: string
+          message?: string | null
+          started_at?: string
+          status?: string
+          trigger_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airing_scan_logs_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: false
+            referencedRelation: "contents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      airing_schedules: {
+        Row: {
+          airing_at: string | null
+          anilist_id: number | null
+          content_id: string
+          failure_count: number
+          last_added: number
+          last_attempt_at: string | null
+          last_error: string | null
+          last_success_at: string | null
+          lease_until: string | null
+          metadata_source: string | null
+          next_episode: number | null
+          next_scan_at: string | null
+          related_releases: Json
+          release_status: string
+          research_due_at: string
+          research_error: string | null
+          researched_at: string | null
+          titles: Json
+          updated_at: string
+        }
+        Insert: {
+          airing_at?: string | null
+          anilist_id?: number | null
+          content_id: string
+          failure_count?: number
+          last_added?: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          metadata_source?: string | null
+          next_episode?: number | null
+          next_scan_at?: string | null
+          related_releases?: Json
+          release_status?: string
+          research_due_at?: string
+          research_error?: string | null
+          researched_at?: string | null
+          titles?: Json
+          updated_at?: string
+        }
+        Update: {
+          airing_at?: string | null
+          anilist_id?: number | null
+          content_id?: string
+          failure_count?: number
+          last_added?: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          metadata_source?: string | null
+          next_episode?: number | null
+          next_scan_at?: string | null
+          related_releases?: Json
+          release_status?: string
+          research_due_at?: string
+          research_error?: string | null
+          researched_at?: string | null
+          titles?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "airing_schedules_content_id_fkey"
+            columns: ["content_id"]
+            isOneToOne: true
+            referencedRelation: "contents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_logs: {
         Row: {
           created_at: string
@@ -315,6 +430,33 @@ export type Database = {
         }
         Relationships: []
       }
+      release_research: {
+        Row: {
+          id: number
+          last_error: string | null
+          last_success_at: string | null
+          lease_until: string | null
+          next_run_at: string
+          releases: Json
+        }
+        Insert: {
+          id?: number
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          next_run_at?: string
+          releases?: Json
+        }
+        Update: {
+          id?: number
+          last_error?: string | null
+          last_success_at?: string | null
+          lease_until?: string | null
+          next_run_at?: string
+          releases?: Json
+        }
+        Relationships: []
+      }
       series: {
         Row: {
           added_at: string
@@ -450,7 +592,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_airing_scan: {
+        Args: { p_content_id: string; p_now: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
