@@ -64,6 +64,13 @@
       "when": 1792282227378,
       "tag": "0008_airing_schedules_and_history",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792368118376,
+      "tag": "0009_analist_release_metadata_and_tick_lock",
+      "breakpoints": true
     }
   ]
 }

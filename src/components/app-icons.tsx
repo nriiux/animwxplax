@@ -67,6 +67,7 @@ export const Mail = mk(<><path d="M20.5 12V7.5A2.5 2.5 0 0 0 18 5H6a2.5 2.5 0 0 
 export const KeyRound = mk(<><circle cx="8" cy="15" r="4" /><path d="M11 12 19.5 3.5M16 7l2.5 2.5M14 9l1.5 1.5" /></>);
 export const LogOut = mk(<><path d="M10 20H7a2.5 2.5 0 0 1-2.5-2.5v-11A2.5 2.5 0 0 1 7 4h3" /><path d="M10 12h10M16 8l4 4-4 4" /></>);
 export const History = mk(<><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4.5v4h4M12 8v4.5l3 2" /></>);
+export const Clock = mk(<><path d="M20 12a8 8 0 1 1-4-6.9" /><path d="M12 7.5V12l3 2" /></>);
 export const ExternalLink = mk(<><path d="M19 13.5V17a2.5 2.5 0 0 1-2.5 2.5h-9.5A2.5 2.5 0 0 1 4.5 17V7.5A2.5 2.5 0 0 1 7 5h3.5" /><path d="M14 4h6v6M20 4l-8 8" /></>);
 export const Trash2 = mk(<><path d="M4 7h16M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2" /><path d="M6 7l.8 11.2A2 2 0 0 0 8.8 20h6.4a2 2 0 0 0 2-1.8L17.6 12M10 11v5M14 11v5" /></>);
 /** Replaces the old star/sparkle mark: an open book for story & personality. */

@@ -96,6 +96,7 @@ export type Database = {
           research_error: string | null
           researched_at: string | null
           titles: Json
+          total_episodes: number | null
           updated_at: string
         }
         Insert: {
@@ -117,6 +118,7 @@ export type Database = {
           research_error?: string | null
           researched_at?: string | null
           titles?: Json
+          total_episodes?: number | null
           updated_at?: string
         }
         Update: {
@@ -138,6 +140,7 @@ export type Database = {
           research_error?: string | null
           researched_at?: string | null
           titles?: Json
+          total_episodes?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -438,6 +441,7 @@ export type Database = {
           lease_until: string | null
           next_run_at: string
           releases: Json
+          scan_lease_until: string | null
         }
         Insert: {
           id?: number
@@ -446,6 +450,7 @@ export type Database = {
           lease_until?: string | null
           next_run_at?: string
           releases?: Json
+          scan_lease_until?: string | null
         }
         Update: {
           id?: number
@@ -454,6 +459,7 @@ export type Database = {
           lease_until?: string | null
           next_run_at?: string
           releases?: Json
+          scan_lease_until?: string | null
         }
         Relationships: []
       }
@@ -596,6 +602,7 @@ export type Database = {
         Args: { p_content_id: string; p_now: string }
         Returns: boolean
       }
+      claim_airing_tick: { Args: { p_now: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
