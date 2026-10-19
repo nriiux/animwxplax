@@ -4,11 +4,13 @@ import { nextScan, sameReleaseTitle, scanDue, type ScanPolicy } from "./airing-p
 
 const WEEK_MS = 7 * 24 * 3600_000;
 const titleSchema = z.object({ romaji: z.string().nullable(), english: z.string().nullable(), native: z.string().nullable() });
-const mediaSchema = z.object({ id: z.number().int(), title: titleSchema, synonyms: z.array(z.string()).default([]), status: z.string(), nextAiringEpisode: z.object({ episode: z.number(), airingAt: z.number() }).nullable(), startDate: z.object({ year: z.number().nullable(), month: z.number().nullable(), day: z.number().nullable() }).optional(), relations: z.object({ edges: z.array(z.object({ relationType: z.string(), node: z.object({ id: z.number(), title: titleSchema, status: z.string(), startDate: z.object({ year: z.number().nullable(), month: z.number().nullable(), day: z.number().nullable() }) }) })) }).optional() });
-const FIELDS = "id title{romaji english native} synonyms status nextAiringEpisode{episode airingAt} startDate{year month day} relations{edges{relationType node{id title{romaji english native} status startDate{year month day}}}}";
+const mediaSchema = z.object({ id: z.number().int(), title: titleSchema, synonyms: z.array(z.string()).default([]), status: z.string(), episodes: z.number().int().nullable().optional(), nextAiringEpisode: z.object({ episode: z.number(), airingAt: z.number() }).nullable(), startDate: z.object({ year: z.number().nullable(), month: z.number().nullable(), day: z.number().nullable() }).optional(), relations: z.object({ edges: z.array(z.object({ relationType: z.string(), node: z.object({ id: z.number(), title: titleSchema, status: z.string(), startDate: z.object({ year: z.number().nullable(), month: z.number().nullable(), day: z.number().nullable() }) }) })) }).optional() });
+const FIELDS = "id title{romaji english native} synonyms status episodes nextAiringEpisode{episode airingAt} startDate{year month day} relations{edges{relationType node{id title{romaji english native} status startDate{year month day}}}}";
 
 async function dbClient() { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); return supabaseAdmin; }
 type Db = Awaited<ReturnType<typeof dbClient>>;
+type Json = import("@/integrations/supabase/types").Json;
+const asJson = (value: unknown): Json => JSON.parse(JSON.stringify(value)) as Json;
 type Schedule = import("@/integrations/supabase/types").Database["public"]["Tables"]["airing_schedules"]["Row"];
 
 async function gql(query: string, variables: Record<string, unknown>) {
@@ -29,8 +31,15 @@ async function researchOne(db: Db, content: { id: string; title: string }, sched
     }
     const airing = media.nextAiringEpisode ? new Date(media.nextAiringEpisode.airingAt * 1000).toISOString() : null;
     const relations = (media.relations?.edges ?? []).filter((r) => ["SEQUEL", "PREQUEL"].includes(r.relationType)).map((r) => ({ id: r.node.id, title: r.node.title.english || r.node.title.romaji || r.node.title.native, status: r.node.status, date: r.node.startDate, relation: r.relationType }));
-    const { error } = await db.from("airing_schedules").update({ anilist_id: media.id, metadata_source: "AniList", titles, release_status: media.status, airing_at: airing, next_episode: media.nextAiringEpisode?.episode ?? null, related_releases: relations, researched_at: now.toISOString(), research_due_at: new Date(now.getTime() + WEEK_MS).toISOString(), research_error: null, updated_at: now.toISOString() }).eq("content_id", content.id);
+    const { error } = await db.from("airing_schedules").update({ anilist_id: media.id, metadata_source: "AniList", titles, release_status: media.status, airing_at: airing, next_episode: media.nextAiringEpisode?.episode ?? null, related_releases: asJson(relations), total_episodes: media.episodes ?? null, researched_at: now.toISOString(), research_due_at: new Date(now.getTime() + WEEK_MS).toISOString(), research_error: null, updated_at: now.toISOString() }).eq("content_id", content.id);
     if (error) throw error;
+    const { data: contentPolicy, error: policyError } = await db.from("contents").select("auto_sync,auto_sync_days").eq("id", content.id).single();
+    if (policyError) throw policyError;
+    if (contentPolicy) {
+      const updated = { ...schedule, airing_at: airing, release_status: media.status };
+      const { error: nextError } = await db.from("airing_schedules").update({ next_scan_at: nextScan(policyFor(contentPolicy, updated), now) }).eq("content_id", content.id);
+      if (nextError) throw nextError;
+    }
   } catch (error) {
     // Jikan can confirm status/identity but cannot confirm an absolute airing timestamp.
     let fallback = false;
@@ -38,10 +47,10 @@ async function researchOne(db: Db, content: { id: string; title: string }, sched
       try {
         const response = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(cleanAnimeName(content.title))}&limit=3`, { signal: AbortSignal.timeout(6000) });
         if (!response.ok) throw new Error("Jikan no disponible");
-        const body = z.object({ data: z.array(z.object({ mal_id: z.number(), title: z.string(), title_english: z.string().nullable(), title_japanese: z.string().nullable(), status: z.string(), titles: z.array(z.object({ title: z.string() })).optional() })) }).parse(await response.json());
+        const body = z.object({ data: z.array(z.object({ mal_id: z.number(), title: z.string(), title_english: z.string().nullable(), title_japanese: z.string().nullable(), status: z.string(), episodes: z.number().nullable().optional(), titles: z.array(z.object({ title: z.string() })).optional() })) }).parse(await response.json());
         const match = body.data.find((m) => [m.title, m.title_english, m.title_japanese, ...(m.titles ?? []).map((t) => t.title)].some((t) => t && sameReleaseTitle(content.title, t)));
         if (match) {
-          await db.from("airing_schedules").update({ metadata_source: "Jikan", release_status: match.status === "Currently Airing" ? "RELEASING" : match.status === "Not yet aired" ? "NOT_YET_RELEASED" : "FINISHED", titles: [match.title, match.title_english, match.title_japanese].filter(Boolean), researched_at: now.toISOString() }).eq("content_id", content.id);
+          await db.from("airing_schedules").update({ metadata_source: "Jikan", release_status: match.status === "Currently Airing" ? "RELEASING" : match.status === "Not yet aired" ? "NOT_YET_RELEASED" : "FINISHED", titles: asJson([match.title, match.title_english, match.title_japanese].filter(Boolean)), total_episodes: match.episodes ?? null, researched_at: now.toISOString() }).eq("content_id", content.id);
           fallback = true;
         }
       } catch { /* keep the last confirmed schedule */ }
@@ -63,7 +72,7 @@ export async function researchReleases() {
     const page = z.object({ media: z.array(mediaSchema) });
     const releases = [...page.parse(result.airing).media, ...page.parse(result.upcoming).media];
     const unique = [...new Map(releases.map((m) => [m.id, m])).values()];
-    await db.from("release_research").update({ releases: unique, last_success_at: now.toISOString(), next_run_at: new Date(now.getTime() + WEEK_MS).toISOString(), last_error: null, lease_until: null }).eq("id", 1);
+    await db.from("release_research").update({ releases: asJson(unique), last_success_at: now.toISOString(), next_run_at: new Date(now.getTime() + WEEK_MS).toISOString(), last_error: null, lease_until: null }).eq("id", 1);
   } catch (error) {
     await db.from("release_research").update({ last_error: error instanceof Error ? error.message : "No se pudo investigar estrenos", next_run_at: new Date(now.getTime() + 6 * 3600_000).toISOString(), lease_until: null }).eq("id", 1);
   }
@@ -78,7 +87,8 @@ export async function ensureSchedules(db: Db) {
 }
 
 export function policyFor(content: { auto_sync: boolean; auto_sync_days: number[] }, schedule: Schedule): ScanPolicy {
-  return { enabled: content.auto_sync, days: content.auto_sync_days, airingAt: schedule.airing_at, status: schedule.release_status, lastAttempt: schedule.last_attempt_at, failures: schedule.failure_count };
+  const automatic = Boolean(schedule.airing_at && ["RELEASING", "NOT_YET_RELEASED"].includes(schedule.release_status));
+  return { enabled: automatic || content.auto_sync, automatic, staggerKey: schedule.content_id, days: content.auto_sync_days, airingAt: schedule.airing_at, status: schedule.release_status, lastAttempt: schedule.last_attempt_at, failures: schedule.failure_count };
 }
 
 export async function scanContent(id: string, trigger: "manual" | "automatic") {
@@ -110,26 +120,41 @@ export async function scanContent(id: string, trigger: "manual" | "automatic") {
 export async function runAiringTick() {
   const db = await dbClient();
   const now = new Date();
-  const contents = await ensureSchedules(db);
-  const { data: schedules, error } = await db.from("airing_schedules").select("*").order("research_due_at");
-  if (error) throw error;
-  const byId = new Map(contents.map((c) => [c.id, c]));
-  // Two metadata requests per tick; global research uses its own weekly schedule.
-  for (const schedule of (schedules ?? []).filter((s) => s.research_due_at <= now.toISOString()).slice(0, 2)) {
-    const content = byId.get(schedule.content_id);
-    if (content) await researchOne(db, content, schedule, now);
+  await db.from("release_research").upsert({ id: 1 }, { onConflict: "id", ignoreDuplicates: true });
+  const { data: claimed, error: lockError } = await db.rpc("claim_airing_tick", { p_now: now.toISOString() });
+  if (lockError) throw lockError;
+  if (!claimed) return [];
+  try {
+    const contents = await ensureSchedules(db);
+    const { data: schedules, error } = await db.from("airing_schedules").select("*").order("research_due_at");
+    if (error) throw error;
+    const byId = new Map(contents.map((c) => [c.id, c]));
+    const due: { id: string; at: string }[] = [];
+    for (const schedule of schedules ?? []) {
+      const content = byId.get(schedule.content_id);
+      if (!content) continue;
+      const policy = policyFor(content, schedule);
+      const at = nextScan(policy, now);
+      if (at !== schedule.next_scan_at) {
+        const { error: saveError } = await db.from("airing_schedules").update({ next_scan_at: at }).eq("content_id", content.id);
+        if (saveError) throw saveError;
+      }
+      if (scanDue(policy, now)) due.push({ id: content.id, at: schedule.next_scan_at ?? at ?? now.toISOString() });
+    }
+    due.sort((a, b) => a.at.localeCompare(b.at));
+    const results = [];
+    // One series at a time; at most two per run. Scan before metadata research.
+    for (const item of due.slice(0, 2)) results.push(await scanContent(item.id, "automatic"));
+    const research = (schedules ?? []).filter((s) => s.research_due_at <= now.toISOString() && (!s.lease_until || s.lease_until <= now.toISOString())).slice(0, due.length ? 0 : 1);
+    for (const schedule of research) {
+      const content = byId.get(schedule.content_id);
+      if (content) await researchOne(db, content, schedule, now);
+    }
+    return results;
+  } finally {
+    const { error: releaseError } = await db.from("release_research").update({ scan_lease_until: null }).eq("id", 1);
+    if (releaseError) throw releaseError;
   }
-  const { data: fresh } = await db.from("airing_schedules").select("*").order("last_attempt_at", { ascending: true, nullsFirst: true });
-  const due: string[] = [];
-  for (const schedule of fresh ?? []) {
-    const content = byId.get(schedule.content_id);
-    if (!content) continue;
-    const policy = policyFor(content, schedule);
-    await db.from("airing_schedules").update({ next_scan_at: nextScan(policy, now) }).eq("content_id", content.id);
-    if (scanDue(policy, now)) due.push(content.id);
-  }
-  // Two concurrent series maximum, no unbounded scrapes.
-  return Promise.all(due.slice(0, 2).map((id) => scanContent(id, "automatic")));
 }
 
 export async function requestResearch(id?: string) {

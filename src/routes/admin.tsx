@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw, Trash2, X, Mail, KeyRound, LogOut, History, ExternalLink, RotateCw } from "@/components/app-icons";
 import { ApiTab } from "@/components/admin-api";
+import { AnalistTab } from "@/components/admin-analist";
 import { SyncTab } from "@/components/admin-sync";
 import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck, DevBanner } from "@/components/admin-icons";
 import { listContentEpisodes, deleteEpisode, deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
@@ -201,140 +202,18 @@ function Panel({ token, onLogout }: { token: string; onLogout: () => void }) {
   return (
     <>
       <nav className="admin-bottombar" role="tablist" aria-label="Secciones">
-        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Fuentes", IcSource], ["repos", "Sincronizar", IcRepo], ["add", "API", IcAdd]] as const).map(([k, l, I]) => (
+        {([["video", "Video", IcVideo], ["library", "Biblioteca", IcLibrary], ["movies", "Series", IcSeries], ["sources", "Analist", IcSource], ["repos", "Sincronizar", IcRepo], ["add", "API", IcAdd]] as const).map(([k, l, I]) => (
           <button key={k} role="tab" data-active={tab === k} aria-selected={tab === k} onClick={() => { setTab(k); setErr(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}><I /><span>{l}</span></button>
         ))}
       </nav>
 
-      <DevBanner tab={tab} title={({ video: "Escanear video", library: "Biblioteca", movies: "Series", sources: "Fuentes", repos: "Sincronizar", add: "API", } as Record<string, string>)[tab] ?? "Admin"} />
+      <DevBanner tab={tab} title={({ video: "Escanear video", library: "Biblioteca", movies: "Series", sources: "Analist", repos: "Sincronizar", add: "API", } as Record<string, string>)[tab] ?? "Admin"} />
 
       {tab === "add" && <ApiTab token={token} onAuthError={onLogout} />}
 
       {tab === "repos" && <SyncTab token={token} onAuthError={onLogout} />}
 
-      {tab === "sources" && (
-        <section className="settings-section">
-          <h2>Fuentes · sincronización automática cada 5 horas</h2>
-          {err && <p className="admin-error">{err}</p>}
-          {sources.length > 0 && (
-            <div className="src-toolbar">
-              <button className="src-chip" onClick={() => setSelected(selected.size === sources.length ? new Set() : new Set(sources.map((s) => s.id)))}>
-                <span className="src-check" data-on={selected.size === sources.length}>{selected.size === sources.length && <IcCheck />}</span>
-                {selected.size === sources.length ? "Ninguna" : "Todas"}
-              </button>
-              <span className="src-count">{selected.size ? `${selected.size} seleccionadas` : "Desliza para seleccionar"}</span>
-              {selected.size > 0 ? (
-                <button className="src-chip src-chip-danger" disabled={busy} onClick={async () => {
-                  if (!confirm(`¿Eliminar ${selected.size} fuentes y su contenido?`)) return;
-                  setBusy(true);
-                  for (const id of selected) await guard(del({ data: { token, id } }));
-                  setSelected(new Set()); setBusy(false); void refresh();
-                }}><Trash2 />Eliminar</button>
-              ) : (
-                <button className="src-chip src-chip-ghost" disabled={busy} onClick={async () => {
-                  if (!confirm(`¿Eliminar TODAS las ${sources.length} fuentes, su contenido y repositorios? No se puede deshacer.`)) return;
-                  setBusy(true); await guard(delAll({ data: { token } })); setBusy(false); void refresh();
-                }}><Trash2 />Todo</button>
-              )}
-            </div>
-          )}
-          <div className="src-rail-wrap" ref={railWrap}>
-          {sources.length > 0 && (
-            <div className="src-rail" aria-label="Desliza para seleccionar" data-active={railStart.current !== null}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-                railStart.current = e.clientY + window.scrollY; railBase.current = new Set();
-                railY.current = e.clientY;
-                railPick(e.clientY);
-                cancelAnimationFrame(railRaf.current); railRaf.current = requestAnimationFrame(railLoop);
-              }}
-              onPointerMove={(e) => { if (railStart.current !== null) { railY.current = e.clientY; railPick(e.clientY); } }}
-              onPointerUp={() => {
-                if (railStart.current === null) return;
-                railStart.current = null; cancelAnimationFrame(railRaf.current);
-                const ids = [...selectedRef.current];
-                if (ids.length) setAskDelete(ids);
-              }}
-              onPointerCancel={() => { railStart.current = null; cancelAnimationFrame(railRaf.current); }}
-            ><span className="src-rail-grip" /></div>
-          )}
-          <div className="settings-group"
-            onPointerMove={(e) => {
-              if (dragMode.current === null) return;
-              const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-sel-id]") as HTMLElement | null;
-              const id = el?.dataset["selId"];
-              if (!id) return;
-              setSelected((prev) => {
-                const has = prev.has(id);
-                if (has === dragMode.current) return prev;
-                const n = new Set(prev); if (dragMode.current) n.add(id); else n.delete(id); return n;
-              });
-            }}
-            onPointerUp={() => (dragMode.current = null)}
-            onPointerCancel={() => (dragMode.current = null)}
-            onPointerLeave={() => (dragMode.current = null)}
-          >
-            {sources.length === 0 && <p className="catalog-note">Aún no hay fuentes.</p>}
-            {sources.map((s) => {
-              const prog = s.progress as { stage?: string; done?: number; total?: number };
-              const on = selected.has(s.id);
-              return (
-                <div key={s.id} className="admin-source src-row" data-on={on} data-sel-id={s.id}>
-                  <button
-                    className="src-check src-check-lg"
-                    data-on={on}
-                    aria-label={on ? "Quitar selección" : "Seleccionar"}
-                    aria-pressed={on}
-                    style={{ touchAction: "none" }}
-                    onPointerDown={(e) => {
-                      (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-                      dragMode.current = !on;
-                      setSelected((prev) => { const n = new Set(prev); if (on) n.delete(s.id); else n.add(s.id); return n; });
-                    }}
-                  >{on && <IcCheck />}</button>
-                  <div className="settings-row-copy">
-                    <strong>{s.name}</strong>
-                    <span>{s.url}</span>
-                    <span>
-                      {s.status === "syncing"
-                        ? `Sincronizando… ${prog.stage ?? ""} ${prog.total ? `${prog.done ?? 0}/${prog.total}` : ""}`
-                        : `${s.contentCount} elementos · ${s.last_synced_at ? `última sincronización ${new Date(s.last_synced_at).toLocaleString()}` : "nunca sincronizado"}`}
-                    </span>
-                    {s.last_error && <span className="admin-error">{s.last_error}</span>}
-                  </div>
-                  <div className="admin-actions">
-                    <button aria-label="Sincronizar ahora" disabled={s.status === "syncing"} onClick={() => void runSync(s.id)}>
-                      {s.status === "syncing" ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                    </button>
-                    <button aria-label="Eliminar" onClick={async () => {
-                      if (!confirm(`¿Eliminar ${s.name} y todo su contenido?`)) return;
-                      await guard(del({ data: { token, id: s.id } })); void refresh();
-                    }}><Trash2 /></button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          </div>
-          {askDelete && (
-            <div className="src-ask" role="dialog" aria-modal="true" onClick={() => !busy && setAskDelete(null)}>
-              <div className="src-ask-card" onClick={(e) => e.stopPropagation()}>
-                <strong>¿Eliminar {askDelete.length} fuente{askDelete.length > 1 ? "s" : ""}?</strong>
-                <span>También se borrará su contenido. No se puede deshacer.</span>
-                <div className="src-ask-btns">
-                  <button disabled={busy} onClick={() => { setAskDelete(null); setSelected(new Set()); }}>Cancelar</button>
-                  <button className="danger" disabled={busy} onClick={async () => {
-                    setBusy(true);
-                    for (const id of askDelete) { try { await del({ data: { token, id } }); } catch { /* sigue con las demás */ } }
-                    setAskDelete(null); setSelected(new Set()); setBusy(false); void refresh();
-                  }}>{busy ? <Loader2 className="animate-spin" /> : <Trash2 />}Eliminar</button>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      {tab === "sources" && <AnalistTab token={token} onAuthError={onLogout} />}
 
       {tab === "video" && <VideoLink token={token} onAuthError={onLogout} />}
 

@@ -415,3 +415,27 @@ export const deleteEpisode = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export const listAnalistSeries = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    const db = await guard(data.token);
+    const [{ data: rows, error }, { data: schedules, error: scheduleError }] = await Promise.all([
+      db.from("contents").select("id,title,cover_url,hd_cover_url,auto_sync,auto_sync_days,episodes(season,number)").eq("kind", "series").order("title"),
+      db.from("airing_schedules").select("*"),
+    ]);
+    if (error || scheduleError) throw new Error(error?.message ?? scheduleError?.message);
+    const { episodeProgress, nextScan } = await import("./airing-policy");
+    const { policyFor } = await import("./airing.server");
+    const map = new Map((schedules ?? []).map((s) => [s.content_id, s]));
+    return (rows ?? []).map((r) => {
+      const schedule = map.get(r.id) ?? null;
+      const policy = schedule ? policyFor(r, schedule) : null;
+      return { id: r.id, title: r.title, cover: r.hd_cover_url || r.cover_url,
+        ...episodeProgress(r.episodes ?? [], schedule?.total_episodes ?? null),
+        found: schedule?.last_added ?? 0, schedule,
+        next: policy ? nextScan(policy, new Date()) : null,
+        automatic: policy?.automatic ?? false,
+      };
+    });
+  });
