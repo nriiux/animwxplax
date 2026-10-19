@@ -117,7 +117,7 @@
 .analist-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
 .analist-heading h2 { margin: 0 0 .2rem; font-size: 1.4rem; }
 .analist-heading span { font-size: .75rem; color: var(--color-muted-foreground); }
-.analist-list { display: grid; gap: 1rem; margin-top: 1rem; }
+.analist-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin-top: 1rem; }
 .analist-card { min-width: 0; padding: 1rem; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-background); }
 .analist-main { display: grid; grid-template-columns: minmax(76px, 27%) minmax(0, 1fr); gap: .9rem; align-items: start; }
 .analist-cover { aspect-ratio: 3/4; border-radius: 8px; overflow: hidden; background: var(--color-surface-soft); display: grid; place-items: center; }
@@ -135,7 +135,7 @@
 .analist-copy progress::-moz-progress-bar { background: var(--airing-success); }
 .analist-pending { display: block; font-size: .75rem; line-height: 1.5; color: var(--color-muted-foreground); }
 .analist-counts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; margin-top: 1rem; font-size: .65rem; color: var(--color-muted-foreground); }
-.analist-counts span { display: flex; justify-content: space-between; gap: .2rem; }
+.analist-counts span { display: flex; flex-direction: column; gap: .3rem; }
 .analist-counts b { color: var(--color-foreground); }
 .analist-next { display: flex; align-items: center; gap: .7rem; border-top: 1px solid var(--color-border); margin-top: 1rem; padding-top: .9rem; }
 .analist-next svg { width: 1.2rem; height: 1.2rem; color: var(--color-muted-foreground); flex-shrink: 0; }
@@ -145,7 +145,6 @@
 .analist-footer { display: flex; align-items: center; gap: .3rem; margin-top: .8rem; }
 .analist-footer > span { flex: 1; min-width: 0; font-size: .62rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .analist-error { margin: .5rem 0 0; font-size: .7rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
-@media (min-width: 900px) { .analist-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 @utility app-stage {
   min-height: 100dvh;

@@ -49,7 +49,7 @@ export function AnalistTab({ token, onAuthError }: { token: string; onAuthError:
             <h3>{r.title}</h3><p>Temporada {r.season} · {status}</p>
             <span className="analist-status" data-scheduled={Boolean(r.next)}>{r.next ? "Programada" : "Sin horario confirmado"}</span>
             <strong className="analist-progress-label">{r.current} / {r.total ?? "—"} capítulos</strong>
-            <progress aria-label={`Capítulos actuales de ${r.title}`} max={Math.max(r.total ?? r.current, r.current, 1)} value={r.current} />
+            <progress aria-label={`Capítulos actuales de ${r.title}`} max={Math.max(r.total ?? 1, r.current, 1)} value={r.total === null ? 0 : r.current} />
             <span className="analist-pending">{r.pending === null ? "Total sin confirmar" : r.pending ? `${r.pending} capítulo${r.pending === 1 ? "" : "s"} pendiente${r.pending === 1 ? "" : "s"} de encontrar` : "Capítulos completos"}</span>
           </div>
         </div>
