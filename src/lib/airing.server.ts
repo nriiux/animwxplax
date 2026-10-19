@@ -24,7 +24,7 @@ async function gql(query: string, variables: Record<string, unknown>) {
 async function researchOne(db: Db, content: { id: string; title: string }, schedule: Schedule, now: Date) {
   try {
     const data = await gql(`query($id:Int,$search:String){Media(id:$id,search:$search,type:ANIME){${FIELDS}}}`, schedule.anilist_id ? { id: schedule.anilist_id } : { search: cleanAnimeName(content.title) });
-    const media = mediaSchema.parse(data.Media);
+    const media = mediaSchema.parse(data["Media"]);
     const titles = [media.title.romaji, media.title.english, media.title.native, ...media.synonyms].filter((s): s is string => Boolean(s));
     if (!schedule.anilist_id && !titles.some((t) => sameReleaseTitle(cleanAnimeName(content.title), t))) {
       throw new Error("Coincidencia ambigua: horario sin confirmar");
@@ -70,7 +70,7 @@ export async function researchReleases() {
   try {
     const result = await gql(`query{airing:Page(page:1,perPage:50){media(type:ANIME,status:RELEASING,sort:POPULARITY_DESC){${FIELDS}}} upcoming:Page(page:1,perPage:50){media(type:ANIME,status:NOT_YET_RELEASED,sort:START_DATE){${FIELDS}}}}`, {});
     const page = z.object({ media: z.array(mediaSchema) });
-    const releases = [...page.parse(result.airing).media, ...page.parse(result.upcoming).media];
+    const releases = [...page.parse(result["airing"]).media, ...page.parse(result["upcoming"]).media];
     const unique = [...new Map(releases.map((m) => [m.id, m])).values()];
     await db.from("release_research").update({ releases: asJson(unique), last_success_at: now.toISOString(), next_run_at: new Date(now.getTime() + WEEK_MS).toISOString(), last_error: null, lease_until: null }).eq("id", 1);
   } catch (error) {
