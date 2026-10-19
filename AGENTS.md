@@ -17,4 +17,5 @@
 - Settings profile banner media uses imported Lovable Assets pointers separately from avatar media, so changing the banner preserves the developer identity.
 - Developer media resolves against the published asset origin with MP4 first and poster fallback, so external hosts can reuse the same stored assets.
 - Confirmed release metadata and per-series scan leases, retry state and execution history live in persistent Cloud tables; bounded authenticated scheduled callbacks use the host request lifetime, so overlapping requests cannot scan the same series.
+- Analist reads catalog episode counts and verified release metadata through guarded server functions; automatic release scans use stable stagger offsets and a persistent global lease, so series never all launch simultaneously and unknown schedules stay unconfirmed.
 - Episode merge reuses both stable keys and season/episode identity, so changed source slugs cannot duplicate numbered chapters.
