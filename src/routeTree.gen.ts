@@ -14,10 +14,14 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as BuscarRouteImport } from './routes/buscar'
 import { Route as ColeccionRouteImport } from './routes/coleccion'
+import { Route as EmisionRouteImport } from './routes/emision'
+import { Route as AnimeSlugRouteImport } from './routes/anime.$slug'
 import { Route as ContenidoIdRouteImport } from './routes/contenido.$id'
 import { Route as VerIdRouteImport } from './routes/ver.$id'
+import { Route as ApiPublicHlsRouteImport } from './routes/api/public/hls'
 import { Route as ApiPublicHooksSyncSourcesRouteImport } from './routes/api/public/hooks/sync-sources'
 import { Route as ApiPublicJobsAiringSyncRouteImport } from './routes/api/public/jobs/airing-sync'
+import { Route as EpisodioSlugAnilistIdEpisodeRouteImport } from './routes/episodio.$slug.$anilistId.$episode'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -44,6 +48,16 @@ const ColeccionRoute = ColeccionRouteImport.update({
   path: '/coleccion',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmisionRoute = EmisionRouteImport.update({
+  id: '/emision',
+  path: '/emision',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AnimeSlugRoute = AnimeSlugRouteImport.update({
+  id: '/anime/$slug',
+  path: '/anime/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContenidoIdRoute = ContenidoIdRouteImport.update({
   id: '/contenido/$id',
   path: '/contenido/$id',
@@ -52,6 +66,11 @@ const ContenidoIdRoute = ContenidoIdRouteImport.update({
 const VerIdRoute = VerIdRouteImport.update({
   id: '/ver/$id',
   path: '/ver/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicHlsRoute = ApiPublicHlsRouteImport.update({
+  id: '/api/public/hls',
+  path: '/api/public/hls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksSyncSourcesRoute =
@@ -65,6 +84,12 @@ const ApiPublicJobsAiringSyncRoute = ApiPublicJobsAiringSyncRouteImport.update({
   path: '/api/public/jobs/airing-sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EpisodioSlugAnilistIdEpisodeRoute =
+  EpisodioSlugAnilistIdEpisodeRouteImport.update({
+    id: '/episodio/$slug/$anilistId/$episode',
+    path: '/episodio/$slug/$anilistId/$episode',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -72,10 +97,14 @@ export interface FileRoutesByFullPath {
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
+  '/emision': typeof EmisionRoute
+  '/anime/$slug': typeof AnimeSlugRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/hls': typeof ApiPublicHlsRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
   '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
+  '/episodio/$slug/$anilistId/$episode': typeof EpisodioSlugAnilistIdEpisodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,10 +112,14 @@ export interface FileRoutesByTo {
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
+  '/emision': typeof EmisionRoute
+  '/anime/$slug': typeof AnimeSlugRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/hls': typeof ApiPublicHlsRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
   '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
+  '/episodio/$slug/$anilistId/$episode': typeof EpisodioSlugAnilistIdEpisodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,10 +128,14 @@ export interface FileRoutesById {
   '/ajustes': typeof AjustesRoute
   '/buscar': typeof BuscarRoute
   '/coleccion': typeof ColeccionRoute
+  '/emision': typeof EmisionRoute
+  '/anime/$slug': typeof AnimeSlugRoute
   '/contenido/$id': typeof ContenidoIdRoute
   '/ver/$id': typeof VerIdRoute
+  '/api/public/hls': typeof ApiPublicHlsRoute
   '/api/public/hooks/sync-sources': typeof ApiPublicHooksSyncSourcesRoute
   '/api/public/jobs/airing-sync': typeof ApiPublicJobsAiringSyncRoute
+  '/episodio/$slug/$anilistId/$episode': typeof EpisodioSlugAnilistIdEpisodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,10 +145,14 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/buscar'
     | '/coleccion'
+    | '/emision'
+    | '/anime/$slug'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/hls'
     | '/api/public/hooks/sync-sources'
     | '/api/public/jobs/airing-sync'
+    | '/episodio/$slug/$anilistId/$episode'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -119,10 +160,14 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/buscar'
     | '/coleccion'
+    | '/emision'
+    | '/anime/$slug'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/hls'
     | '/api/public/hooks/sync-sources'
     | '/api/public/jobs/airing-sync'
+    | '/episodio/$slug/$anilistId/$episode'
   id:
     | '__root__'
     | '/'
@@ -130,10 +175,14 @@ export interface FileRouteTypes {
     | '/ajustes'
     | '/buscar'
     | '/coleccion'
+    | '/emision'
+    | '/anime/$slug'
     | '/contenido/$id'
     | '/ver/$id'
+    | '/api/public/hls'
     | '/api/public/hooks/sync-sources'
     | '/api/public/jobs/airing-sync'
+    | '/episodio/$slug/$anilistId/$episode'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -142,10 +191,14 @@ export interface RootRouteChildren {
   AjustesRoute: typeof AjustesRoute
   BuscarRoute: typeof BuscarRoute
   ColeccionRoute: typeof ColeccionRoute
+  EmisionRoute: typeof EmisionRoute
+  AnimeSlugRoute: typeof AnimeSlugRoute
   ContenidoIdRoute: typeof ContenidoIdRoute
   VerIdRoute: typeof VerIdRoute
+  ApiPublicHlsRoute: typeof ApiPublicHlsRoute
   ApiPublicHooksSyncSourcesRoute: typeof ApiPublicHooksSyncSourcesRoute
   ApiPublicJobsAiringSyncRoute: typeof ApiPublicJobsAiringSyncRoute
+  EpisodioSlugAnilistIdEpisodeRoute: typeof EpisodioSlugAnilistIdEpisodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -185,6 +238,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ColeccionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/emision': {
+      id: '/emision'
+      path: '/emision'
+      fullPath: '/emision'
+      preLoaderRoute: typeof EmisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/anime/$slug': {
+      id: '/anime/$slug'
+      path: '/anime/$slug'
+      fullPath: '/anime/$slug'
+      preLoaderRoute: typeof AnimeSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/contenido/$id': {
       id: '/contenido/$id'
       path: '/contenido/$id'
@@ -197,6 +264,13 @@ declare module '@tanstack/react-router' {
       path: '/ver/$id'
       fullPath: '/ver/$id'
       preLoaderRoute: typeof VerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hls': {
+      id: '/api/public/hls'
+      path: '/api/public/hls'
+      fullPath: '/api/public/hls'
+      preLoaderRoute: typeof ApiPublicHlsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/sync-sources': {
@@ -213,6 +287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAiringSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/episodio/$slug/$anilistId/$episode': {
+      id: '/episodio/$slug/$anilistId/$episode'
+      path: '/episodio/$slug/$anilistId/$episode'
+      fullPath: '/episodio/$slug/$anilistId/$episode'
+      preLoaderRoute: typeof EpisodioSlugAnilistIdEpisodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -222,10 +303,14 @@ const rootRouteChildren: RootRouteChildren = {
   AjustesRoute: AjustesRoute,
   BuscarRoute: BuscarRoute,
   ColeccionRoute: ColeccionRoute,
+  EmisionRoute: EmisionRoute,
+  AnimeSlugRoute: AnimeSlugRoute,
   ContenidoIdRoute: ContenidoIdRoute,
   VerIdRoute: VerIdRoute,
+  ApiPublicHlsRoute: ApiPublicHlsRoute,
   ApiPublicHooksSyncSourcesRoute: ApiPublicHooksSyncSourcesRoute,
   ApiPublicJobsAiringSyncRoute: ApiPublicJobsAiringSyncRoute,
+  EpisodioSlugAnilistIdEpisodeRoute: EpisodioSlugAnilistIdEpisodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

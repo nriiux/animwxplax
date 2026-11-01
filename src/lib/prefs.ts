@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string };
-const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red" };
+export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string; playerMode: "embed" | "native"; server: string };
+const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red", playerMode: "embed", server: "koto" };
 const KEY = "video-prefs";
 const listeners = new Set<() => void>();
 let cache: Prefs | null = null;
