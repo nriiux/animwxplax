@@ -31,7 +31,7 @@ export async function animexGet<T>(path: string, signal?: AbortSignal): Promise<
 export type MediaItem = {
   title: string; slug: string; anilistId: number; cover: string;
   type?: string; status?: string; year?: number | null;
-  banner?: string | null; synopsis?: string | null; score?: number | null;
+  banner?: string | null; synopsis?: string | null; score?: number | null; hdCover?: string | null;
 };
 export type MediaPage = { currentPage: number; hasNextPage: boolean; media: MediaItem[] };
 export type LatestEpisode = {
@@ -85,7 +85,7 @@ async function enrich(items: MediaItem[]): Promise<MediaItem[]> {
   const info = await aniListInfo(items.map((m) => m.anilistId));
   return items.map((m) => {
     const a = info.get(m.anilistId);
-    return a ? { ...m, banner: a.banner, score: a.score, synopsis: a.synopsis, year: m.year ?? a.year, type: m.type ?? a.format ?? undefined, hdCover: a.cover } as MediaItem : m;
+    return a ? { ...m, banner: a.banner, score: a.score, synopsis: a.synopsis, year: m.year ?? a.year, type: m.type ?? a.format ?? undefined, hdCover: a.cover } : m;
   });
 }
 
