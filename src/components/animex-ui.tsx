@@ -37,7 +37,7 @@ export function SkelGrid({ n = 9 }: { n?: number }) {
   );
 }
 
-export function Cover({ src, alt }: { src?: string | null; alt: string }) {
+export function Cover({ src, alt }: { src?: string | null | undefined; alt: string }) {
   const [bad, setBad] = useState(false);
   if (!src || bad) return <span className="ax-cover-empty"><Film aria-hidden="true" /></span>;
   return <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />;

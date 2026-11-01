@@ -13,7 +13,7 @@ export class AnimexError extends Error {
 export async function animexGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${ANIMEX_BASE}${path}`, { signal, headers: { Accept: "application/json" } });
+    res = await fetch(`${ANIMEX_BASE}${path}`, { signal: signal ?? null, headers: { Accept: "application/json" } });
   } catch {
     throw new AnimexError("No se pudo conectar con el servidor. Revisa tu conexión.", 0);
   }
@@ -30,7 +30,7 @@ export async function animexGet<T>(path: string, signal?: AbortSignal): Promise<
 // ---------- Types ----------
 export type MediaItem = {
   title: string; slug: string; anilistId: number; cover: string;
-  type?: string; status?: string; year?: number | null;
+  type?: string | undefined; status?: string | undefined; year?: number | null;
   banner?: string | null; synopsis?: string | null; score?: number | null; hdCover?: string | null;
 };
 export type MediaPage = { currentPage: number; hasNextPage: boolean; media: MediaItem[] };
@@ -90,7 +90,7 @@ async function enrich(items: MediaItem[]): Promise<MediaItem[]> {
 }
 
 // ---------- Filter search (by-filter, with AniList fallback) ----------
-export type FilterParams = { genres?: string; year?: string; season?: string; status?: string; sort?: string; page: number };
+export type FilterParams = { genres?: string | undefined; year?: string | undefined; season?: string | undefined; status?: string | undefined; sort?: string | undefined; page: number };
 
 export function filterQueryString(p: FilterParams) {
   const q = new URLSearchParams();
@@ -101,10 +101,10 @@ export function filterQueryString(p: FilterParams) {
 
 async function aniListFilter(p: FilterParams): Promise<MediaPage> {
   const vars: Record<string, unknown> = { page: p.page, sort: [p.sort || "POPULARITY_DESC"] };
-  if (p.genres) vars.genre = p.genres;
-  if (p.year) vars.year = Number(p.year);
-  if (p.season) vars.season = p.season;
-  if (p.status) vars.status = p.status;
+  if (p.genres) vars['genre'] = p.genres;
+  if (p.year) vars['year'] = Number(p.year);
+  if (p.season) vars['season'] = p.season;
+  if (p.status) vars['status'] = p.status;
   const res = await fetch("https://graphql.anilist.co", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
