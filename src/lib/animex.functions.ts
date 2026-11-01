@@ -1,0 +1,46 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+export type NativeSource = {
+  provider: string; language: string; type: "hls" | "mp4"; src: string;
+  subtitles: { label: string; src: string }[];
+};
+export type NativeResult = { ok: true; title: string | null; sources: NativeSource[] } | { ok: false; reason: "no-sources" | "error"; message: string };
+
+const SPANISH = /(^|[^a-z])(es|spa|spanish|español|espanol|castellano|latino)([^a-z]|$)/i;
+
+/** Native-player sources: AnimeX streams wrapped in the signed proxy so required Referer headers are sent. */
+export const getNativeStream = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ slug: z.string().min(1).max(200), anilistId: z.number().int().positive(), episode: z.number().positive() }).parse(d))
+  .handler(async ({ data }): Promise<NativeResult> => {
+    const { encodeHeaders, proxyPath } = await import("@/lib/hls-proxy.server");
+    let body: any = null;
+    let status = 0;
+    try {
+      const res = await fetch(`https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`, { headers: { Accept: "application/json" } });
+      status = res.status;
+      body = await res.json().catch(() => null);
+    } catch {
+      return { ok: false, reason: "error", message: "No se pudo conectar con el servidor de video." };
+    }
+    if (status === 404) return { ok: false, reason: "no-sources", message: String(body?.message ?? "No streaming sources available for this episode") };
+    if (!body?.success) return { ok: false, reason: "error", message: String(body?.message ?? "Error al obtener el episodio.") };
+
+    const embeds: any[] = Array.isArray(body.data?.embeds) ? body.data.embeds : [];
+    const sources: NativeSource[] = [];
+    for (const e of embeds) {
+      const type = String(e.type ?? "").toLowerCase();
+      if ((type !== "hls" && type !== "mp4") || typeof e.url !== "string") continue;
+      const h = encodeHeaders(e.headers);
+      const subs = (Array.isArray(e.subtitles) ? e.subtitles : []).filter((s: any) => typeof s?.url === "string" && SPANISH.test(`${s.lang ?? ""} ${s.label ?? ""}`));
+      sources.push({
+        provider: String(e.providerId ?? e.name ?? "server"),
+        language: String(e.language ?? "sub"),
+        type: type as "hls" | "mp4",
+        src: await proxyPath(e.url, h),
+        subtitles: await Promise.all(subs.map(async (s: any) => ({ label: String(s.label ?? "Español"), src: await proxyPath(s.url, h) }))),
+      });
+    }
+    if (!sources.length) return { ok: false, reason: "no-sources", message: "No streaming sources available for this episode" };
+    return { ok: true, title: body.data?.title ?? null, sources };
+  });
