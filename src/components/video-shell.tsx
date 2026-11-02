@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, type ComponentType, type ReactNode, type SVGProps } from "react";
-import { SoftCollection, SoftHome, SoftSearch, SoftSettings } from "@/components/soft-icons";
+import { SoftAiring, SoftCollection, SoftHome, SoftSearch, SoftSettings } from "@/components/soft-icons";
 import { useAutoTranslate } from "@/lib/auto-translate";
 import { usePrefs } from "@/lib/prefs";
 import { useT, type TKey } from "@/lib/i18n";
@@ -8,13 +8,14 @@ import { ACCENTS } from "@/lib/accents";
 
 type NavItem = {
   label: TKey;
-  to: "/" | "/buscar" | "/coleccion" | "/ajustes";
+  to: "/" | "/emision" | "/buscar" | "/coleccion" | "/ajustes";
   icon: ComponentType<SVGProps<SVGSVGElement> & { strokeWidth?: number }>;
   exact?: boolean;
 };
 
 const navItems: NavItem[] = [
   { label: "home", to: "/", icon: SoftHome, exact: true },
+  { label: "airing", to: "/emision", icon: SoftAiring },
   { label: "search", to: "/buscar", icon: SoftSearch },
   { label: "collection", to: "/coleccion", icon: SoftCollection },
   { label: "settings", to: "/ajustes", icon: SoftSettings },

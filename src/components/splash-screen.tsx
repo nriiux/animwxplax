@@ -1,13 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Bell, House, Instagram, LayoutGrid, X } from "@/components/app-icons";
 import girl from "@/assets/splash-girl.png";
 
 const IG = "https://www.instagram.com/nryukx?stkn=MTBxcml3dHR6OXJsaA%3D%3D&utm_source=qr";
+const SEEN_KEY = "anivell:splash-seen";
 
 export function SplashScreen() {
   const [phase, setPhase] = useState<"show" | "hide" | "gone">("show");
   const [terms, setTerms] = useState(false);
+  // Show the welcome screen only once per browser session, so reloads don't block the app.
+  useEffect(() => {
+    try { if (sessionStorage.getItem(SEEN_KEY)) setPhase("gone"); } catch { /* storage blocked */ }
+  }, []);
   const close = () => {
+    try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* storage blocked */ }
     setPhase("hide");
     setTimeout(() => setPhase("gone"), 550);
   };

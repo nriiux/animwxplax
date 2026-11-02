@@ -27,7 +27,7 @@ const localDay = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", {
 function AiringPage() {
   return (
     <VideoShell>
-      <ScreenHeader title="home" />
+      <ScreenHeader title="airing" />
       <WeeklySchedule />
       <AiringNow />
     </VideoShell>
