@@ -131,11 +131,37 @@ async function aniListFilter(p: FilterParams): Promise<MediaPage> {
   };
 }
 
+const FILTER_ORDER: Record<string, string> = { POPULARITY_DESC: "popular", SCORE_DESC: "score", TRENDING_DESC: "default" };
+
+/** AnimeX by-filter is a POST: filters go in the JSON body, order/page in the query. */
+async function animexFilterPost(p: FilterParams): Promise<MediaPage> {
+  const body: Record<string, unknown> = {};
+  if (p.genres) body['genres'] = [p.genres];
+  if (p.year) body['year'] = Number(p.year);
+  if (p.season) body['season'] = p.season;
+  if (p.status) body['statuses'] = [p.status];
+  const qs = new URLSearchParams({ order: FILTER_ORDER[p.sort ?? ""] ?? "popular", page: String(p.page) });
+  let res: Response;
+  try {
+    res = await fetch(`${ANIMEX_BASE}/api/search/by-filter?${qs}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new AnimexError("No se pudo conectar con el servidor. Revisa tu conexión.", 0);
+  }
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j || j.success === false || j.error === true) throw new AnimexError(String(j?.message ?? "Error del filtro."), res.status);
+  const d = j.data ?? j;
+  return { currentPage: d.currentPage ?? p.page, hasNextPage: !!d.hasNextPage, media: d.media ?? [] };
+}
+
 export async function animexFilter(p: FilterParams): Promise<MediaPage> {
   try {
-    return await animexGet<MediaPage>(`/api/search/by-filter?${filterQueryString(p)}`);
+    return await animexFilterPost(p);
   } catch {
-    // The AnimeX filter endpoint is not always deployed; AniList returns the same catalog ids.
+    // If AnimeX filter fails, AniList returns the same catalog ids.
     return aniListFilter(p);
   }
 }
