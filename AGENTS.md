@@ -19,3 +19,5 @@
 - Confirmed release metadata and per-series scan leases, retry state and execution history live in persistent Cloud tables; bounded authenticated scheduled callbacks use the host request lifetime, so overlapping requests cannot scan the same series.
 - Analist reads catalog episode counts and verified release metadata through guarded server functions; automatic release scans use stable stagger offsets and a persistent global lease, so series never all launch simultaneously and unknown schedules stay unconfirmed.
 - Episode merge reuses both stable keys and season/episode identity, so changed source slugs cannot duplicate numbered chapters.
+- AnimeX catalog queries are persisted to localStorage (never stream links, which carry expiring tokens) and prefetched with cover preloading after hydration in src/lib/animex-warmup.ts, so returning users see posters instantly without hydration mismatches.
+- The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
