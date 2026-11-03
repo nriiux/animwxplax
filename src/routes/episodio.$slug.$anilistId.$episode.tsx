@@ -2,12 +2,12 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, House, Monitor, AlertCircle } from "@/components/app-icons";
+import { ChevronLeft, House, Monitor, AlertCircle } from "@/components/app-icons";
 import { AxError, Skel } from "@/components/animex-ui";
 import { animeQuery, AnimexError, embedUrl, pickEmbed, streamQuery, type Embed } from "@/lib/animex";
 import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
-import { setPref, usePrefs } from "@/lib/prefs";
+import { usePrefs } from "@/lib/prefs";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -37,7 +37,6 @@ function EpisodePage() {
 
   const epList = useMemo(() => [...(anime.data?.episodes ?? [])].sort((a, b) => a.number - b.number), [anime.data]);
   const idx = epList.findIndex((e) => e.number === episode);
-  const prev = idx > 0 ? epList[idx - 1] : undefined;
   const next = idx >= 0 ? epList[idx + 1] : undefined;
   const epInfo = idx >= 0 ? epList[idx] : undefined;
 
@@ -119,7 +118,7 @@ function EmbedPlayer({ embeds, slug, anilistId, episode, preferred }: { embeds: 
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <div className="ax-frame">
+      <div className="ax-frame ax-frame-clean">
         <iframe
           key={`${provider}-${lang}-${episode}`}
           src={embedUrl(slug, anilistId, episode, provider, lang)}
