@@ -31,6 +31,12 @@ let started = false;
 export function startWarmup(qc: QueryClient) {
   if (started || typeof window === "undefined") return;
   started = true;
+  // Wait until the page finished hydrating so cached data can't clash with the server HTML.
+  const go = () => setTimeout(() => run(qc), 0);
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+}
+
+function run(qc: QueryClient) {
 
   // 1. Restore last session's catalog so posters show without waiting for the network.
   try {
