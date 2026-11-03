@@ -2,12 +2,12 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, House, Monitor, AlertCircle } from "@/components/app-icons";
+import { ChevronLeft, House, Monitor, AlertCircle } from "@/components/app-icons";
 import { AxError, Skel } from "@/components/animex-ui";
 import { animeQuery, AnimexError, embedUrl, pickEmbed, streamQuery, type Embed } from "@/lib/animex";
 import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
-import { setPref, usePrefs } from "@/lib/prefs";
+import { usePrefs } from "@/lib/prefs";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -37,7 +37,6 @@ function EpisodePage() {
 
   const epList = useMemo(() => [...(anime.data?.episodes ?? [])].sort((a, b) => a.number - b.number), [anime.data]);
   const idx = epList.findIndex((e) => e.number === episode);
-  const prev = idx > 0 ? epList[idx - 1] : undefined;
   const next = idx >= 0 ? epList[idx + 1] : undefined;
   const epInfo = idx >= 0 ? epList[idx] : undefined;
 
@@ -54,10 +53,6 @@ function EpisodePage() {
     <div className="ax-player-page">
       <header className="ax-player-top">
         <Link to="/anime/$slug" params={{ slug }} className="ax-back ax-back-inline" aria-label="Volver a la ficha"><ChevronLeft strokeWidth={2.6} /></Link>
-        <div className="ax-player-mode" role="radiogroup" aria-label="Reproductor">
-          <button type="button" role="radio" aria-checked={prefs.playerMode === "embed"} data-on={prefs.playerMode === "embed"} onClick={() => setPref("playerMode", "embed")}>Web</button>
-          <button type="button" role="radio" aria-checked={prefs.playerMode === "native"} data-on={prefs.playerMode === "native"} onClick={() => setPref("playerMode", "native")}>Nativo</button>
-        </div>
         <Link to="/" className="ax-back ax-back-inline" aria-label="Inicio"><House strokeWidth={2.4} /></Link>
       </header>
 
@@ -70,11 +65,6 @@ function EpisodePage() {
             ? <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />
             : <EmbedPlayer embeds={stream.data.embeds} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
       </div>
-
-      <nav className="ax-ep-nav">
-        <button type="button" className="ax-nav-btn" disabled={!prev} onClick={() => prev && go(prev.number)}><ChevronLeft strokeWidth={2.6} />Anterior</button>
-        <button type="button" className="ax-nav-btn" disabled={!next} onClick={() => next && go(next.number)}>Siguiente<ChevronRight strokeWidth={2.6} /></button>
-      </nav>
 
       <div className="ax-player-info">
         <small>Episodio {episode}{epList.length ? ` de ${epList.length}` : ""}</small>
@@ -128,7 +118,7 @@ function EmbedPlayer({ embeds, slug, anilistId, episode, preferred }: { embeds: 
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <div className="ax-frame">
+      <div className="ax-frame ax-frame-clean">
         <iframe
           key={`${provider}-${lang}-${episode}`}
           src={embedUrl(slug, anilistId, episode, provider, lang)}
