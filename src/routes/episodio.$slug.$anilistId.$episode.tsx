@@ -70,7 +70,7 @@ function EpisodePage() {
             <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />)
           : (noSources || (stream.isSuccess && !stream.data.embeds.length)) ? <Unavailable />
           // The web player starts loading immediately; server list arrives in parallel.
-          : <EmbedPlayer embeds={stream.data?.embeds} loadingServers={stream.isPending} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
+          : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
       </div>
 
       <div className="ax-player-info">
@@ -120,7 +120,8 @@ function EmbedPlayer({ embeds, loadingServers, slug, anilistId, episode, preferr
   const [choice, setChoice] = useState<{ provider: string; lang: string } | null>(null);
   const list = embeds ?? [];
   const langs = [...new Set(list.map((e) => e.language))];
-  const auto = list.length ? pickEmbed(list, preferred) : undefined;
+  // Before the user picks, the iframe shows the API default server — highlight that one.
+  const auto = list.find((e) => e.default) ?? list[0];
   const lang = choice?.lang ?? auto?.language ?? "";
   const provider = choice?.provider ?? auto?.providerId ?? "";
   const pool = list.filter((e) => e.language === lang);
