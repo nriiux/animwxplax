@@ -398,34 +398,6 @@
   & small { color: var(--color-muted-foreground); font-size: 0.72rem; }
 }
 
-/* Fluid, centered layout for tablet, desktop and landscape (no forced phone frame) */
-@media (min-width: 520px) {
-  .app-frame { width: min(100%, 1360px); overflow: visible; }
-}
-@media (min-width: 1024px) {
-  .app-content { padding: max(1.5rem, env(safe-area-inset-top)) 2rem calc(6rem + env(safe-area-inset-bottom)); }
-  .hx { margin: calc(-1 * max(1.5rem, env(safe-area-inset-top))) -2rem 0.8rem; min-height: min(72dvh, 40rem); border-radius: 0 0 1.4rem 1.4rem; }
-  .home-row-scroll, .ax-chips { margin-inline: -2rem; padding-inline: 2rem; scroll-padding-inline: 2rem; }
-  .ax-detail-head, .ax-skel-banner { margin-inline: -2rem; }
-  .ax-detail-banner, .ax-detail-shade { height: 20rem; }
-  .ax-detail-head { padding-top: 13rem; }
-  .ax-detail-main { grid-template-columns: 10rem minmax(0, 1fr); padding-inline: 2rem; }
-  .ax-poster, .ax-skel-poster { flex-basis: 10rem; }
-  .ax-ep-card, .ax-skel-wide { flex-basis: 19rem; }
-  /* Compact floating navigation that doesn't cover content */
-  .bottom-nav { left: 50%; right: auto; bottom: 0.9rem; width: min(calc(100% - 2rem), 34rem); transform: translateX(-50%); padding: 0.3rem 0.4rem; border: 1px solid var(--color-divider); border-radius: 1.2rem; box-shadow: 0 1rem 3rem oklch(0 0 0 / 45%); }
-  .nav-item { min-height: 2.9rem; }
-}
-/* Phones/tablets turned sideways: slim inline navigation */
-@media (orientation: landscape) and (max-height: 560px) {
-  .app-content { padding-bottom: calc(4.2rem + env(safe-area-inset-bottom)); padding-inline: max(1.15rem, env(safe-area-inset-left)) max(1.15rem, env(safe-area-inset-right)); }
-  .bottom-nav { left: 50%; right: auto; bottom: 0.4rem; width: min(calc(100% - 1.5rem), 36rem); transform: translateX(-50%); padding: 0.2rem 0.35rem; border: 1px solid var(--color-divider); border-radius: 1rem; }
-  .nav-item { min-height: 2.5rem; flex-direction: row; gap: 0.4rem; }
-  .nav-item svg { width: 1.1rem; height: 1.1rem; }
-  .nav-item span { font-size: 0.7rem; }
-  .hx { min-height: 88dvh; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }
@@ -1518,3 +1490,31 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .quiet-empty:has(> .catalog-note) { min-height: calc(100dvh - 16rem); align-content: center; gap: 0.4rem; text-align: center; }
 .quiet-empty .catalog-note { max-width: 18rem; margin: 0 auto; }
 .ax-ep-pills { max-height: 21rem; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.15rem; }
+
+/* Fluid, centered layout for tablet, desktop and landscape (no forced phone frame) */
+@media (min-width: 520px) {
+  .app-frame { width: min(100%, 1360px); overflow: visible; }
+}
+@media (min-width: 1024px) {
+  .app-content { padding: max(1.5rem, env(safe-area-inset-top)) 2rem calc(6rem + env(safe-area-inset-bottom)); }
+  .hx { margin: calc(-1 * max(1.5rem, env(safe-area-inset-top))) -2rem 0.8rem; min-height: min(72dvh, 40rem); border-radius: 0 0 1.4rem 1.4rem; }
+  .home-row-scroll, .ax-chips { margin-inline: -2rem; padding-inline: 2rem; scroll-padding-inline: 2rem; }
+  .ax-detail-head, .ax-skel-banner { margin-inline: -2rem; }
+  .ax-detail-banner, .ax-detail-shade { height: 20rem; }
+  .ax-detail-head { padding-top: 13rem; }
+  .ax-detail-main { grid-template-columns: 10rem minmax(0, 1fr); padding-inline: 2rem; }
+  .ax-poster, .ax-skel-poster { flex-basis: 10rem; }
+  .ax-ep-card, .ax-skel-wide { flex-basis: 19rem; }
+  /* Compact floating navigation that doesn't cover content */
+  .bottom-nav { left: 50%; right: auto; bottom: 0.9rem; width: min(calc(100% - 2rem), 34rem); transform: translateX(-50%); padding: 0.3rem 0.4rem; border: 1px solid var(--color-divider); border-radius: 1.2rem; box-shadow: 0 1rem 3rem oklch(0 0 0 / 45%); }
+  .nav-item { min-height: 2.9rem; }
+}
+/* Phones/tablets turned sideways: slim inline navigation */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app-content { padding-bottom: calc(4.2rem + env(safe-area-inset-bottom)); padding-inline: max(1.15rem, env(safe-area-inset-left)) max(1.15rem, env(safe-area-inset-right)); }
+  .bottom-nav { left: 50%; right: auto; bottom: 0.4rem; width: min(calc(100% - 1.5rem), 36rem); transform: translateX(-50%); padding: 0.2rem 0.35rem; border: 1px solid var(--color-divider); border-radius: 1rem; }
+  .nav-item { min-height: 2.5rem; flex-direction: row; gap: 0.4rem; }
+  .nav-item svg { width: 1.1rem; height: 1.1rem; }
+  .nav-item span { font-size: 0.7rem; }
+  .hx { min-height: 88dvh; }
+}
