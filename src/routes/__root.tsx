@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SplashScreen } from "../components/splash-screen";
+import { startWarmup } from "../lib/animex-warmup";
 
 function NotFoundComponent() {
   return (
@@ -99,6 +100,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://animexapi.lovable.app", crossOrigin: "anonymous" },
+      { rel: "preconnect", href: "https://animexapi.lovable.app" },
+      { rel: "preconnect", href: "https://serveproxy.com" },
+      { rel: "preconnect", href: "https://s4.anilist.co" },
+      { rel: "preconnect", href: "https://graphql.anilist.co", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,800&display=swap" },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
@@ -133,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const isAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
+  useEffect(() => { if (!isAdmin) startWarmup(queryClient); }, [isAdmin, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

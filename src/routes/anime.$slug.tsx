@@ -18,6 +18,8 @@ export const Route = createFileRoute("/anime/$slug")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  // Client-only, non-blocking: starts the request on link intent so the page opens filled.
+  loader: ({ context, params }) => { if (typeof window !== "undefined") void context.queryClient.prefetchQuery(animeQuery(params.slug)); },
   component: AnimePage,
 });
 

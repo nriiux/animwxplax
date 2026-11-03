@@ -21,6 +21,11 @@ export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
       { name: "robots", content: "noindex" },
     ],
   }),
+  loader: ({ context, params }) => {
+    if (typeof window === "undefined") return;
+    void context.queryClient.prefetchQuery(animeQuery(params.slug));
+    void context.queryClient.prefetchQuery(streamQuery(params.slug, Number(params.anilistId), Number(params.episode)));
+  },
   component: EpisodePage,
 });
 
