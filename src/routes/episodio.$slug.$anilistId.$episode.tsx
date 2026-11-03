@@ -62,13 +62,15 @@ function EpisodePage() {
       </header>
 
       <div className="ax-stage">
-        {stream.isPending ? <Skel className="ax-skel-video" /> :
-          noSources ? <Unavailable /> :
-          stream.isError ? <div className="ax-stage-msg"><AxError error={stream.error} onRetry={() => stream.refetch()} /></div> :
-          !stream.data.embeds.length ? <Unavailable /> :
-          prefs.playerMode === "native"
-            ? <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />
-            : <EmbedPlayer embeds={stream.data.embeds} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
+        {prefs.playerMode === "native"
+          ? (stream.isPending ? <Skel className="ax-skel-video" /> :
+            noSources ? <Unavailable /> :
+            stream.isError ? <div className="ax-stage-msg"><AxError error={stream.error} onRetry={() => stream.refetch()} /></div> :
+            !stream.data.embeds.length ? <Unavailable /> :
+            <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />)
+          : (noSources || (stream.isSuccess && !stream.data.embeds.length)) ? <Unavailable />
+          // The web player starts loading immediately; server list arrives in parallel.
+          : <EmbedPlayer embeds={stream.data?.embeds} loadingServers={stream.isPending} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
       </div>
 
       <div className="ax-player-info">
@@ -113,20 +115,25 @@ function ServerChips({ items, current, onPick }: { items: { id: string; label: s
   );
 }
 
-function EmbedPlayer({ embeds, slug, anilistId, episode, preferred }: { embeds: Embed[]; slug: string; anilistId: number; episode: number; preferred: string }) {
-  const langs = [...new Set(embeds.map((e) => e.language))];
-  const [lang, setLang] = useState(() => pickEmbed(embeds, preferred)?.language ?? langs[0] ?? "sub");
-  const pool = embeds.filter((e) => e.language === lang);
-  const [provider, setProvider] = useState(() => pickEmbed(embeds, preferred, lang)?.providerId ?? "koto");
-  useEffect(() => {
-    if (!pool.some((e) => e.providerId === provider)) setProvider(pickEmbed(embeds, preferred, lang)?.providerId ?? provider);
-  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+function EmbedPlayer({ embeds, loadingServers, slug, anilistId, episode, preferred }: { embeds: Embed[] | undefined; loadingServers: boolean; slug: string; anilistId: number; episode: number; preferred: string }) {
+  // null = let the API pick its default server, so the video can start before the server list is known.
+  const [choice, setChoice] = useState<{ provider: string; lang: string } | null>(null);
+  const list = embeds ?? [];
+  const langs = [...new Set(list.map((e) => e.language))];
+  const auto = list.length ? pickEmbed(list, preferred) : undefined;
+  const lang = choice?.lang ?? auto?.language ?? "";
+  const provider = choice?.provider ?? auto?.providerId ?? "";
+  const pool = list.filter((e) => e.language === lang);
+  // Keep the first iframe URL stable (no reload when the server list arrives), unless the user picks another.
+  const [initial] = useState(() => embedUrl(slug, anilistId, episode));
+  const src = choice ? embedUrl(slug, anilistId, episode, choice.provider, choice.lang) : initial;
+  const pickLang = (l: string) => setChoice({ lang: l, provider: pickEmbed(list, preferred, l)?.providerId ?? provider });
   return (
     <>
-      <div className="ax-frame ax-frame-clean">
+      <div className="ax-frame">
         <iframe
-          key={`${provider}-${lang}-${episode}`}
-          src={embedUrl(slug, anilistId, episode, provider, lang)}
+          key={src}
+          src={src}
           title="Reproductor"
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
           allowFullScreen
@@ -134,12 +141,16 @@ function EmbedPlayer({ embeds, slug, anilistId, episode, preferred }: { embeds: 
         />
       </div>
       <div className="ax-controls">
-        {langs.length > 1 && (
-          <div className="ax-seg ax-seg-sm">
-            {langs.map((l) => <button key={l} type="button" data-on={l === lang} onClick={() => setLang(l)}>{LANG_LABEL[l] ?? l}</button>)}
-          </div>
+        {loadingServers ? <Skel className="ax-skel-line" /> : (
+          <>
+            {langs.length > 1 && (
+              <div className="ax-seg ax-seg-sm">
+                {langs.map((l) => <button key={l} type="button" data-on={l === lang} onClick={() => pickLang(l)}>{LANG_LABEL[l] ?? l}</button>)}
+              </div>
+            )}
+            <ServerChips items={pool.map((e) => ({ id: e.providerId, label: e.name.toUpperCase() }))} current={provider} onPick={(id) => setChoice({ provider: id, lang })} />
+          </>
         )}
-        <ServerChips items={pool.map((e) => ({ id: e.providerId, label: e.name.toUpperCase() }))} current={provider} onPick={setProvider} />
       </div>
     </>
   );

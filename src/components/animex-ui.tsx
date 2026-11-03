@@ -37,17 +37,19 @@ export function SkelGrid({ n = 9 }: { n?: number }) {
   );
 }
 
-export function Cover({ src, alt }: { src?: string | null | undefined; alt: string }) {
-  const [bad, setBad] = useState(false);
-  if (!src || bad) return <span className="ax-cover-empty"><Film aria-hidden="true" /></span>;
-  return <img src={src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />;
+export function Cover({ src, alt, fallback }: { src?: string | null | undefined; alt: string; fallback?: string | null | undefined }) {
+  const [bad, setBad] = useState(0);
+  // HD cover first; if it fails, the API's own cover; then the placeholder.
+  const url = bad === 0 ? src || fallback : bad === 1 && fallback && fallback !== src ? fallback : null;
+  if (!url) return <span className="ax-cover-empty"><Film aria-hidden="true" /></span>;
+  return <img key={url} src={url} alt={alt} loading="eager" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onError={() => setBad((b) => b + 1)} />;
 }
 
 export function PosterCard({ m, rank }: { m: MediaItem; rank?: number }) {
   return (
     <Link to="/anime/$slug" params={{ slug: m.slug }} className="ax-poster">
       <span className="ax-poster-img">
-        <Cover src={m.hdCover || m.cover} alt={m.title} />
+        <Cover src={m.hdCover || m.cover} fallback={m.cover} alt={m.title} />
         {typeof m.score === "number" && <span className="ax-score">{m.score}%</span>}
         {rank != null && <span className="ax-rank">{rank}</span>}
       </span>

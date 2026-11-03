@@ -219,8 +219,9 @@ export const filterInfinite = (p: Omit<FilterParams, "page">) => infiniteQueryOp
   staleTime: 10 * 60_000,
 });
 
-export function embedUrl(slug: string, anilistId: number, episode: number, provider: string, lang: string) {
-  return `${ANIMEX_BASE}/embed/${encodeURIComponent(slug)}/${anilistId}/${episode}?provider=${encodeURIComponent(provider)}&lang=${encodeURIComponent(lang)}`;
+export function embedUrl(slug: string, anilistId: number, episode: number, provider?: string, lang?: string) {
+  const base = `${ANIMEX_BASE}/embed/${encodeURIComponent(slug)}/${anilistId}/${episode}`;
+  return provider ? `${base}?provider=${encodeURIComponent(provider)}&lang=${encodeURIComponent(lang ?? "sub")}` : base;
 }
 
 /** Picks the server/language to play: preferred server first, then the API's default embed. */
