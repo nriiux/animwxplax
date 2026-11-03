@@ -54,10 +54,6 @@ function EpisodePage() {
     <div className="ax-player-page">
       <header className="ax-player-top">
         <Link to="/anime/$slug" params={{ slug }} className="ax-back ax-back-inline" aria-label="Volver a la ficha"><ChevronLeft strokeWidth={2.6} /></Link>
-        <div className="ax-player-mode" role="radiogroup" aria-label="Reproductor">
-          <button type="button" role="radio" aria-checked={prefs.playerMode === "embed"} data-on={prefs.playerMode === "embed"} onClick={() => setPref("playerMode", "embed")}>Web</button>
-          <button type="button" role="radio" aria-checked={prefs.playerMode === "native"} data-on={prefs.playerMode === "native"} onClick={() => setPref("playerMode", "native")}>Nativo</button>
-        </div>
         <Link to="/" className="ax-back ax-back-inline" aria-label="Inicio"><House strokeWidth={2.4} /></Link>
       </header>
 
@@ -70,11 +66,6 @@ function EpisodePage() {
             ? <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />
             : <EmbedPlayer embeds={stream.data.embeds} slug={slug} anilistId={anilistId} episode={episode} preferred={prefs.server} />}
       </div>
-
-      <nav className="ax-ep-nav">
-        <button type="button" className="ax-nav-btn" disabled={!prev} onClick={() => prev && go(prev.number)}><ChevronLeft strokeWidth={2.6} />Anterior</button>
-        <button type="button" className="ax-nav-btn" disabled={!next} onClick={() => next && go(next.number)}>Siguiente<ChevronRight strokeWidth={2.6} /></button>
-      </nav>
 
       <div className="ax-player-info">
         <small>Episodio {episode}{epList.length ? ` de ${epList.length}` : ""}</small>
