@@ -1508,6 +1508,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   /* Compact floating navigation that doesn't cover content */
   .bottom-nav { left: 50%; right: auto; bottom: 0.9rem; width: min(calc(100% - 2rem), 34rem); transform: translateX(-50%); padding: 0.3rem 0.4rem; border: 1px solid var(--color-divider); border-radius: 1.2rem; box-shadow: 0 1rem 3rem oklch(0 0 0 / 45%); }
   .nav-item { min-height: 2.9rem; }
+  .hx-body { max-width: 46rem; padding-left: 2rem; }
 }
 /* Phones/tablets turned sideways: slim inline navigation */
 @media (orientation: landscape) and (max-height: 560px) {
