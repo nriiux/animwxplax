@@ -37,7 +37,17 @@ export type MediaPage = { currentPage: number; hasNextPage: boolean; media: Medi
 export type LatestEpisode = {
   animeTitle: string; slug: string; anilistId: number; episode: number; cover: string;
   thumbnail?: string; timeAgo?: string; hasSub?: boolean; hasDub?: boolean;
+  banner?: string | null; hdCover?: string | null;
 };
+
+/** "7 hours ago" -> "hace 7 h"; unknown formats pass through. */
+export function spanishAgo(t?: string): string | undefined {
+  if (!t) return t;
+  const m = /^(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago$/i.exec(t.trim());
+  if (!m) return t;
+  const unit: Record<string, string> = { second: "s", minute: "min", hour: "h", day: "d", week: "sem", month: "mes", year: "a" };
+  return `hace ${m[1]} ${unit[m[2]!.toLowerCase()]}`;
+}
 export type ScheduleDay = { day: string; date: string; items: { title: string; slug: string; anilistId: number; cover: string; airingAt: number; airingTime?: string; episode: number }[] };
 export type Episode = { number: number; slug: string; title?: string | null; image?: string | null; hasSub?: boolean; hasDub?: boolean; airDate?: string | null };
 export type AnimeDetail = {
@@ -178,7 +188,15 @@ export const listQuery = (list: "trending" | "popular" | "top-rated") => queryOp
 
 export const latestQuery = queryOptions({
   queryKey: ["animex", "latest"],
-  queryFn: ({ signal }) => animexGet<LatestEpisode[]>("/api/list/latest-episodes", signal),
+  queryFn: async ({ signal }) => {
+    const list = await animexGet<LatestEpisode[]>("/api/list/latest-episodes", signal);
+    // AnimeX sends tiny portrait covers; swap in the AniList wide banner (or HD cover) so 16:9 cards stay sharp.
+    const info = await aniListInfo(list.map((e) => e.anilistId));
+    return list.map((e) => {
+      const a = info.get(e.anilistId);
+      return { ...e, banner: a?.banner ?? null, hdCover: a?.cover ?? null, timeAgo: spanishAgo(e.timeAgo) };
+    });
+  },
   staleTime: 5 * 60_000,
 });
 
