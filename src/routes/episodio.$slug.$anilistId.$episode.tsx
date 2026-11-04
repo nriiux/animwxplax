@@ -71,7 +71,7 @@ function EpisodePage() {
             <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />)
           // The web player starts loading immediately; server list arrives in parallel.
           // Desu and ani.pm stay available as backups even when AnimeX has no sources.
-          : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} primaryMissing={noSources || (stream.isSuccess && !stream.data.embeds.length)} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} preferred={prefs.server} />}
+          : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} primaryMissing={noSources || (stream.isSuccess && !stream.data.embeds.length)} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} titlePending={anime.isPending} preferred={prefs.server} />}
       </div>
 
       <div className="ax-player-info">
@@ -123,31 +123,45 @@ const EXT_MSG: Record<Ext, string> = {
   anipm: "Este capítulo no está disponible en el servidor ani.pm. Por favor selecciona otro servidor.",
 };
 
-function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, episode, title, preferred }: { embeds: Embed[] | undefined; loadingServers: boolean; primaryMissing: boolean; slug: string; anilistId: number; episode: number; title: string; preferred: string }) {
+function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, episode, title, titlePending, preferred }: { embeds: Embed[] | undefined; loadingServers: boolean; primaryMissing: boolean; slug: string; anilistId: number; episode: number; title: string; titlePending: boolean; preferred: string }) {
   // null = let the API pick its default server, so the video can start before the server list is known.
   const [choice, setChoice] = useState<{ provider: string; lang: string } | null>(null);
   // Backup servers; choosing an AnimeX chip again clears this and restores the previous video.
-  const [ext, setExt] = useState<Ext | null>(null);
+  // Desu is the default server; if it has nothing, fall back automatically (AnimeX, then ani.pm).
+  const [ext, setExt] = useState<Ext | null>("desu");
+  const [auto, setAuto] = useState(true);
   const [extLang, setExtLang] = useState<"sub" | "dub">("sub");
   const extQ = useQuery({
-    queryKey: ["ext-server", ext, slug, anilistId, episode, title],
+    queryKey: ["ext-server", ext, slug, anilistId, episode],
     queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
     enabled: ext !== null,
     staleTime: 3 * 60_000,
     retry: false,
   });
+  // The title-based lookup needs the anime name; retry once when it arrives, without reloading a working video.
+  const triedTitle = useRef(title !== "");
+  useEffect(() => {
+    if (title && !triedTitle.current) { triedTitle.current = true; if (extQ.isError) void extQ.refetch(); }
+  }, [title, extQ]);
+  useEffect(() => {
+    if (!auto || !extQ.isError || extQ.isFetching || (!triedTitle.current && titlePending)) return;
+    if (ext === "desu" && !primaryMissing && !loadingServers) { setAuto(false); setExt(null); }
+    else if (ext === "desu" && primaryMissing) setExt("anipm");
+    else if (ext === "anipm") setAuto(false);
+  }, [auto, ext, extQ.isError, extQ.isFetching, titlePending, primaryMissing, loadingServers]);
   const list = embeds ?? [];
   const langs = [...new Set(list.map((e) => e.language))];
   // Before the user picks, the iframe shows the API default server — highlight that one.
-  const auto = list.find((e) => e.default) ?? list[0];
-  const lang = choice?.lang ?? auto?.language ?? "";
-  const provider = choice?.provider ?? auto?.providerId ?? "";
+  const apiDefault = list.find((e) => e.default) ?? list[0];
+  const lang = choice?.lang ?? apiDefault?.language ?? "";
+  const provider = choice?.provider ?? apiDefault?.providerId ?? "";
   const pool = list.filter((e) => e.language === lang);
   // Keep the first iframe URL stable (no reload when the server list arrives), unless the user picks another.
   const [initial] = useState(() => embedUrl(slug, anilistId, episode));
   const src = choice ? embedUrl(slug, anilistId, episode, choice.provider, choice.lang) : initial;
-  const pickLang = (l: string) => { setExt(null); setChoice({ lang: l, provider: pickEmbed(list, preferred, l)?.providerId ?? provider }); };
+  const pickLang = (l: string) => { setAuto(false); setExt(null); setChoice({ lang: l, provider: pickEmbed(list, preferred, l)?.providerId ?? provider }); };
   const pickChip = (id: string) => {
+    setAuto(false);
     if (id === "desu" || id === "anipm") { setExt(id); setExtLang("sub"); return; }
     setExt(null);
     setChoice({ provider: id, lang });
@@ -160,7 +174,7 @@ function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, 
 
   let frame: ReactNode;
   if (ext) {
-    frame = extQ.isError ? (
+    frame = extQ.isError && !extQ.isFetching && !auto ? (
       <div className="ax-stage-msg ax-unavailable">
         <AlertCircle aria-hidden="true" />
         <strong>Servidor no disponible</strong>
