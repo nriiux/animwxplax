@@ -1,13 +1,14 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, House, Monitor, AlertCircle } from "@/components/app-icons";
 import { AxError, Skel } from "@/components/animex-ui";
 import { animeQuery, AnimexError, embedUrl, pickEmbed, streamQuery, type Embed } from "@/lib/animex";
 import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
 import { usePrefs } from "@/lib/prefs";
+import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -131,7 +132,7 @@ function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, 
   const extQ = useQuery({
     queryKey: ["ext-server", ext, slug, anilistId, episode, title],
     queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
-    enabled: ext !== null && (ext === "anipm" || title !== "" ),
+    enabled: ext !== null,
     staleTime: 3 * 60_000,
     retry: false,
   });
@@ -157,7 +158,7 @@ function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, 
   const chips = [...(primaryMissing ? [] : pool.map((e) => ({ id: e.providerId, label: e.name.toUpperCase() }))), ...EXT_CHIPS];
   const current = ext ?? (primaryMissing ? "" : provider);
 
-  let frame: React.ReactNode;
+  let frame: ReactNode;
   if (ext) {
     frame = extQ.isError ? (
       <div className="ax-stage-msg ax-unavailable">
