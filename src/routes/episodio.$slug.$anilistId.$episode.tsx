@@ -132,14 +132,19 @@ function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, 
   const [auto, setAuto] = useState(true);
   const [extLang, setExtLang] = useState<"sub" | "dub">("sub");
   const extQ = useQuery({
-    queryKey: ["ext-server", ext, slug, anilistId, episode, title],
+    queryKey: ["ext-server", ext, slug, anilistId, episode],
     queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
     enabled: ext !== null,
     staleTime: 3 * 60_000,
     retry: false,
   });
+  // The title-based lookup needs the anime name; retry once when it arrives, without reloading a working video.
+  const triedTitle = useRef(title !== "");
   useEffect(() => {
-    if (!auto || !extQ.isError) return;
+    if (title && !triedTitle.current) { triedTitle.current = true; if (extQ.isError) void extQ.refetch(); }
+  }, [title, extQ]);
+  useEffect(() => {
+    if (!auto || !extQ.isError || !triedTitle.current) return;
     if (ext === "desu" && !primaryMissing && !loadingServers) { setAuto(false); setExt(null); }
     else if (ext === "desu" && primaryMissing) setExt("anipm");
     else if (ext === "anipm") setAuto(false);
@@ -169,7 +174,7 @@ function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, 
 
   let frame: ReactNode;
   if (ext) {
-    frame = extQ.isError && !auto ? (
+    frame = extQ.isError && !extQ.isFetching && !auto ? (
       <div className="ax-stage-msg ax-unavailable">
         <AlertCircle aria-hidden="true" />
         <strong>Servidor no disponible</strong>

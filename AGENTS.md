@@ -21,4 +21,4 @@
 - Episode merge reuses both stable keys and season/episode identity, so changed source slugs cannot duplicate numbered chapters.
 - AnimeX catalog queries are persisted to localStorage (never stream links, which carry expiring tokens) and prefetched with cover preloading after hydration in src/lib/animex-warmup.ts, so returning users see posters instantly without hydration mismatches.
 - The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
-- Desu (JKAnime API) and ani.pm (Animom API) backup players are resolved in the browser by src/lib/external-servers.ts (both APIs allow CORS) on demand only, because their tokenized embed URLs expire and must not slow the default player.
+- The web player opens Desu (JKAnime API) by default and falls back automatically to AnimeX, then ani.pm (Animom API); Desu/ani.pm are resolved in the browser by src/lib/external-servers.ts (both allow CORS) and never persisted, because their embed URLs carry expiring tokens.
