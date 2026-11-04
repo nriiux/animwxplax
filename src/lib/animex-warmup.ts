@@ -24,7 +24,7 @@ export function preloadImages(urls: (string | null | undefined)[]) {
 
 function coversOf(data: unknown): string[] {
   if (!Array.isArray(data)) return [];
-  return (data as (MediaItem & LatestEpisode)[]).map((m) => m.hdCover || m.thumbnail || m.cover).filter(Boolean);
+  return (data as (MediaItem & LatestEpisode)[]).map((m) => m.banner || m.hdCover || m.thumbnail || m.cover).filter(Boolean);
 }
 
 let started = false;

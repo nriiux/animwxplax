@@ -187,7 +187,7 @@ export const listQuery = (list: "trending" | "popular" | "top-rated") => queryOp
 });
 
 export const latestQuery = queryOptions({
-  queryKey: ["animex", "latest"],
+  queryKey: ["animex", "latest", "hd"],
   queryFn: async ({ signal }) => {
     const list = await animexGet<LatestEpisode[]>("/api/list/latest-episodes", signal);
     // AnimeX sends tiny portrait covers; swap in the AniList wide banner (or HD cover) so 16:9 cards stay sharp.
