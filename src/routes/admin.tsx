@@ -7,7 +7,7 @@ import { ApiTab } from "@/components/admin-api";
 import { AnalistTab } from "@/components/admin-analist";
 import { SyncTab } from "@/components/admin-sync";
 import { IcAdd, IcVideo, IcRepo, IcSource, IcSeries, IcLibrary, IcMenu, IcCheck, DevBanner } from "@/components/admin-icons";
-import { listContentEpisodes, deleteEpisode, deleteContent, addSeriesFromEpisode, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
+import { listContentEpisodes, deleteEpisode, deleteContent, addSeriesFromEpisode, searchVerAnime, addEpisodeUrl, listMovies, deleteAllSources, addRepository, deleteRepository, listRepositories, adminLogin, getAdminEmail, updateCredentials, deleteSource, listSources, saveSource, syncSource, } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -343,7 +343,12 @@ function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => v
   const [url, setUrl] = useState(job.url);
   const start = useCallback((link: string) => {
     const l = link.trim();
-    if (!isUrl(l) || job.busy) return;
+    if (job.busy) return;
+    const l2 = l.startsWith("/") ? `https://veranimeonline.co${l}` : l;
+    if (!isUrl(l2)) return;
+    return startUrl(l2);
+  }, [add, token, onAuthError]); // eslint-disable-line react-hooks/exhaustive-deps
+  const startUrl = useCallback((l: string) => {
     setUrl(l);
     try { localStorage.setItem(LAST_KEY, l); } catch { /* ignore */ }
     void runJob(add, token, l, onAuthError);
@@ -371,14 +376,54 @@ function VideoLink({ token, onAuthError }: { token: string; onAuthError: () => v
     <section className="settings-section">
       <h2>Agregar desde enlace de video</h2>
       <form className="admin-form" onSubmit={(e) => { e.preventDefault(); start(url); }}>
-        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://…/episodio/serie-episodio-1/" value={url}
+        <input className="admin-input" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://veranimeonline.co/episodio/serie-episodio-1/" value={url}
           onChange={(e) => setUrl(e.target.value)}
           onPaste={(e) => { const t = e.clipboardData.getData("text").trim(); if (isUrl(t)) { e.preventDefault(); start(t); } }} />
         <button type="button" className="admin-button" disabled={busy} onClick={pasteBtn}>{busy ? "Escaneando…" : "Pegar y escanear"}</button>
       </form>
+      <VerAnimeSearch token={token} busy={busy} onPick={startUrl} />
       {job.msg && <p className={job.msg.ok ? "admin-ok" : "admin-error"}>{job.msg.text}</p>}
       <p className="admin-hint">Copia el enlace de un episodio y vuelve aquí: se detecta y escanea solo. El escaneo sigue aunque cambies de pestaña o salgas del panel. Nunca se duplican capítulos.</p>
     </section>
+  );
+}
+
+function VerAnimeSearch({ token, busy, onPick }: { token: string; busy: boolean; onPick: (url: string) => void }) {
+  const search = useServerFn(searchVerAnime);
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState<Awaited<ReturnType<typeof searchVerAnime>> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!q.trim()) return;
+    setLoading(true); setErr("");
+    try { setRes(await search({ data: { token, q: q.trim() } })); }
+    catch (x) { setErr((x as Error).message || "La búsqueda falló"); }
+    setLoading(false);
+  };
+  return (
+    <div style={{ marginTop: 18 }}>
+      <h2>Buscar en veranimeonline.co</h2>
+      <form className="admin-form" onSubmit={go}>
+        <input className="admin-input" placeholder="Título del anime, ej. Naruto Shippuden" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="admin-button" disabled={loading || !q.trim()}>{loading ? "Buscando…" : "Buscar serie"}</button>
+      </form>
+      {err && <p className="admin-error">{err}</p>}
+      {res && (
+        <div className="settings-group movie-list">
+          {res.length === 0 && <p className="catalog-note">Sin resultados.</p>}
+          {res.map((r) => (
+            <button key={r.slug} type="button" className="movie-row" disabled={busy} onClick={() => onPick(r.url)}>
+              {r.cover ? <img src={r.cover} alt="" loading="lazy" /> : <span className="movie-thumb" />}
+              <span className="settings-row-copy"><strong>{r.title}</strong><span>Escanear capítulos en máxima calidad</span></span>
+              <ChevronRight size={18} />
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="admin-hint">Escribe un título: se busca en veranimeonline.co y se agregan todos sus capítulos con el mejor servidor primero.</p>
+    </div>
   );
 }
 

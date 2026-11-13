@@ -439,3 +439,30 @@ export const listAnalistSeries = createServerFn({ method: "POST" })
       };
     });
   });
+
+const VERANIME = "https://veranimeonline.co";
+/** Searches veranimeonline.co by title; falls back to a slug guess when the site blocks the request. */
+export const searchVerAnime = createServerFn({ method: "POST" })
+  .inputValidator((d) => tokenSchema.extend({ q: z.string().trim().min(1).max(120) }).parse(d))
+  .handler(async ({ data }) => {
+    await guard(data.token);
+    const slugify = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const out = new Map<string, { slug: string; title: string; cover: string | null }>();
+    try {
+      const { fetchPage } = await import("./discovery.server");
+      const { parse } = await import("node-html-parser");
+      const page = await fetchPage(`${VERANIME}/?s=${encodeURIComponent(data.q)}`);
+      const root = parse(page.body);
+      for (const a of root.querySelectorAll("a[href*='/anime/']")) {
+        const m = /\/anime\/([a-z0-9-]+)\/?/i.exec(a.getAttribute("href") ?? "");
+        if (!m || out.has(m[1]!)) continue;
+        const img = a.querySelector("img");
+        const title = (img?.getAttribute("alt") || a.getAttribute("title") || a.textContent || m[1]!).replace(/\s+/g, " ").trim();
+        out.set(m[1]!, { slug: m[1]!, title, cover: img?.getAttribute("data-src") ?? img?.getAttribute("src") ?? null });
+        if (out.size >= 12) break;
+      }
+    } catch { /* site protected: use slug guess */ }
+    const guess = slugify(data.q);
+    if (guess && !out.has(guess)) out.set(guess, { slug: guess, title: data.q, cover: null });
+    return [...out.values()].map((r) => ({ ...r, url: `${VERANIME}/episodio/${r.slug}-episodio-1/` }));
+  });

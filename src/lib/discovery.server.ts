@@ -316,6 +316,16 @@ function elLang(el: HTMLElement | null): "dub" | "sub" | null {
   return null;
 }
 
+function qualityScore(u: string): number {
+  let q = 0;
+  if (/\.m3u8(\?|$)/i.test(u)) q += 50;
+  else if (/\.mp4(\?|$)/i.test(u)) q += 40;
+  if (/1080|fullhd|fhd/i.test(u)) q += 20; else if (/720|\bhd\b/i.test(u)) q += 10;
+  if (/mega\.nz|streamwish|filemoon|mp4upload|yourupload|vidhide|streamtape|ok\.ru/i.test(u)) q += 15;
+  if (/360|480|\bsd\b|low/i.test(u)) q -= 15;
+  return q;
+}
+
 function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[]): string[] {
   const urls = new Map<string, "dub" | "sub" | null>();
   const esSub = new Set<string>();
@@ -413,6 +423,10 @@ function extractPlayback(root: HTMLElement, raw: string, base: string, ld: Json[
       (u) =>
         !/doubleclick|googlesyndication|google-analytics|googletagmanager|facebook\.com\/plugins|disqus|recaptcha|\.(js|css|png|jpe?g|gif|svg|webp)(\?|$)/i.test(u),
     )
+    // Highest quality first: direct HLS/MP4 and HD hosts lead, so the player opens the best one.
+    .map((u, i) => ({ u, i, q: qualityScore(u) }))
+    .sort((a, b) => b.q - a.q || a.i - b.i)
+    .map((x) => x.u)
     .slice(0, 30)
     .map((u) => (urls.get(u) === "dub" ? `${u}#av-lang=dub` : u));
 }
