@@ -279,6 +279,9 @@ export function ZenPlayer(props: {
       )}
       {source && waiting && !props.errorMsg && <div className="zen-msg zen-msg-bare"><Loader2 className="zen-spin" aria-hidden="true" /></div>}
       {hud && <div className="zen-hud" role="status">{hud}</div>}
+      {source && dur > 600 && cur > 5 && cur < 150 && (
+        <button type="button" className="zen-skip" onClick={() => { if (v.current) v.current.currentTime = Math.min(dur, cur + 85); flash("Intro saltada"); poke(); }}>Saltar intro</button>
+      )}
 
       <div className="zen-top">
         <button type="button" className="zen-ic" aria-label="Imagen en imagen" onClick={pip}><ICine /></button>

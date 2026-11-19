@@ -312,7 +312,13 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   else current = ok.find((s) => s.id === pick) ?? ok.find((s) => s.id.startsWith(preferred + ":")) ?? ok[0] ?? null;
   if (!current && pick !== TIO && !ok.length && primaryDown) current = tioSrc;
 
-  const servers: ZenServer[] = [...sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })), { id: TIO, label: "TioAnime (YourUpload)", lang: "sub", pending: wantTio && tio.isFetching }];
+  const servers: ZenServer[] = [...sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })), { id: TIO, label: "TioAnime (YourUpload)", lang: "sub", pending: wantTio && tio.isFetching }, { id: "desu", label: "Desu", lang: "sub" }, { id: "anipm", label: "ani.pm (Oficial)", lang: "sub" }];
+  const [ext, setExt] = useState<Ext | null>(null);
+  const extQ = useQuery({
+    queryKey: ["ext-server", ext, slug, anilistId, episode],
+    queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
+    enabled: ext !== null, staleTime: 3 * 60_000, retry: false,
+  });
   const tioDead = tio.data && !tio.data.ok;
   const errorMsg = current || !(tioDead || tio.isError) ? null
     : primaryDown ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde."
@@ -328,6 +334,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     setPick(nextOk ? nextOk.id : TIO);
   };
   const onPick = (id: string) => {
+    if (id === "desu" || id === "anipm") { setExt(id); return; }
+    setExt(null);
     if (id === current?.id) return;
     const el = document.querySelector<HTMLVideoElement>(".zen-video");
     setAt(el?.currentTime ?? 0);
@@ -335,6 +343,22 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     setPick(id);
   };
   const warmNext = () => { if (nextEp) void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); };
+
+  if (ext) {
+    const track = extQ.data?.tracks[0];
+    return (
+      <>
+        <div className="ax-frame">
+          {extQ.isError ? <div className="ax-stage-msg ax-unavailable"><AlertCircle aria-hidden="true" /><strong>Servidor no disponible</strong><p>{EXT_MSG[ext]}</p></div>
+            : track ? <iframe key={track.url} src={track.url} title="Reproductor" allow={extQ.data?.allow} allowFullScreen />
+            : <Skel className="ax-skel-video" />}
+        </div>
+        <div className="ax-controls">
+          <ServerChips items={[{ id: "zen", label: "ANIMEX" }, ...EXT_CHIPS]} current={ext} onPick={(id) => setExt(id === "zen" ? null : (id as Ext))} />
+        </div>
+      </>
+    );
+  }
 
   return (
     <div className="ax-frame ax-frame-zen">

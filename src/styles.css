@@ -1541,17 +1541,21 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .zen-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .zen-top > * { pointer-events: auto; }
 .zen-ic, .zen-pill { background: color-mix(in oklab, var(--background) 55%, transparent); backdrop-filter: blur(16px) saturate(140%); border: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent); }
-.zen-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 999px; color: var(--zen-ink); flex: none; }
-.zen-ic svg, .zen-btn svg { width: 24px; height: 24px; }
-.zen-pill { display: flex; align-items: center; height: 46px; padding: 0 6px; border-radius: 999px; flex: none; }
-.zen-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--zen-ink); transition: background .15s, transform .12s; }
+.zen-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--zen-ink); flex: none; }
+.zen-ic svg, .zen-btn svg { width: 20px; height: 20px; }
+.zen-btn svg path, .zen-ic svg path { stroke-width: 1.9; }
+.zen-pill { display: flex; align-items: center; height: 40px; padding: 0 4px; border-radius: 999px; flex: none; }
+.zen-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--zen-ink); transition: background .15s, transform .12s; }
 .zen-btn:active { transform: scale(.9); }
 @media (hover: hover) { .zen-btn:hover { background: color-mix(in oklab, var(--foreground) 12%, transparent); } }
 .zen-center {
-  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 76px; height: 76px; border-radius: 999px;
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 62px; height: 62px; border-radius: 999px;
   display: grid; place-items: center; background: color-mix(in oklab, var(--background) 45%, transparent); backdrop-filter: blur(16px); color: var(--zen-ink);
 }
-.zen-center svg { width: 34px; height: 34px; }
+.zen-center svg { width: 26px; height: 26px; }
+.zen-skip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: 96px; z-index: 4; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; letter-spacing: .01em; color: var(--zen-ink); background: color-mix(in oklab, var(--background) 60%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid color-mix(in oklab, var(--foreground) 22%, transparent); }
+.zen-skip:active { transform: scale(.96); }
+.zen-ext-bar { display: flex; gap: 8px; padding: 10px 0; flex-wrap: wrap; }
 .zen-bottom {
   position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 10px;
   padding: 40px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
@@ -1559,7 +1563,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 }
 .zen-row { display: flex; align-items: center; gap: 8px; }
 .zen-right { margin-left: auto; }
-.zen-time { padding: 0 16px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.zen-time { padding: 0 14px; font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
 @media (max-width: 640px) { .zen:not([data-fs="true"]) .zen-hide-xs { display: none; } .zen-time { font-size: 13px; padding: 0 12px; } }
 .zen-bar, .zen-vol {
   -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; outline: none;
