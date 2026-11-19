@@ -1,1 +1,0 @@
-ALTER TABLE public.contents ADD COLUMN IF NOT EXISTS auto_sync_days smallint[] NOT NULL DEFAULT '{}'::smallint[];
