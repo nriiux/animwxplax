@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPE } from "react";
-import { Play, Pause, Maximize, X, Loader2, AlertCircle } from "@/components/app-icons";
+import { Play, Pause, X, Loader2, AlertCircle, ChevronLeft, ChevronRight } from "@/components/app-icons";
 import { setPref, usePrefs } from "@/lib/prefs";
 
 export type ZenSource = {
@@ -33,12 +33,27 @@ const Gear = () => (
   </svg>
 );
 
+const Ico = ({ children, fill }: { children: React.ReactNode; fill?: boolean }) => (
+  <svg viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const IPlay = () => <Ico fill><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5Z" stroke="none" /></Ico>;
+const IPause = () => <Ico fill><rect x="6" y="4" width="4" height="16" rx="1.2" stroke="none" /><rect x="14" y="4" width="4" height="16" rx="1.2" stroke="none" /></Ico>;
+const INext = () => <Ico fill><path d="M5 5.2v13.6a.9.9 0 0 0 1.4.75l9.6-6.8a.9.9 0 0 0 0-1.5L6.4 4.45A.9.9 0 0 0 5 5.2Z" stroke="none" /><rect x="17" y="4.5" width="2.6" height="15" rx="1" stroke="none" /></Ico>;
+const IVol = ({ muted }: { muted: boolean }) => <Ico><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" />{muted ? <path d="m16 9.5 5 5m0-5-5 5" /> : <><path d="M15.5 9a4 4 0 0 1 0 6" /><path d="M18.3 6.5a7.5 7.5 0 0 1 0 11" /></>}</Ico>;
+const IBack = () => <Ico><path d="M4 12a8 8 0 1 0 2.6-5.9" /><path d="M4 4v4.5h4.5" /><text x="12" y="15.6" fontSize="7.5" fontWeight="800" textAnchor="middle" fill="currentColor" stroke="none">10</text></Ico>;
+const IFwd = () => <Ico><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v4.5h-4.5" /><text x="12" y="15.6" fontSize="7.5" fontWeight="800" textAnchor="middle" fill="currentColor" stroke="none">10</text></Ico>;
+const ICam = () => <Ico fill><path d="M9 4.5h6l1.6 2.2H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 19.7H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 6.7h3.4z" stroke="none" /><circle cx="12" cy="13" r="3.4" fill="var(--background)" stroke="none" /></Ico>;
+const IPip = () => <Ico><path d="M4 9V5h4M20 15v4h-4M4 5l5 5M20 19l-5-5" /><rect x="12.5" y="5" width="7.5" height="5.5" rx="1" fill="currentColor" /><rect x="4" y="13.5" width="7.5" height="5.5" rx="1" fill="currentColor" /></Ico>;
+const IFull = ({ on }: { on: boolean }) => <Ico>{on ? <path d="M10 4v6H4M14 20v-6h6M10 10 4 4M14 14l6 6" /> : <path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />}</Ico>;
+const ICine = () => <Ico><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="m3.5 17 5-5 4 4 2.5-2.5 5.5 5.5" fill="currentColor" /></Ico>;
+
 export function ZenPlayer(props: {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
   startAt?: number;
   onPickServer: (id: string) => void;
   /** Source failed or stalled: parent decides the backup; receives the exact second to resume from. */
   onFail: (at: number) => void;
+  onNext?: (() => void) | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
 }) {
   const { source, servers, poster, startAt = 0, onFail, onProgress, onNearEnd, onEnded } = props;
@@ -60,6 +75,8 @@ export function ZenPlayer(props: {
   const [levels, setLevels] = useState<{ id: number; label: string }[]>([]);
   const [level, setLevel] = useState(-1);
   const [subIdx, setSubIdx] = useState(0);
+  const [page, setPage] = useState<null | "subs" | "font" | "audio" | "quality" | "speed" | "server">(null);
+  const [muted, setMuted] = useState(false);
   const [cue, setCue] = useState("");
   const hideT = useRef(0), hudT = useRef(0);
   const nearSent = useRef(false), lastSave = useRef(0);
@@ -162,6 +179,19 @@ export function ZenPlayer(props: {
   const seekBy = (s: number) => { const el = v.current; if (!el) return; el.currentTime = Math.max(0, Math.min(el.duration || 0, el.currentTime + s)); flash(s > 0 ? `+${s} s` : `${s} s`); };
   const setSpeed = (r: number) => { if (v.current) v.current.playbackRate = r; setRate(r); };
   const setVolume = (x: number) => { const n = Math.max(0, Math.min(1, x)); if (v.current) { v.current.volume = n; v.current.muted = n === 0; } setVol(n); };
+  const toggleMute = () => { const el = v.current; if (!el) return; el.muted = !el.muted; setMuted(el.muted); poke(); };
+  const pip = async () => {
+    const el = v.current as any; if (!el) return;
+    try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else if (el.requestPictureInPicture) await el.requestPictureInPicture(); else el.webkitSetPresentationMode?.("picture-in-picture"); } catch { flash("PiP no disponible"); }
+  };
+  const snap = () => {
+    const el = v.current; if (!el || !el.videoWidth) return;
+    try {
+      const c = document.createElement("canvas"); c.width = el.videoWidth; c.height = el.videoHeight;
+      c.getContext("2d")!.drawImage(el, 0, 0);
+      c.toBlob((b) => { if (!b) return; const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `captura-${Math.floor(el.currentTime)}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); flash("Captura guardada"); });
+    } catch { flash("Captura no disponible"); }
+  };
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
 
   // Gesture layer: tap toggles UI, double tap seeks ±10 s, long press = 2x, vertical swipe on sides = brightness / volume.
@@ -216,10 +246,10 @@ export function ZenPlayer(props: {
   return (
     <div ref={box} className="zen" data-fs={fs} data-ui={ui || sheet || !playing} onContextMenu={(e) => e.preventDefault()}>
       <video
-        ref={v} className="zen-video" poster={poster || undefined} playsInline disablePictureInPicture preload="auto"
+        ref={v} className="zen-video" poster={poster || undefined} playsInline preload="auto"
         controlsList="nofullscreen nodownload noremoteplayback" x-webkit-airplay="deny" crossOrigin="anonymous"
         style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+        onVolumeChange={(e) => setMuted(e.currentTarget.muted)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onWaiting={() => setWaiting(true)} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
         onError={() => source && failRef.current(v.current?.currentTime || startAt)}
@@ -251,63 +281,86 @@ export function ZenPlayer(props: {
       {hud && <div className="zen-hud" role="status">{hud}</div>}
 
       <div className="zen-top">
-        <button type="button" className="zen-ic" aria-label="Ajustes del reproductor" onClick={() => { setSheet(true); poke(); }}><Gear /></button>
+        <button type="button" className="zen-ic" aria-label="Imagen en imagen" onClick={pip}><ICine /></button>
+        <div className="zen-pill">
+          <button type="button" className="zen-btn" aria-label="Ajustes del reproductor" onClick={() => { setSheet(true); setPage(null); poke(); }}><Gear /></button>
+          <button type="button" className="zen-btn" aria-label={muted ? "Activar sonido" : "Silenciar"} onClick={toggleMute}><IVol muted={muted || vol === 0} /></button>
+        </div>
       </div>
       {source && !waiting && (
         <button type="button" className="zen-center" aria-label={playing ? "Pausar" : "Reproducir"} onClick={toggle}>
-          {playing ? <Pause strokeWidth={2.6} /> : <Play strokeWidth={2.2} />}
+          {playing ? <IPause /> : <IPlay />}
         </button>
       )}
       <div className="zen-bottom">
-        <span className="zen-time">{fmt(cur)}</span>
         <input
           className="zen-bar" type="range" min={0} max={dur || 0} step={0.1} value={Math.min(cur, dur || 0)} aria-label="Progreso"
           style={{ ["--p" as any]: `${pct}%` }}
           onChange={(e) => { if (v.current) v.current.currentTime = Number(e.target.value); setCur(Number(e.target.value)); poke(); }}
         />
-        <span className="zen-time">{fmt(dur)}</span>
-        <button type="button" className="zen-ic" aria-label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={toggleFs}><Maximize strokeWidth={2.3} /></button>
+        <div className="zen-row">
+          <div className="zen-pill">
+            <button type="button" className="zen-btn" aria-label={playing ? "Pausar" : "Reproducir"} onClick={toggle}>{playing ? <IPause /> : <IPlay />}</button>
+            {props.onNext && <button type="button" className="zen-btn" aria-label="Siguiente episodio" onClick={props.onNext}><INext /></button>}
+          </div>
+          <div className="zen-pill zen-hide-xs"><button type="button" className="zen-btn" aria-label={muted ? "Activar sonido" : "Silenciar"} onClick={toggleMute}><IVol muted={muted || vol === 0} /></button></div>
+          <div className="zen-pill zen-time">{fmt(cur)} / {fmt(dur)}</div>
+          <div className="zen-pill zen-right">
+            <button type="button" className="zen-btn zen-hide-xs" aria-label="Retroceder 10 segundos" onClick={() => { seekBy(-10); poke(); }}><IBack /></button>
+            <button type="button" className="zen-btn zen-hide-xs" aria-label="Adelantar 10 segundos" onClick={() => { seekBy(10); poke(); }}><IFwd /></button>
+            <button type="button" className="zen-btn zen-hide-xs" aria-label="Captura de pantalla" onClick={snap}><ICam /></button>
+            <button type="button" className="zen-btn zen-hide-xs" aria-label="Ajustes del reproductor" onClick={() => { setSheet(true); setPage(null); poke(); }}><Gear /></button>
+            <button type="button" className="zen-btn" aria-label="Imagen en imagen" onClick={pip}><IPip /></button>
+            <button type="button" className="zen-btn" aria-label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={toggleFs}><IFull on={fs} /></button>
+          </div>
+        </div>
       </div>
 
       {sheet && (
         <div className="zen-sheet-wrap" onClick={() => setSheet(false)}>
           <div className="zen-sheet" role="dialog" aria-label="Ajustes del reproductor" onClick={(e) => e.stopPropagation()}>
             <div className="zen-sheet-head">
-              <input className="zen-vol" type="range" min={0} max={1} step={0.01} value={vol} aria-label="Volumen" style={{ ["--p" as any]: `${vol * 100}%` }} onChange={(e) => setVolume(Number(e.target.value))} />
-              <button type="button" className="zen-ic" aria-label="Cerrar" onClick={() => setSheet(false)}><X strokeWidth={2.4} /></button>
+              {page ? <button type="button" className="zen-back" onClick={() => setPage(null)}><ChevronLeft strokeWidth={2.4} />{TITLES[page]}</button> : <strong>Ajustes</strong>}
+              <button type="button" className="zen-x" aria-label="Cerrar" onClick={() => setSheet(false)}><X strokeWidth={2.4} /></button>
             </div>
-            <Group title="Subtítulos">
-              {source?.burned ? <Opt on>Español · Integrados</Opt> : <>
-                {subs.map((s, i) => <Opt key={s.src} on={subIdx === i} onClick={() => setSubIdx(i)}>{s.label}</Opt>)}
-                <Opt on={subIdx === -1} onClick={() => setSubIdx(-1)}>Desactivados</Opt>
-              </>}
-            </Group>
-            <Group title="Tamaño de subtítulos">
-              <Opt on={prefs.subSize === "md"} onClick={() => setPref("subSize", "md")}>Mediano</Opt>
-              <Opt on={prefs.subSize === "lg"} onClick={() => setPref("subSize", "lg")}>Grande</Opt>
-            </Group>
-            <Group title="Fuente de subtítulos">
-              {SUB_FONTS.map((f) => <Opt key={f.id} on={font.id === f.id} onClick={() => setPref("subFont", f.id)} style={{ fontFamily: f.css }}>{f.label}</Opt>)}
-            </Group>
-            {langs.length > 0 && (
-              <Group title="Audio">
-                {langs.map((l) => (
-                  <Opt key={l} on={source?.lang === l} onClick={() => { const s = servers.find((x) => x.lang === l); if (s && source?.lang !== l) props.onPickServer(s.id); }}>
-                    {l === "dub" ? "Doblaje latino" : "Japonés subtitulado"}
-                  </Opt>
-                ))}
-              </Group>
+            {!page && (
+              <div className="zen-menu">
+                <Row label="Subtítulos" value={source?.burned ? "Integrados" : subIdx === -1 ? "No" : subs[subIdx]?.label ?? "No"} onClick={() => setPage("subs")} />
+                <Row label="Estilo de letra" value={`${font.label} · ${prefs.subSize === "lg" ? "Grande" : "Mediano"}`} onClick={() => setPage("font")} />
+                {langs.length > 0 && <Row label="Audio" value={source?.lang === "dub" ? "Latino" : "Japonés"} onClick={() => setPage("audio")} />}
+                <Row label="Calidad" value={level === -1 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto"} onClick={() => setPage("quality")} />
+                <Row label="Velocidad" value={rate === 1 ? "Normal" : `${rate}x`} onClick={() => setPage("speed")} />
+                <Row label="Servidor" value={servers.find((s) => s.id === source?.id)?.label ?? "—"} onClick={() => setPage("server")} />
+              </div>
             )}
-            <Group title="Calidad">
-              <Opt on={level === -1} onClick={() => pickLevel(-1)}>Auto</Opt>
-              {levels.map((l) => <Opt key={l.id} on={level === l.id} onClick={() => pickLevel(l.id)}>{l.label}</Opt>)}
-            </Group>
-            <Group title="Velocidad">
-              {SPEEDS.map((r) => <Opt key={r} on={rate === r} onClick={() => setSpeed(r)}>{r}x</Opt>)}
-            </Group>
-            <Group title="Servidor">
-              {servers.map((s) => <Opt key={s.id} on={source?.id === s.id} onClick={() => { props.onPickServer(s.id); setSheet(false); }}>{s.label}{s.pending ? " ·  …" : ""}</Opt>)}
-            </Group>
+            {page === "subs" && <div className="zen-menu">
+              {source?.burned ? <Choice on>Español · Integrados</Choice> : <>
+                {subs.map((s, i) => <Choice key={s.src} on={subIdx === i} onClick={() => { setSubIdx(i); setPage(null); }}>{s.label}</Choice>)}
+                <Choice on={subIdx === -1} onClick={() => { setSubIdx(-1); setPage(null); }}>Desactivados</Choice>
+              </>}
+            </div>}
+            {page === "font" && <>
+              <div className="zen-seg">
+                <button type="button" data-on={prefs.subSize === "md"} onClick={() => setPref("subSize", "md")}>Mediano</button>
+                <button type="button" data-on={prefs.subSize === "lg"} onClick={() => setPref("subSize", "lg")}>Grande</button>
+              </div>
+              <div className="zen-fonts">
+                {SUB_FONTS.map((f) => <button type="button" key={f.id} className="zen-font" data-on={font.id === f.id} onClick={() => setPref("subFont", f.id)}><span style={{ fontFamily: f.css }}>Aa</span><small>{f.label}</small></button>)}
+              </div>
+            </>}
+            {page === "audio" && <div className="zen-menu">
+              {langs.map((l) => <Choice key={l} on={source?.lang === l} onClick={() => { const s = servers.find((x) => x.lang === l); if (s && source?.lang !== l) props.onPickServer(s.id); setPage(null); }}>{l === "dub" ? "Doblaje latino" : "Japonés subtitulado"}</Choice>)}
+            </div>}
+            {page === "quality" && <div className="zen-menu">
+              <Choice on={level === -1} onClick={() => { pickLevel(-1); setPage(null); }}>Auto</Choice>
+              {levels.map((l) => <Choice key={l.id} on={level === l.id} onClick={() => { pickLevel(l.id); setPage(null); }}>{l.label}</Choice>)}
+            </div>}
+            {page === "speed" && <div className="zen-seg zen-seg-wrap">
+              {SPEEDS.map((r) => <button type="button" key={r} data-on={rate === r} onClick={() => setSpeed(r)}>{r === 1 ? "1x" : `${r}x`}</button>)}
+            </div>}
+            {page === "server" && <div className="zen-menu">
+              {servers.map((s) => <Choice key={s.id} on={source?.id === s.id} onClick={() => { props.onPickServer(s.id); setSheet(false); }}>{s.label}{s.pending ? " …" : ""}</Choice>)}
+            </div>}
           </div>
         </div>
       )}
@@ -315,9 +368,10 @@ export function ZenPlayer(props: {
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="zen-group"><h3>{title}</h3><div className="zen-opts">{children}</div></section>;
+const TITLES = { subs: "Subtítulos", font: "Estilo de letra", audio: "Audio", quality: "Calidad", speed: "Velocidad", server: "Servidor" } as const;
+function Row({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
+  return <button type="button" className="zen-row-opt" onClick={onClick}><span>{label}</span><em>{value}</em><ChevronRight strokeWidth={2.4} /></button>;
 }
-function Opt({ on, onClick, children, style }: { on?: boolean; onClick?: () => void; children: React.ReactNode; style?: React.CSSProperties }) {
-  return <button type="button" className="zen-opt" data-on={!!on} aria-pressed={!!on} onClick={onClick} style={style}>{children}</button>;
+function Choice({ on, onClick, children }: { on?: boolean; onClick?: () => void; children: React.ReactNode }) {
+  return <button type="button" className="zen-row-opt" data-on={!!on} aria-pressed={!!on} onClick={onClick}><span>{children}</span><i className="zen-dot" /></button>;
 }

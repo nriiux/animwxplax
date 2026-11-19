@@ -67,7 +67,7 @@ function EpisodePage() {
 
       <div className="ax-stage">
         {prefs.player !== "web"
-          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />
+          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} preferred={prefs.server} onNext={next ? () => go(next.number) : undefined} onEnded={() => next && prefs.autoNext && go(next.number)} />
           : prefs.playerMode === "native"
           ? (stream.isPending ? <Skel className="ax-skel-video" /> :
             noSources ? <Unavailable /> :
@@ -289,7 +289,7 @@ function NativeVideo({ source, poster, onProgress, onEnded }: { source: NativeSo
 const TIO = "tioanime";
 
 /** ZenPlayer host: AnimeX direct sources first (default), TioAnime (YourUpload MP4) as manual and automatic backup. */
-function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void }) {
+function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
   const qc = useQueryClient();
   const native = useQuery(nativeQuery(slug, anilistId, episode));
   const [pick, setPick] = useState<string | null>(null);
@@ -341,7 +341,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
       <ZenPlayer
         source={failed.has(TIO) && current?.id === TIO ? null : current} servers={servers} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg ?? (failed.has(TIO) && current?.id === TIO ? "TioAnime no pudo reproducir este episodio. Elige otro servidor." : null)}
-        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNearEnd={warmNext}
+        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />
     </div>
