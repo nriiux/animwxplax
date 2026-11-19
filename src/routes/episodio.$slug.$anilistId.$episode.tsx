@@ -313,6 +313,22 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   if (!current && pick !== TIO && !ok.length && primaryDown) current = tioSrc;
 
   const servers: ZenServer[] = [...sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })), { id: TIO, label: "TioAnime (YourUpload)", lang: "sub", pending: wantTio && tio.isFetching }, { id: "desu", label: "Desu", lang: "sub" }, { id: "anipm", label: "ani.pm (Oficial)", lang: "sub" }];
+  // Exact opening timestamps from AniSkip (community data, keyed by AniList id + episode).
+  const skipQ = useQuery({
+    queryKey: ["aniskip", anilistId, episode],
+    staleTime: 86_400_000, retry: false,
+    queryFn: async () => {
+      // AniSkip is keyed by MyAnimeList id; AniList gives us the mapping.
+      const m = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: "query($id:Int){Media(id:$id){idMal}}", variables: { id: anilistId } }) }).then((x) => x.json()).catch(() => null);
+      const mal = m?.data?.Media?.idMal;
+      if (!mal) return null;
+      const r = await fetch(`https://api.aniskip.com/v2/skip-times/${mal}/${episode}?types=op&episodeLength=0`);
+      if (!r.ok) return null;
+      const j: any = await r.json();
+      const op = j?.results?.find((x: any) => x.skipType === "op")?.interval;
+      return op && op.endTime > op.startTime ? { start: Math.max(0, op.startTime), end: op.endTime } : null;
+    },
+  });
   const [ext, setExt] = useState<Ext | null>(null);
   const extQ = useQuery({
     queryKey: ["ext-server", ext, slug, anilistId, episode],
@@ -365,7 +381,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
       <ZenPlayer
         source={failed.has(TIO) && current?.id === TIO ? null : current} servers={servers} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg ?? (failed.has(TIO) && current?.id === TIO ? "TioAnime no pudo reproducir este episodio. Elige otro servidor." : null)}
-        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext}
+        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />
     </div>

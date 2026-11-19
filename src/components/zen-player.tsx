@@ -54,6 +54,7 @@ export function ZenPlayer(props: {
   /** Source failed or stalled: parent decides the backup; receives the exact second to resume from. */
   onFail: (at: number) => void;
   onNext?: (() => void) | undefined;
+  skip?: { start: number; end: number } | null | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
 }) {
   const { source, servers, poster, startAt = 0, onFail, onProgress, onNearEnd, onEnded } = props;
@@ -78,6 +79,13 @@ export function ZenPlayer(props: {
   const [page, setPage] = useState<null | "subs" | "font" | "audio" | "quality" | "speed" | "server">(null);
   const [muted, setMuted] = useState(false);
   const [cue, setCue] = useState("");
+  const [portrait, setPortrait] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(orientation: portrait)");
+    const on = () => setPortrait(m.matches);
+    on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on);
+  }, []);
+  const rot = fs && portrait;
   const hideT = useRef(0), hudT = useRef(0);
   const nearSent = useRef(false), lastSave = useRef(0);
   const failRef = useRef(onFail); failRef.current = onFail;
@@ -195,12 +203,19 @@ export function ZenPlayer(props: {
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
 
   // Gesture layer: tap toggles UI, double tap seeks ±10 s, long press = 2x, vertical swipe on sides = brightness / volume.
-  const g = useRef<{ x: number; y: number; w: number; h: number; t: number; mode: null | "hold" | "bright" | "vol"; base: number; timer: number; prevRate: number } | null>(null);
+  const g = useRef<{ x: number; y: number; w: number; h: number; t: number; mode: null | "hold" | "bright" | "vol" | "seek"; base: number; timer: number; prevRate: number } | null>(null);
+  const seekTarget = useRef<number | null>(null);
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
+  // Converts screen coordinates into the player's own axes (handles the 90° emulated landscape).
+  const local = (e: RPE<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!rot) return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+    return { x: e.clientY - r.top, y: r.right - e.clientX, w: r.height, h: r.width };
+  };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const st = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height, t: Date.now(), mode: null as any, base: 0, timer: 0, prevRate: v.current?.playbackRate ?? 1 };
+    const p = local(e);
+    const st = { x: p.x, y: p.y, w: p.w, h: p.h, t: Date.now(), mode: null as any, base: 0, timer: 0, prevRate: v.current?.playbackRate ?? 1 };
     st.timer = window.setTimeout(() => {
       if (!g.current || g.current.mode || !v.current || v.current.paused) return;
       g.current.mode = "hold"; v.current.playbackRate = 2; setHud("Velocidad 2x");
@@ -211,8 +226,21 @@ export function ZenPlayer(props: {
   const onMove = (e: RPE<HTMLDivElement>) => {
     const s = g.current;
     if (!s || s.mode === "hold") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const dy = e.clientY - r.top - s.y, dx = e.clientX - r.left - s.x;
+    const p = local(e);
+    const dy = p.y - s.y, dx = p.x - s.x;
+    if (!s.mode && s.y > s.h * 0.55 && Math.abs(dx) >= 14 && Math.abs(dx) > Math.abs(dy) && v.current?.duration) {
+      s.mode = "seek"; s.base = v.current.currentTime; window.clearTimeout(s.timer);
+    }
+    if (s.mode === "seek") {
+      const d = v.current?.duration || 0;
+      // Full width of the player = 6 minutes (or the whole episode if shorter); keep dragging to go further.
+      const span = Math.min(d, 360);
+      const t = Math.max(0, Math.min(d, s.base + (dx / s.w) * span));
+      seekTarget.current = t;
+      const diff = t - s.base;
+      setHud(`${fmt(t)}  ${diff >= 0 ? "+" : "-"}${fmt(Math.abs(diff))}`);
+      return;
+    }
     if (!s.mode) {
       if (Math.abs(dy) < 14 || Math.abs(dy) < Math.abs(dx)) return;
       if (s.x < s.w * 0.35) { s.mode = "bright"; s.base = bright; }
@@ -228,6 +256,7 @@ export function ZenPlayer(props: {
     const s = g.current; g.current = null;
     if (!s) return;
     window.clearTimeout(s.timer);
+    if (s.mode === "seek") { if (v.current && seekTarget.current != null) v.current.currentTime = seekTarget.current; seekTarget.current = null; window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 600); poke(); return; }
     if (s.mode === "hold") { if (v.current) v.current.playbackRate = s.prevRate; flash(`Velocidad ${s.prevRate}x`); return; }
     if (s.mode) { window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 700); return; }
     if (Date.now() - s.t > 450) return;
@@ -244,7 +273,7 @@ export function ZenPlayer(props: {
   const pct = dur ? (cur / dur) * 100 : 0;
 
   return (
-    <div ref={box} className="zen" data-fs={fs} data-ui={ui || sheet || !playing} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={box} className="zen" data-fs={fs} data-rot={rot} data-ui={ui || sheet || !playing} onContextMenu={(e) => e.preventDefault()}>
       <video
         ref={v} className="zen-video" poster={poster || undefined} playsInline preload="auto"
         controlsList="nofullscreen nodownload noremoteplayback" x-webkit-airplay="deny" crossOrigin="anonymous"
@@ -279,8 +308,8 @@ export function ZenPlayer(props: {
       )}
       {source && waiting && !props.errorMsg && <div className="zen-msg zen-msg-bare"><Loader2 className="zen-spin" aria-hidden="true" /></div>}
       {hud && <div className="zen-hud" role="status">{hud}</div>}
-      {source && dur > 600 && cur > 5 && cur < 150 && (
-        <button type="button" className="zen-skip" onClick={() => { if (v.current) v.current.currentTime = Math.min(dur, cur + 85); flash("Intro saltada"); poke(); }}>Saltar intro</button>
+      {source && props.skip && cur >= props.skip.start && cur < props.skip.end - 1 && (
+        <button type="button" className="zen-skip" onClick={() => { const end = props.skip!.end; if (v.current) v.current.currentTime = Math.min(dur || end, end); flash("Intro saltada"); poke(); }}>Saltar intro</button>
       )}
 
       <div className="zen-top">
