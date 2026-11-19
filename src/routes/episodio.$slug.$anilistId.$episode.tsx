@@ -9,6 +9,9 @@ import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
 import { usePrefs } from "@/lib/prefs";
 import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
+import { useQueryClient } from "@tanstack/react-query";
+import { ZenPlayer, type ZenServer, type ZenSource } from "@/components/zen-player";
+import { nativeQuery, tioQuery } from "@/lib/zen-queries";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -63,7 +66,9 @@ function EpisodePage() {
       </header>
 
       <div className="ax-stage">
-        {prefs.playerMode === "native"
+        {prefs.player !== "web"
+          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />
+          : prefs.playerMode === "native"
           ? (stream.isPending ? <Skel className="ax-skel-video" /> :
             noSources ? <Unavailable /> :
             stream.isError ? <div className="ax-stage-msg"><AxError error={stream.error} onRetry={() => stream.refetch()} /></div> :
@@ -277,6 +282,68 @@ function NativeVideo({ source, poster, onProgress, onEnded }: { source: NativeSo
       >
         {source.subtitles.map((s, i) => <track key={s.src} kind="subtitles" label={s.label} srcLang="es" src={s.src} default={i === 0} />)}
       </video>
+    </div>
+  );
+}
+
+const TIO = "tioanime";
+
+/** ZenPlayer host: AnimeX direct sources first (default), TioAnime (YourUpload MP4) as manual and automatic backup. */
+function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void }) {
+  const qc = useQueryClient();
+  const native = useQuery(nativeQuery(slug, anilistId, episode));
+  const [pick, setPick] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const [at, setAt] = useState(0);
+  const sources: ZenSource[] = native.data?.ok
+    ? native.data.sources.map((s) => ({ id: `${s.provider}:${s.language}`, label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "Latino" : "Sub"}`, type: s.type, src: s.src, lang: s.language === "dub" ? "dub" : "sub", subtitles: s.subtitles }))
+    : [];
+  const primaryDown = native.isError || (native.data && !native.data.ok) || (sources.length > 0 && sources.every((s) => failed.has(s.id)));
+  // AnimeX taking more than 20 s to answer also triggers the backup.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { if (!native.isPending) return; const t = window.setTimeout(() => setSlow(true), 20_000); return () => window.clearTimeout(t); }, [native.isPending]);
+  const wantTio = pick === TIO || !!primaryDown || (slow && native.isPending);
+  const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: !!title && wantTio });
+
+  const tioSrc: ZenSource | null = tio.data?.ok ? { id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true } : null;
+  const ok = sources.filter((s) => !failed.has(s.id));
+  let current: ZenSource | null = null;
+  if (pick === TIO || (wantTio && pick === null) || (pick !== null && failed.has(pick) && !ok.length)) current = tioSrc;
+  else current = ok.find((s) => s.id === pick) ?? ok.find((s) => s.id.startsWith(preferred + ":")) ?? ok[0] ?? null;
+  if (!current && pick !== TIO && !ok.length && primaryDown) current = tioSrc;
+
+  const servers: ZenServer[] = [...sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })), { id: TIO, label: "TioAnime (YourUpload)", lang: "sub", pending: wantTio && tio.isFetching }];
+  const tioDead = tio.data && !tio.data.ok;
+  const errorMsg = current || !(tioDead || tio.isError) ? null
+    : primaryDown ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde."
+    : pick === TIO ? (tio.data && !tio.data.ok ? tio.data.message : "TioAnime no respondió.") + " Elige otro servidor en la tuerca." : null;
+  const loadingMsg = wantTio ? "Cambiando a TioAnime…" : "Cargando servidores…";
+
+  const onFail = (t: number) => {
+    setAt(t);
+    if (!current) return;
+    if (current.id === TIO) { setFailed((f) => new Set(f).add(TIO)); return; }
+    setFailed((f) => new Set(f).add(current!.id));
+    const nextOk = ok.find((s) => s.id !== current!.id);
+    setPick(nextOk ? nextOk.id : TIO);
+  };
+  const onPick = (id: string) => {
+    if (id === current?.id) return;
+    const el = document.querySelector<HTMLVideoElement>(".zen-video");
+    setAt(el?.currentTime ?? 0);
+    setFailed((f) => { const n = new Set(f); n.delete(id); return n; });
+    setPick(id);
+  };
+  const warmNext = () => { if (nextEp) void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); };
+
+  return (
+    <div className="ax-frame ax-frame-zen">
+      <ZenPlayer
+        source={failed.has(TIO) && current?.id === TIO ? null : current} servers={servers} poster={cover} startAt={at}
+        loadingMsg={loadingMsg} errorMsg={errorMsg ?? (failed.has(TIO) && current?.id === TIO ? "TioAnime no pudo reproducir este episodio. Elige otro servidor." : null)}
+        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNearEnd={warmNext}
+        onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
+      />
     </div>
   );
 }

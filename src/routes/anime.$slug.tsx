@@ -6,6 +6,9 @@ import { ChevronLeft, Heart, Play, Search } from "@/components/app-icons";
 import { AxError, Cover, Skel } from "@/components/animex-ui";
 import { animeQuery, STATUS_LABEL } from "@/lib/animex";
 import { toggleSaved, useCollection } from "@/lib/animex-store";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { nativeQuery } from "@/lib/zen-queries";
 
 export const Route = createFileRoute("/anime/$slug")({
   head: () => ({
@@ -54,6 +57,7 @@ function AnimePage() {
   return (
     <VideoShell>
       {back}
+      <WarmEpisode slug={slug} anilistId={a.anilistId} episode={startEp} />
       <section className="ax-detail-head">
         {a.banner ? <img className="ax-detail-banner" src={a.banner} alt="" referrerPolicy="no-referrer" /> : <div className="ax-detail-banner" />}
         <div className="ax-detail-shade" />
@@ -127,4 +131,11 @@ function AnimePage() {
       ) : null}
     </VideoShell>
   );
+}
+
+/** Requests the play button's episode servers in the background so playback starts instantly. */
+function WarmEpisode({ slug, anilistId, episode }: { slug: string; anilistId: number; episode: number }) {
+  const qc = useQueryClient();
+  useEffect(() => { void qc.prefetchQuery(nativeQuery(slug, anilistId, episode)); }, [qc, slug, anilistId, episode]);
+  return null;
 }

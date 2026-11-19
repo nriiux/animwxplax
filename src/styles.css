@@ -1521,3 +1521,79 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   .nav-item span { font-size: 0.7rem; }
   .hx { min-height: 88dvh; }
 }
+
+/* ZenPlayer — Netflix-style in-video controls */
+.ax-frame-zen { overflow: visible; }
+.zen {
+  --zen-glass: color-mix(in oklab, var(--background) 62%, transparent);
+  --zen-ink: var(--foreground);
+  position: relative; width: 100%; height: 100%; background: var(--background); color: var(--zen-ink);
+  overflow: hidden; border-radius: inherit;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.zen[data-fs="true"] { position: fixed; inset: 0; z-index: 200; width: 100vw; height: 100dvh; border-radius: 0; }
+.zen-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--background); }
+.zen-video::-webkit-media-controls { display: none !important; }
+.zen-gest { position: absolute; inset: 0; z-index: 2; touch-action: none; }
+.zen-top, .zen-bottom, .zen-center { z-index: 3; transition: opacity .22s ease, transform .22s ease; }
+.zen[data-ui="false"] .zen-top, .zen[data-ui="false"] .zen-bottom, .zen[data-ui="false"] .zen-center { opacity: 0; pointer-events: none; }
+.zen[data-ui="false"] .zen-bottom { transform: translateY(8px); }
+.zen-top { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); }
+.zen-ic {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--zen-glass);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--zen-ink); flex: none;
+}
+.zen-ic svg { width: 20px; height: 20px; }
+.zen-center {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 68px; height: 68px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--zen-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--zen-ink);
+}
+.zen-center svg { width: 30px; height: 30px; fill: currentColor; }
+.zen-bottom {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px;
+  padding: 28px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(to top, color-mix(in oklab, var(--background) 80%, transparent), transparent);
+}
+.zen-time { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .9; min-width: 40px; text-align: center; }
+.zen-bar, .zen-vol {
+  -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 999px; outline: none;
+  background: linear-gradient(to right, var(--primary) var(--p), color-mix(in oklab, var(--foreground) 28%, transparent) var(--p));
+}
+.zen-bar::-webkit-slider-thumb, .zen-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 999px; background: var(--primary); border: 0; }
+.zen-bar::-moz-range-thumb, .zen-vol::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: var(--primary); border: 0; }
+.zen-hud {
+  position: absolute; left: 50%; top: 18%; translate: -50% 0; z-index: 4; padding: 8px 16px; border-radius: 999px;
+  background: var(--zen-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 14px; font-weight: 600; pointer-events: none;
+}
+.zen-msg { position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; font-size: 14px; color: var(--muted-foreground); pointer-events: none; }
+.zen-msg svg { width: 28px; height: 28px; }
+.zen-msg-bare { background: none; }
+.zen-spin { animation: zen-spin 0.9s linear infinite; color: var(--zen-ink); }
+@keyframes zen-spin { to { rotate: 360deg; } }
+.zen-cue {
+  position: absolute; left: 6%; right: 6%; bottom: 14%; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-align: center; font-weight: 600; line-height: 1.25; pointer-events: none; color: var(--foreground);
+  text-shadow: 0 0 4px var(--background), 0 1px 3px var(--background), 0 0 1px var(--background);
+  font-size: clamp(15px, 3.6vmin, 26px); transition: bottom .22s ease;
+}
+.zen[data-ui="true"] .zen-cue { bottom: 22%; }
+.zen-cue[data-size="lg"] { font-size: clamp(19px, 4.8vmin, 34px); }
+.zen[data-fs="true"] .zen-cue { font-size: clamp(18px, 4.4vmin, 32px); }
+.zen[data-fs="true"] .zen-cue[data-size="lg"] { font-size: clamp(22px, 5.8vmin, 42px); }
+.zen-cue[data-font="bold"] { font-weight: 400; letter-spacing: .02em; }
+.zen-cue[data-font="outline"] { -webkit-text-stroke: 1.2px var(--background); paint-order: stroke fill; font-weight: 800; }
+.zen-cue[data-font="box"] { text-shadow: none; }
+.zen-cue[data-font="box"] span { background: color-mix(in oklab, var(--background) 78%, transparent); padding: 1px 8px; border-radius: 6px; }
+.zen-sheet-wrap { position: absolute; inset: 0; z-index: 10; background: color-mix(in oklab, var(--background) 40%, transparent); display: flex; align-items: flex-end; justify-content: center; }
+.zen-sheet {
+  width: min(560px, 100%); max-height: 82%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: color-mix(in oklab, var(--card) 92%, transparent); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-radius: 20px 20px 0 0; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); animation: zen-up .24s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes zen-up { from { transform: translateY(100%); } to { transform: none; } }
+.zen-sheet-head { display: flex; align-items: center; gap: 12px; padding: 4px 0 10px; position: sticky; top: -12px; background: inherit; }
+.zen-group { padding: 8px 0; }
+.zen-group h3 { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 0 0 8px; }
+.zen-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.zen-opt { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: color-mix(in oklab, var(--foreground) 9%, transparent); color: var(--foreground); transition: background .15s; }
+.zen-opt[data-on="true"] { background: var(--primary); color: var(--primary-foreground); }
