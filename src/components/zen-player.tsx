@@ -115,7 +115,7 @@ export function ZenPlayer(props: {
       if (!alive || !el.paused && el.readyState >= 3) return;
       if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); el.currentTime = el.currentTime + 0.1; onWait(); return; }
       failRef.current(el.currentTime);
-    }, 10_000); };
+    }, 6_000); };
     const onFlow = () => { window.clearTimeout(freeze); nudged = false; };
     el.addEventListener("waiting", onWait); el.addEventListener("playing", onFlow); el.addEventListener("timeupdate", onFlow);
     el.preload = "auto";

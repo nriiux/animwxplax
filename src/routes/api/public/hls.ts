@@ -24,9 +24,18 @@ export const Route = createFileRoute("/api/public/hls")({
 
         const type = upstream.headers.get("content-type") ?? "";
         const path = new URL(upstream.url || target.url).pathname.toLowerCase();
-        const maybeText = /mpegurl|text\/|application\/json/i.test(type) || path.endsWith(".m3u8") || path.endsWith(".txt") || path.endsWith(".vtt");
+        const maybeText = /mpegurl|text\/|json|javascript|image\/|octet-stream/i.test(type) || path.endsWith(".m3u8") || path.endsWith(".txt") || path.endsWith(".vtt");
         if (maybeText) {
-          const text = await upstream.text();
+          // Sources disguise MPEG-TS segments as .html/.js/.css/.txt: sniff bytes instead of trusting the type.
+          const buf = new Uint8Array(await upstream.arrayBuffer());
+          if (buf[0] === 0x47 || (buf[4] === 0x66 && buf[5] === 0x74 && buf[6] === 0x79 && buf[7] === 0x70)) {
+            const bin = new Headers(CORS);
+            bin.set("Content-Type", buf[0] === 0x47 ? "video/mp2t" : "video/mp4");
+            bin.set("Cache-Control", "public, max-age=3600");
+            for (const k of ["content-range", "accept-ranges"]) { const v = upstream.headers.get(k); if (v) bin.set(k, v); }
+            return new Response(buf, { status: upstream.status, headers: bin });
+          }
+          const text = new TextDecoder().decode(buf);
           if (isPlaylist(text)) {
             const base = upstream.url || target.url;
             const uris = playlistUris(text, base);
