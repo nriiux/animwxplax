@@ -1551,6 +1551,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .zen-btn:active { transform: scale(.9); }
 @media (hover: hover) { .zen-btn:hover { background: color-mix(in oklab, var(--foreground) 12%, transparent); } }
 .zen-center {
+  transition: opacity .22s ease, transform .15s ease; will-change: opacity;
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 62px; height: 62px; border-radius: 999px;
   display: grid; place-items: center; background: color-mix(in oklab, var(--background) 45%, transparent); backdrop-filter: blur(16px); color: var(--zen-ink);
 }
@@ -1573,6 +1574,17 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 }
 .zen-bar::-webkit-slider-thumb, .zen-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 999px; background: var(--foreground); border: 0; }
 .zen-bar::-moz-range-thumb, .zen-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 999px; background: var(--foreground); border: 0; }
+.zen-hold { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 7px 14px; border-radius: 999px; background: var(--zen-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 13.5px; font-weight: 700; pointer-events: none; animation: zen-pop .2s cubic-bezier(.2,.9,.3,1.2); }
+.zen-hold span { margin-right: 6px; font-variant-numeric: tabular-nums; }
+.zen-hold i { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid currentColor; animation: zen-chev 0.9s ease-in-out infinite; }
+.zen-hold i + i { animation-delay: .15s; }
+@keyframes zen-chev { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@keyframes zen-pop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+.zen-fx { position: absolute; top: 0; bottom: 0; width: 38%; z-index: 2; display: grid; place-items: center; pointer-events: none; animation: zen-fx .65s ease-out forwards; }
+.zen-fx[data-side="l"] { left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0; background: radial-gradient(circle at 30% 50%, color-mix(in oklab, var(--foreground) 16%, transparent), transparent 70%); }
+.zen-fx[data-side="r"] { right: 0; border-radius: 50% 0 0 50% / 50% 0 0 50%; background: radial-gradient(circle at 70% 50%, color-mix(in oklab, var(--foreground) 16%, transparent), transparent 70%); }
+.zen-fx b { padding: 7px 14px; border-radius: 999px; background: var(--zen-glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; animation: zen-pop .18s ease-out; }
+@keyframes zen-fx { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
 .zen-hud {
   position: absolute; left: 50%; top: 18%; translate: -50% 0; z-index: 4; padding: 8px 16px; border-radius: 999px;
   background: var(--zen-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 14px; font-weight: 600; pointer-events: none;

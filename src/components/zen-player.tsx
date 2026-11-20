@@ -196,8 +196,8 @@ export function ZenPlayer(props: {
   }, []);
 
   const toggle = () => { const el = v.current; if (!el) return; if (el.paused) void el.play().catch(() => {}); else el.pause(); poke(); };
-  const seekBy = (s: number) => { const el = v.current; if (!el) return; el.currentTime = Math.max(0, Math.min(el.duration || 0, el.currentTime + s)); flash(s > 0 ? `+${s} s` : `${s} s`); };
-  const setSpeed = (r: number) => { if (v.current) v.current.playbackRate = r; setRate(r); };
+  const seekBy = (s: number, hud = true) => { const el = v.current; if (!el) return; el.currentTime = Math.max(0, Math.min(el.duration || 0, el.currentTime + s)); if (hud) flash(s > 0 ? `+${s} s` : `${s} s`); };
+  const setSpeed = (r: number) => { if (v.current) { cancelAnimationFrame(ramp.current); v.current.playbackRate = r; } setRate(r); };
   const setVolume = (x: number) => { const n = Math.max(0, Math.min(1, x)); if (v.current) { v.current.volume = n; v.current.muted = n === 0; } setVol(n); };
   const toggleMute = () => { const el = v.current; if (!el) return; el.muted = !el.muted; setMuted(el.muted); poke(); };
   const pip = async () => {
@@ -214,70 +214,145 @@ export function ZenPlayer(props: {
   };
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
 
-  // Gesture layer: tap toggles UI, double tap seeks ±10 s, long press = 2x, vertical swipe on sides = brightness / volume.
-  const g = useRef<{ x: number; y: number; w: number; h: number; t: number; mode: null | "hold" | "bright" | "vol" | "seek"; base: number; timer: number; prevRate: number } | null>(null);
+  // Gesture layer: tap toggles UI, double tap seeks ±10 s (more taps keep adding), long press = smooth 2x,
+  // vertical swipe on sides = brightness / volume, horizontal drag on the lower half = free seek.
+  type G = { id: number; x: number; y: number; w: number; h: number; t: number; mode: null | "hold" | "bright" | "vol" | "seek" | "dead"; base: number; timer: number; prevRate: number };
+  const g = useRef<G | null>(null);
   const seekTarget = useRef<number | null>(null);
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
-  // Converts screen coordinates into the player's own axes (handles the 90° emulated landscape).
+  const streak = useRef<{ side: number; total: number; until: number }>({ side: 0, total: 0, until: 0 });
+  const quietUntil = useRef(0);
+  const ramp = useRef(0);
+  const [holding, setHolding] = useState(false);
+  const [fx, setFx] = useState<{ side: number; total: number; key: number } | null>(null);
+  const fxT = useRef(0);
+  // Eases playbackRate instead of jumping, so audio and picture do not stutter when 2x starts or ends.
+  const rampRate = (to: number, ms = 220) => {
+    const el = v.current; if (!el) return;
+    cancelAnimationFrame(ramp.current);
+    (el as any).preservesPitch = true; (el as any).webkitPreservesPitch = true;
+    const from = el.playbackRate, t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      el.playbackRate = Math.round((from + (to - from) * e) * 100) / 100;
+      if (k < 1) ramp.current = requestAnimationFrame(step);
+    };
+    ramp.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => { cancelAnimationFrame(ramp.current); window.clearTimeout(fxT.current); }, []);
   const local = (e: RPE<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     if (!rot) return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
     return { x: e.clientY - r.top, y: r.right - e.clientX, w: r.height, h: r.width };
   };
+  const endHold = (s: G) => { setHolding(false); rampRate(s.prevRate, 180); };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // A second finger cancels whatever the first one was doing instead of being read as a new tap.
+    if (g.current) { const s = g.current; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); s.mode = "dead"; return; }
     const p = local(e);
-    const st = { x: p.x, y: p.y, w: p.w, h: p.h, t: Date.now(), mode: null as any, base: 0, timer: 0, prevRate: v.current?.playbackRate ?? 1 };
+    const st: G = { id: e.pointerId, x: p.x, y: p.y, w: p.w, h: p.h, t: Date.now(), mode: null, base: 0, timer: 0, prevRate: rate };
     st.timer = window.setTimeout(() => {
       if (!g.current || g.current.mode || !v.current || v.current.paused) return;
-      g.current.mode = "hold"; v.current.playbackRate = 2; setHud("Velocidad 2x");
-    }, 450);
+      g.current.mode = "hold"; setHolding(true); setHud(null); setUi(false); rampRate(2);
+      try { navigator.vibrate?.(12); } catch {}
+    }, 420);
     g.current = st;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
   };
   const onMove = (e: RPE<HTMLDivElement>) => {
     const s = g.current;
-    if (!s || s.mode === "hold") return;
+    if (!s || s.id !== e.pointerId || s.mode === "hold" || s.mode === "dead") return;
     const p = local(e);
     const dy = p.y - s.y, dx = p.x - s.x;
-    if (!s.mode && s.y > s.h * 0.55 && Math.abs(dx) >= 14 && Math.abs(dx) > Math.abs(dy) && v.current?.duration) {
-      s.mode = "seek"; s.base = v.current.currentTime; window.clearTimeout(s.timer);
+    // Any real movement before the hold fires means the finger is not "holding".
+    if (!s.mode && Math.hypot(dx, dy) > 10) window.clearTimeout(s.timer);
+    if (!s.mode && s.y > s.h * 0.55 && Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy) * 1.4 && v.current?.duration) {
+      s.mode = "seek"; s.base = v.current.currentTime; s.x = p.x;
     }
     if (s.mode === "seek") {
       const d = v.current?.duration || 0;
-      // Full width of the player = 6 minutes (or the whole episode if shorter); keep dragging to go further.
       const span = Math.min(d, 360);
-      const t = Math.max(0, Math.min(d, s.base + (dx / s.w) * span));
+      const t = Math.max(0, Math.min(d, s.base + ((p.x - s.x) / s.w) * span));
       seekTarget.current = t;
       const diff = t - s.base;
       setHud(`${fmt(t)}  ${diff >= 0 ? "+" : "-"}${fmt(Math.abs(diff))}`);
       return;
     }
     if (!s.mode) {
-      if (Math.abs(dy) < 14 || Math.abs(dy) < Math.abs(dx)) return;
+      if (Math.abs(dy) < 18 || Math.abs(dy) < Math.abs(dx) * 1.4) return;
       if (s.x < s.w * 0.35) { s.mode = "bright"; s.base = bright; }
       else if (s.x > s.w * 0.65) { s.mode = "vol"; s.base = v.current?.volume ?? vol; }
-      else return;
-      window.clearTimeout(s.timer);
+      else { s.mode = "dead"; return; }
+      s.y = p.y;
     }
-    const delta = -dy / (s.h * 0.8);
+    const delta = -(p.y - s.y) / (s.h * 0.8);
     if (s.mode === "bright") { const b = Math.max(0.2, Math.min(1.5, s.base + delta)); setBright(b); setHud(`Brillo ${Math.round(b * 100)}%`); }
     else { const n = Math.max(0, Math.min(1, s.base + delta)); setVolume(n); setHud(`Volumen ${Math.round(n * 100)}%`); }
   };
-  const onUp = () => {
-    const s = g.current; g.current = null;
-    if (!s) return;
-    window.clearTimeout(s.timer);
-    if (s.mode === "seek") { if (v.current && seekTarget.current != null) v.current.currentTime = seekTarget.current; seekTarget.current = null; window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 600); poke(); return; }
-    if (s.mode === "hold") { if (v.current) v.current.playbackRate = s.prevRate; flash(`Velocidad ${s.prevRate}x`); return; }
-    if (s.mode) { window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 700); return; }
-    if (Date.now() - s.t > 450) return;
-    const side = s.x < s.w * 0.4 ? -1 : s.x > s.w * 0.6 ? 1 : 0;
-    const lt = lastTap.current, now = Date.now();
-    if (side && lt.side === side && now - lt.t < 280) { window.clearTimeout(lt.timer); lastTap.current = { t: 0, side: 0, timer: 0 }; seekBy(side * 10); return; }
-    window.clearTimeout(lt.timer);
-    lastTap.current = { t: now, side, timer: window.setTimeout(() => { setUi((u) => { if (u) { window.clearTimeout(hideT.current); return v.current?.paused ? true : false; } poke(); return true; }); }, side ? 260 : 0) };
+  const showFx = (side: number, total: number) => {
+    setFx({ side, total, key: Date.now() }); window.clearTimeout(fxT.current);
+    fxT.current = window.setTimeout(() => setFx(null), 650);
   };
+  const onUp = (e: RPE<HTMLDivElement>) => {
+    const s = g.current;
+    if (!s || s.id !== e.pointerId) return;
+    g.current = null;
+    window.clearTimeout(s.timer);
+    const hideHud = (ms: number) => { window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), ms); };
+    if (s.mode) quietUntil.current = Date.now() + 220;
+    if (s.mode === "seek") { if (v.current && seekTarget.current != null) v.current.currentTime = seekTarget.current; seekTarget.current = null; hideHud(500); return; }
+    if (s.mode === "hold") { endHold(s); return; }
+    if (s.mode === "dead") return;
+    if (s.mode) { hideHud(600); return; }
+    const now = Date.now();
+    if (now < quietUntil.current || now - s.t > 400 || e.type === "pointercancel") return;
+    const side = s.x < s.w * 0.38 ? -1 : s.x > s.w * 0.62 ? 1 : 0;
+    // Already in a double-tap streak on this side: every extra tap adds 10 s more.
+    const st = streak.current;
+    if (side && st.side === side && now < st.until) {
+      st.total += 10; st.until = now + 700; seekBy(side * 10, false); showFx(side, st.total); return;
+    }
+    const lt = lastTap.current;
+    if (side && lt.side === side && now - lt.t < 300) {
+      window.clearTimeout(lt.timer); lastTap.current = { t: 0, side: 0, timer: 0 };
+      streak.current = { side, total: 10, until: now + 700 }; seekBy(side * 10, false); showFx(side, 10);
+      try { navigator.vibrate?.(8); } catch {}
+      return;
+    }
+    window.clearTimeout(lt.timer);
+    streak.current = { side: 0, total: 0, until: 0 };
+    // Side taps wait briefly in case a second tap follows; centre taps react at once.
+    lastTap.current = { t: now, side, timer: window.setTimeout(() => {
+      setUi((u) => { if (u) { window.clearTimeout(hideT.current); return v.current?.paused ? true : false; } poke(); return true; });
+    }, side ? 300 : 0) };
+  };
+
+  // Desktop keyboard: space/k play, arrows ±10 s, f fullscreen, m mute.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable) || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === " " || k === "k") { e.preventDefault(); toggle(); }
+      else if (k === "arrowright" || k === "l") { e.preventDefault(); seekBy(10); poke(); }
+      else if (k === "arrowleft" || k === "j") { e.preventDefault(); seekBy(-10); poke(); }
+      else if (k === "f") void toggleFs();
+      else if (k === "m") toggleMute();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  });
+
+  // Smooth progress bar: paint position every frame without re-rendering the whole player.
+  const barRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!playing) return;
+    let id = 0;
+    const loop = () => { const el = v.current, b = barRef.current; if (el && b && el.duration) b.style.setProperty("--p", `${(el.currentTime / el.duration) * 100}%`); id = requestAnimationFrame(loop); };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, [playing]);
 
   const subs = source?.subtitles ?? [];
   const langs = [...new Set(servers.map((s) => s.lang))];
@@ -285,7 +360,7 @@ export function ZenPlayer(props: {
   const pct = dur ? (cur / dur) * 100 : 0;
 
   return (
-    <div ref={box} className="zen" data-fs={fs} data-rot={rot} data-ui={ui || sheet || !playing} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={box} className="zen" data-fs={fs} data-rot={rot} data-ui={!holding && (ui || sheet || !playing)} onContextMenu={(e) => e.preventDefault()}>
       <video
         ref={v} className="zen-video" poster={poster || undefined} playsInline preload="auto"
         controlsList="nofullscreen nodownload noremoteplayback" x-webkit-airplay="deny" crossOrigin="anonymous"
@@ -320,6 +395,8 @@ export function ZenPlayer(props: {
       )}
       {source && waiting && !props.errorMsg && <div className="zen-msg zen-msg-bare"><Loader2 className="zen-spin" aria-hidden="true" /></div>}
       {hud && <div className="zen-hud" role="status">{hud}</div>}
+      {holding && <div className="zen-hold" role="status"><span>2x</span><i aria-hidden="true" /><i aria-hidden="true" /></div>}
+      {fx && <div key={fx.key} className="zen-fx" data-side={fx.side > 0 ? "r" : "l"} role="status"><b>{fx.side > 0 ? "+" : "-"}{fx.total} s</b></div>}
       {source && props.skip && cur >= props.skip.start && cur < props.skip.end - 1 && (
         <button type="button" className="zen-skip" onClick={() => { const end = props.skip!.end; if (v.current) v.current.currentTime = Math.min(dur || end, end); flash("Intro saltada"); poke(); }}>Saltar intro</button>
       )}
@@ -338,7 +415,7 @@ export function ZenPlayer(props: {
       )}
       <div className="zen-bottom">
         <input
-          className="zen-bar" type="range" min={0} max={dur || 0} step={0.1} value={Math.min(cur, dur || 0)} aria-label="Progreso"
+          ref={barRef} className="zen-bar" type="range" min={0} max={dur || 0} step={0.1} value={Math.min(cur, dur || 0)} aria-label="Progreso"
           style={{ ["--p" as any]: `${pct}%` }}
           onChange={(e) => { if (v.current) v.current.currentTime = Number(e.target.value); setCur(Number(e.target.value)); poke(); }}
         />
