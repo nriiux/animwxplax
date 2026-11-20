@@ -301,7 +301,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   const primaryDown = native.isError || (native.data && !native.data.ok) || (sources.length > 0 && sources.every((s) => failed.has(s.id)));
   // AnimeX taking more than 20 s to answer also triggers the backup.
   const [slow, setSlow] = useState(false);
-  useEffect(() => { if (!native.isPending) return; const t = window.setTimeout(() => setSlow(true), 20_000); return () => window.clearTimeout(t); }, [native.isPending]);
+  useEffect(() => { if (!native.isPending) return; const t = window.setTimeout(() => setSlow(true), 8_000); return () => window.clearTimeout(t); }, [native.isPending]);
   const wantTio = pick === TIO || !!primaryDown || (slow && native.isPending);
   const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: !!title && wantTio });
 

@@ -108,7 +108,17 @@ export function ZenPlayer(props: {
     const onPlay = () => { started = true; };
     el.addEventListener("canplay", onPlay);
     // Primary failed to start within 20 s: hand over to the backup at the same second.
-    const stall = window.setTimeout(() => { if (alive && !started) failRef.current(el.currentTime || startAt); }, 20_000);
+    const stall = window.setTimeout(() => { if (alive && !started) failRef.current(el.currentTime || startAt); }, 12_000);
+    // Mid-playback freeze: nudge first, then hand over to the next server at the same second.
+    let freeze = 0, nudged = false;
+    const onWait = () => { window.clearTimeout(freeze); if (!started) return; freeze = window.setTimeout(() => {
+      if (!alive || !el.paused && el.readyState >= 3) return;
+      if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); el.currentTime = el.currentTime + 0.1; onWait(); return; }
+      failRef.current(el.currentTime);
+    }, 10_000); };
+    const onFlow = () => { window.clearTimeout(freeze); nudged = false; };
+    el.addEventListener("waiting", onWait); el.addEventListener("playing", onFlow); el.addEventListener("timeupdate", onFlow);
+    el.preload = "auto";
     if (source.type === "mp4" || el.canPlayType("application/vnd.apple.mpegurl")) {
       el.src = source.src;
       void el.play().catch(() => {});
@@ -116,11 +126,12 @@ export function ZenPlayer(props: {
       void import("hls.js").then(({ default: Hls }) => {
         if (!alive) return;
         if (!Hls.isSupported()) { failRef.current(startAt); return; }
-        const h = new Hls({ startFragPrefetch: true, capLevelToPlayerSize: true, maxBufferLength: 12, maxMaxBufferLength: 40, backBufferLength: 30, manifestLoadingMaxRetry: 3, fragLoadingMaxRetry: 4 });
-        let mediaRetry = 0;
+        const h = new Hls({ startFragPrefetch: true, capLevelToPlayerSize: true, maxBufferLength: 45, maxMaxBufferLength: 120, maxBufferSize: 120 * 1000 * 1000, backBufferLength: 30, maxBufferHole: 0.5, nudgeMaxRetry: 8, manifestLoadingMaxRetry: 4, levelLoadingMaxRetry: 6, fragLoadingMaxRetry: 8, fragLoadingRetryDelay: 500, fragLoadingMaxRetryTimeout: 8000, abrEwmaDefaultEstimate: 1_500_000, abrBandWidthUpFactor: 0.6 });
+        let mediaRetry = 0, netRetry = 0;
         h.on(Hls.Events.ERROR, (_e: unknown, d: any) => {
           if (!d.fatal) return;
-          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 2) return h.recoverMediaError();
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 3) return h.recoverMediaError();
+          if (d.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry++ < 3) return h.startLoad(el.currentTime);
           failRef.current(el.currentTime || startAt);
         });
         h.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -131,7 +142,8 @@ export function ZenPlayer(props: {
       });
     }
     return () => {
-      alive = false; window.clearTimeout(stall);
+      alive = false; window.clearTimeout(stall); window.clearTimeout(freeze);
+      el.removeEventListener("waiting", onWait); el.removeEventListener("playing", onFlow); el.removeEventListener("timeupdate", onFlow);
       el.removeEventListener("loadedmetadata", resume); el.removeEventListener("canplay", onPlay);
       hlsRef.current?.destroy(); hlsRef.current = null; el.removeAttribute("src"); el.load();
     };
