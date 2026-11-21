@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string; playerMode: "embed" | "native"; server: string; player: "zen" | "web"; subFont: string; subSize: "md" | "lg" };
-const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red", playerMode: "embed", server: "koto", player: "zen", subFont: "sans", subSize: "md" };
+export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string; playerMode: "embed" | "native"; server: string; player: "zen" | "web"; subFont: string; subSize: "md" | "lg"; autoSkip: boolean; fit: "contain" | "cover" | "fill"; subColor: "white" | "yellow" | "cyan"; subBg: "shadow" | "outline" | "box"; subPos: "low" | "high"; dataSaver: boolean };
+const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red", playerMode: "embed", server: "koto", player: "zen", subFont: "sans", subSize: "md", autoSkip: false, fit: "contain", subColor: "white", subBg: "shadow", subPos: "low", dataSaver: false };
 const KEY = "video-prefs";
 const listeners = new Set<() => void>();
 let cache: Prefs | null = null;

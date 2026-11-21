@@ -76,7 +76,10 @@ export function ZenPlayer(props: {
   const [levels, setLevels] = useState<{ id: number; label: string }[]>([]);
   const [level, setLevel] = useState(-1);
   const [subIdx, setSubIdx] = useState(0);
-  const [page, setPage] = useState<null | "subs" | "font" | "audio" | "quality" | "speed" | "server">(null);
+  const [page, setPage] = useState<null | "subs" | "font" | "audio" | "quality" | "speed" | "server" | "view" | "look" | "sleep">(null);
+  const [locked, setLocked] = useState(false);
+  const [sleepAt, setSleepAt] = useState<number | "end" | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [muted, setMuted] = useState(false);
   const [cue, setCue] = useState("");
   const [portrait, setPortrait] = useState(false);
@@ -88,6 +91,7 @@ export function ZenPlayer(props: {
   const rot = fs && portrait;
   const hideT = useRef(0), hudT = useRef(0);
   const nearSent = useRef(false), lastSave = useRef(0);
+  const prefsRef = useRef(prefs); prefsRef.current = prefs;
   const failRef = useRef(onFail); failRef.current = onFail;
 
   const flash = useCallback((t: string) => { setHud(t); window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 900); }, []);
@@ -135,6 +139,7 @@ export function ZenPlayer(props: {
           failRef.current(el.currentTime || startAt);
         });
         h.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (prefsRef.current.dataSaver) { const cap = h.levels.reduce((b: number, l: any, i: number) => (l.height && l.height <= 720 && (b < 0 || l.height > (h.levels[b]?.height ?? 0)) ? i : b), -1); if (cap >= 0) h.autoLevelCapping = cap; }
           setLevels(h.levels.map((l: any, i: number) => ({ id: i, label: l.height ? `${l.height}p` : `${Math.round((l.bitrate || 0) / 1000)}k` })).reverse());
           void el.play().catch(() => {});
         });
@@ -354,22 +359,49 @@ export function ZenPlayer(props: {
     return () => cancelAnimationFrame(id);
   }, [playing]);
 
+  // Sleep timer: pause at a wall-clock moment (or at episode end, handled in onEnded).
+  useEffect(() => {
+    if (typeof sleepAt !== "number") return;
+    const t = window.setTimeout(() => { v.current?.pause(); setSleepAt(null); flash("Temporizador: pausado"); }, Math.max(0, sleepAt - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [sleepAt, flash]);
+  // Auto-next countdown after the episode ends.
+  const nextRef = useRef(props.onNext); nextRef.current = props.onNext;
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown <= 0) { setCountdown(null); nextRef.current?.(); return; }
+    const t = window.setTimeout(() => setCountdown((c) => (c === null ? null : c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [countdown]);
+  const skipped = useRef(false);
+  useEffect(() => { skipped.current = false; }, [source?.src]);
+  useEffect(() => {
+    const sk = props.skip;
+    if (!prefs.autoSkip || !sk || skipped.current || !v.current) return;
+    if (cur >= sk.start && cur < sk.end - 1) { skipped.current = true; v.current.currentTime = Math.min(dur || sk.end, sk.end); flash("Intro saltada"); }
+  }, [cur, prefs.autoSkip, props.skip, dur, flash]);
+  const handleEnded = () => {
+    if (sleepAt === "end") { setSleepAt(null); flash("Temporizador: fin del episodio"); return; }
+    if (props.onNext && prefs.autoNext) { setCountdown(5); return; }
+    onEnded();
+  };
+  const sleepLabel = sleepAt === null ? "No" : sleepAt === "end" ? "Fin del episodio" : `${Math.max(1, Math.round((sleepAt - Date.now()) / 60000))} min`;
   const subs = source?.subtitles ?? [];
   const langs = [...new Set(servers.map((s) => s.lang))];
   const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? SUB_FONTS[0]!;
   const pct = dur ? (cur / dur) * 100 : 0;
 
   return (
-    <div ref={box} className="zen" data-fs={fs} data-rot={rot} data-ui={!holding && (ui || sheet || !playing)} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={box} className="zen" data-fs={fs} data-rot={rot} data-locked={locked} data-ui={!locked && !holding && (ui || sheet || !playing)} onContextMenu={(e) => e.preventDefault()}>
       <video
-        ref={v} className="zen-video" poster={poster || undefined} playsInline preload="auto"
+        ref={v} className="zen-video" data-fit={prefs.fit} poster={poster || undefined} playsInline preload="auto"
         controlsList="nofullscreen nodownload noremoteplayback" x-webkit-airplay="deny" crossOrigin="anonymous"
         style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
         onWaiting={() => setWaiting(true)} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
         onError={() => source && failRef.current(v.current?.currentTime || startAt)}
-        onEnded={onEnded}
+        onEnded={handleEnded}
         onTimeUpdate={(e) => {
           const el = e.currentTarget; setCur(el.currentTime);
           if (el.duration && el.duration - el.currentTime < 180 && !nearSent.current) { nearSent.current = true; onNearEnd(); }
@@ -380,12 +412,22 @@ export function ZenPlayer(props: {
       </video>
 
       {cue && (
-        <div className="zen-cue" data-size={prefs.subSize} data-font={font.id} style={{ fontFamily: font.css }}>
+        <div className="zen-cue" data-size={prefs.subSize} data-font={font.id} data-color={prefs.subColor} data-bg={prefs.subBg} data-pos={prefs.subPos} style={{ fontFamily: font.css }}>
           {cue.split("\n").map((l, i) => <span key={i}>{l}</span>)}
         </div>
       )}
 
-      <div className="zen-gest" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+      {locked ? (
+        <div className="zen-lock-layer" onClick={() => flash("Pantalla bloqueada")}>
+          <button type="button" className="zen-lock-btn" onClick={(e) => { e.stopPropagation(); setLocked(false); poke(); }}><ILock />Desbloquear</button>
+        </div>
+      ) : <div className="zen-gest" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />}
+      {countdown !== null && (
+        <div className="zen-next-card" role="status">
+          <span>Siguiente episodio en {countdown}</span>
+          <div><button type="button" onClick={() => setCountdown(null)}>Cancelar</button><button type="button" data-on="true" onClick={() => { setCountdown(null); props.onNext?.(); }}>Ver ahora</button></div>
+        </div>
+      )}
 
       {(props.errorMsg || (!source && props.loadingMsg)) && (
         <div className="zen-msg">
@@ -404,6 +446,7 @@ export function ZenPlayer(props: {
       <div className="zen-top">
         <button type="button" className="zen-ic" aria-label="Imagen en imagen" onClick={pip}><ICine /></button>
         <div className="zen-pill">
+          <button type="button" className="zen-btn" aria-label="Bloquear pantalla" onClick={() => { setLocked(true); setUi(false); flash("Pantalla bloqueada"); }}><ILock /></button>
           <button type="button" className="zen-btn" aria-label="Ajustes del reproductor" onClick={() => { setSheet(true); setPage(null); poke(); }}><Gear /></button>
           <button type="button" className="zen-btn" aria-label={muted ? "Activar sonido" : "Silenciar"} onClick={toggleMute}><IVol muted={muted || vol === 0} /></button>
         </div>
@@ -454,6 +497,16 @@ export function ZenPlayer(props: {
                 <Row label="Servidor" value={servers.find((s) => s.id === source?.id)?.label ?? "—"} onClick={() => setPage("server")} />
               </div>
             )}
+            {!page && (
+              <div className="zen-menu">
+                <Row label="Apariencia de subtítulos" value={`${COLORS[prefs.subColor]} · ${BGS[prefs.subBg]}`} onClick={() => setPage("look")} />
+                <Row label="Ajuste de pantalla" value={FITS[prefs.fit]} onClick={() => setPage("view")} />
+                <Row label="Temporizador" value={sleepLabel} onClick={() => setPage("sleep")} />
+                <Toggle label="Saltar intro automáticamente" on={prefs.autoSkip} onClick={() => setPref("autoSkip", !prefs.autoSkip)} />
+                <Toggle label="Siguiente episodio automático" on={prefs.autoNext} onClick={() => setPref("autoNext", !prefs.autoNext)} />
+                <Toggle label="Ahorro de datos (máx. 720p)" on={prefs.dataSaver} onClick={() => setPref("dataSaver", !prefs.dataSaver)} />
+              </div>
+            )}
             {page === "subs" && <div className="zen-menu">
               {source?.burned ? <Choice on>Español · Integrados</Choice> : <>
                 {subs.map((s, i) => <Choice key={s.src} on={subIdx === i} onClick={() => { setSubIdx(i); setPage(null); }}>{s.label}</Choice>)}
@@ -479,6 +532,22 @@ export function ZenPlayer(props: {
             {page === "speed" && <div className="zen-seg zen-seg-wrap">
               {SPEEDS.map((r) => <button type="button" key={r} data-on={rate === r} onClick={() => setSpeed(r)}>{r === 1 ? "1x" : `${r}x`}</button>)}
             </div>}
+            {page === "look" && <>
+              <p className="zen-sub-h">Color</p>
+              <div className="zen-seg">{(Object.keys(COLORS) as (keyof typeof COLORS)[]).map((k) => <button type="button" key={k} data-on={prefs.subColor === k} onClick={() => setPref("subColor", k)}>{COLORS[k]}</button>)}</div>
+              <p className="zen-sub-h">Fondo</p>
+              <div className="zen-seg">{(Object.keys(BGS) as (keyof typeof BGS)[]).map((k) => <button type="button" key={k} data-on={prefs.subBg === k} onClick={() => setPref("subBg", k)}>{BGS[k]}</button>)}</div>
+              <p className="zen-sub-h">Posición</p>
+              <div className="zen-seg"><button type="button" data-on={prefs.subPos === "low"} onClick={() => setPref("subPos", "low")}>Abajo</button><button type="button" data-on={prefs.subPos === "high"} onClick={() => setPref("subPos", "high")}>Más arriba</button></div>
+            </>}
+            {page === "view" && <div className="zen-menu">
+              {(Object.keys(FITS) as (keyof typeof FITS)[]).map((k) => <Choice key={k} on={prefs.fit === k} onClick={() => { setPref("fit", k); setPage(null); }}>{FITS[k]}</Choice>)}
+            </div>}
+            {page === "sleep" && <div className="zen-menu">
+              <Choice on={sleepAt === null} onClick={() => { setSleepAt(null); setPage(null); }}>Desactivado</Choice>
+              {[15, 30, 45, 60].map((m) => <Choice key={m} onClick={() => { setSleepAt(Date.now() + m * 60000); flash(`Pausa en ${m} min`); setPage(null); }}>{m} minutos</Choice>)}
+              <Choice on={sleepAt === "end"} onClick={() => { setSleepAt("end"); setPage(null); }}>Al terminar el episodio</Choice>
+            </div>}
             {page === "server" && <div className="zen-menu">
               {servers.map((s) => <Choice key={s.id} on={source?.id === s.id} onClick={() => { props.onPickServer(s.id); setSheet(false); }}>{s.label}{s.pending ? " …" : ""}</Choice>)}
             </div>}
@@ -489,7 +558,16 @@ export function ZenPlayer(props: {
   );
 }
 
-const TITLES = { subs: "Subtítulos", font: "Estilo de letra", audio: "Audio", quality: "Calidad", speed: "Velocidad", server: "Servidor" } as const;
+const TITLES = { subs: "Subtítulos", font: "Estilo de letra", audio: "Audio", quality: "Calidad", speed: "Velocidad", server: "Servidor", look: "Apariencia", view: "Ajuste de pantalla", sleep: "Temporizador" } as const;
+const COLORS = { white: "Blanco", yellow: "Amarillo", cyan: "Cian" } as const;
+const BGS = { shadow: "Sombra", outline: "Contorno", box: "Caja" } as const;
+const FITS = { contain: "Original (16:9)", cover: "Rellenar pantalla", fill: "Estirar" } as const;
+function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return <button type="button" className="zen-row-opt" role="switch" aria-checked={on} onClick={onClick}><span>{label}</span><i className="zen-switch" data-on={on} /></button>;
+}
+function ILock() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+}
 function Row({ label, value, onClick }: { label: string; value: string; onClick: () => void }) {
   return <button type="button" className="zen-row-opt" onClick={onClick}><span>{label}</span><em>{value}</em><ChevronRight strokeWidth={2.4} /></button>;
 }
