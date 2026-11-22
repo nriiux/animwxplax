@@ -20,6 +20,8 @@ export const SUB_FONTS: { id: string; label: string; css: string }[] = [
   { id: "outline", label: "Contorno", css: "system-ui, -apple-system, sans-serif" },
   { id: "box", label: "Con fondo", css: "system-ui, -apple-system, sans-serif" },
 ];
+// Keeps fullscreen across the automatic jump to the next episode (the player remounts per episode).
+let fsCarry = 0;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const fmt = (s: number) => {
   if (!Number.isFinite(s) || s < 0) s = 0;
@@ -68,7 +70,9 @@ export function ZenPlayer(props: {
   const [dur, setDur] = useState(0);
   const [ui, setUi] = useState(true);
   const [sheet, setSheet] = useState(false);
-  const [fs, setFs] = useState(false);
+  const [fs, setFs] = useState(() => typeof window !== "undefined" && Date.now() - fsCarry < 4000);
+  const fsRef = useRef(fs); fsRef.current = fs;
+  useEffect(() => () => { fsCarry = fsRef.current ? Date.now() : 0; }, []);
   const [rate, setRate] = useState(1);
   const [vol, setVol] = useState(1);
   const [bright, setBright] = useState(1);
@@ -189,13 +193,13 @@ export function ZenPlayer(props: {
     setFs(next);
     const o = (screen as any).orientation;
     try {
-      if (next) { if (box.current?.requestFullscreen && !document.fullscreenElement) await box.current.requestFullscreen().catch(() => {}); await o?.lock?.("landscape"); }
+      if (next) { const host = (box.current?.closest(".ax-stage") as HTMLElement | null) ?? box.current; if (host?.requestFullscreen && !document.fullscreenElement) await host.requestFullscreen().catch(() => {}); await o?.lock?.("landscape"); }
       else { o?.unlock?.(); if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); }
     } catch { /* orientation lock not allowed here */ }
     poke();
   };
   useEffect(() => {
-    const on = () => { if (!document.fullscreenElement) setFs(false); };
+    const on = () => { if (!document.fullscreenElement) { setFs(false); fsCarry = 0; } };
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
   }, []);

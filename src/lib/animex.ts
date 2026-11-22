@@ -54,7 +54,7 @@ export type AnimeDetail = {
   title: string; status: string; rating?: number | null; type?: string; cover: string; banner?: string | null;
   synopsis?: string | null; genres?: string[]; year?: number | null; anilistId: number; seasons?: number | null;
   next_airing_episode?: { episode: number; airingAt: number } | null; episodes: Episode[];
-  related?: { relation: string; title: string; slug: string; anilistId: number; cover?: string }[];
+  related?: { relation: string; title: string; slug: string; anilistId: number; cover?: string; format?: string }[];
 };
 export type Embed = {
   name: string; providerId: string; language: string; url: string; type: string;

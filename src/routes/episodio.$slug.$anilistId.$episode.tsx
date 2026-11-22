@@ -12,6 +12,7 @@ import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
 import { useQueryClient } from "@tanstack/react-query";
 import { ZenPlayer, type ZenServer, type ZenSource } from "@/components/zen-player";
 import { nativeQuery, tioQuery } from "@/lib/zen-queries";
+import { SeasonList } from "@/components/season-list";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -95,6 +96,7 @@ function EpisodePage() {
           </div>
         </section>
       )}
+      <SeasonList slug={slug} />
     </div>
   );
 }

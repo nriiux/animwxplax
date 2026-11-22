@@ -9,6 +9,7 @@ import { toggleSaved, useCollection } from "@/lib/animex-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { nativeQuery } from "@/lib/zen-queries";
+import { SeasonList } from "@/components/season-list";
 
 export const Route = createFileRoute("/anime/$slug")({
   head: () => ({
@@ -114,6 +115,8 @@ function AnimePage() {
           </div>
         ) : <p className="catalog-note">{a.episodes.length ? "Ningún episodio coincide." : "Aún no hay episodios disponibles."}</p>}
       </section>
+
+      <SeasonList slug={slug} />
 
       {a.related?.length ? (
         <section className="home-row ax-row">

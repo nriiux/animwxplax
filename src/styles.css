@@ -1665,3 +1665,5 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .zen-next-card div { display: flex; gap: 8px; }
 .zen-next-card button { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; background: color-mix(in oklab, var(--foreground) 14%, transparent); color: var(--foreground); }
 .zen-next-card button[data-on="true"] { background: var(--foreground); color: var(--background); }
+
+.ax-poster[data-on="true"] .ax-poster-img { outline: 2px solid var(--primary); outline-offset: 2px; }
