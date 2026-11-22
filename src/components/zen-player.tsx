@@ -236,17 +236,12 @@ export function ZenPlayer(props: {
   const [fx, setFx] = useState<{ side: number; total: number; key: number } | null>(null);
   const fxT = useRef(0);
   // Eases playbackRate instead of jumping, so audio and picture do not stutter when 2x starts or ends.
-  const rampRate = (to: number, ms = 220) => {
+  // One single rate change (no per-frame ramp): each playbackRate write makes the decoder resync, which caused the jerk.
+  const rampRate = (to: number, _ms = 0) => {
     const el = v.current; if (!el) return;
     cancelAnimationFrame(ramp.current);
     (el as any).preservesPitch = true; (el as any).webkitPreservesPitch = true;
-    const from = el.playbackRate, t0 = performance.now();
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      el.playbackRate = Math.round((from + (to - from) * e) * 100) / 100;
-      if (k < 1) ramp.current = requestAnimationFrame(step);
-    };
-    ramp.current = requestAnimationFrame(step);
+    if (el.playbackRate !== to) el.playbackRate = to;
   };
   useEffect(() => () => { cancelAnimationFrame(ramp.current); window.clearTimeout(fxT.current); }, []);
   const local = (e: RPE<HTMLDivElement>) => {
