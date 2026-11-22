@@ -92,7 +92,8 @@ export function ZenPlayer(props: {
     const on = () => setPortrait(m.matches);
     on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on);
   }, []);
-  const rot = fs && portrait;
+  // No CSS rotation: the player fills the screen when the phone is physically turned to landscape.
+  const rot = false; void portrait;
   const hideT = useRef(0), hudT = useRef(0);
   const nearSent = useRef(false), lastSave = useRef(0);
   const prefsRef = useRef(prefs); prefsRef.current = prefs;
