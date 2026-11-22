@@ -1574,7 +1574,8 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 }
 .zen-bar::-webkit-slider-thumb, .zen-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 999px; background: var(--foreground); border: 0; }
 .zen-bar::-moz-range-thumb, .zen-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 999px; background: var(--foreground); border: 0; }
-.zen-hold { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 7px 14px; border-radius: 999px; background: var(--zen-glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); font-size: 13.5px; font-weight: 700; pointer-events: none; animation: zen-pop .2s cubic-bezier(.2,.9,.3,1.2); }
+.zen-hold { position: absolute; left: 50%; top: max(16px, env(safe-area-inset-top)); translate: -50% 0; z-index: 4; display: flex; align-items: center; gap: 2px; padding: 7px 14px; border-radius: 999px; background: color-mix(in oklab, var(--background) 72%, transparent); font-size: 13.5px; font-weight: 700; pointer-events: none; will-change: opacity; animation: zen-fade .15s ease-out; }
+@keyframes zen-fade { from { opacity: 0; } to { opacity: 1; } }
 .zen-hold span { margin-right: 6px; font-variant-numeric: tabular-nums; }
 .zen-hold i { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid currentColor; animation: zen-chev 0.9s ease-in-out infinite; }
 .zen-hold i + i { animation-delay: .15s; }

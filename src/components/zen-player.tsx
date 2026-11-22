@@ -241,7 +241,6 @@ export function ZenPlayer(props: {
   const rampRate = (to: number, _ms = 0) => {
     const el = v.current; if (!el) return;
     cancelAnimationFrame(ramp.current);
-    (el as any).preservesPitch = true; (el as any).webkitPreservesPitch = true;
     if (el.playbackRate !== to) el.playbackRate = to;
   };
   useEffect(() => () => { cancelAnimationFrame(ramp.current); window.clearTimeout(fxT.current); }, []);
@@ -250,7 +249,8 @@ export function ZenPlayer(props: {
     if (!rot) return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
     return { x: e.clientY - r.top, y: r.right - e.clientX, w: r.height, h: r.width };
   };
-  const endHold = (s: G) => { setHolding(false); rampRate(s.prevRate, 180); };
+  const holdRef = useRef(false);
+  const endHold = (s: G) => { rampRate(s.prevRate); window.setTimeout(() => { holdRef.current = false; }, 400); requestAnimationFrame(() => setHolding(false)); };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     // A second finger cancels whatever the first one was doing instead of being read as a new tap.
@@ -259,8 +259,8 @@ export function ZenPlayer(props: {
     const st: G = { id: e.pointerId, x: p.x, y: p.y, w: p.w, h: p.h, t: Date.now(), mode: null, base: 0, timer: 0, prevRate: rate };
     st.timer = window.setTimeout(() => {
       if (!g.current || g.current.mode || !v.current || v.current.paused) return;
-      g.current.mode = "hold"; setHolding(true); setHud(null); setUi(false); rampRate(2);
-      try { navigator.vibrate?.(12); } catch {}
+      g.current.mode = "hold"; holdRef.current = true; rampRate(2);
+      requestAnimationFrame(() => { setHolding(true); setHud(null); setUi(false); });
     }, 420);
     g.current = st;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
@@ -398,7 +398,7 @@ export function ZenPlayer(props: {
         controlsList="nofullscreen nodownload noremoteplayback" x-webkit-airplay="deny" crossOrigin="anonymous"
         style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
         onVolumeChange={(e) => setMuted(e.currentTarget.muted)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onWaiting={() => setWaiting(true)} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
+        onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
         onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
         onError={() => source && failRef.current(v.current?.currentTime || startAt)}
         onEnded={handleEnded}
