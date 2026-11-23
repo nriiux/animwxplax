@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { AnimeGrid, AxError, Cover, LoadMore, Skel, SkelGrid } from "@/components/animex-ui";
-import { filterInfinite, scheduleQuery } from "@/lib/animex";
+import { filterInfinite, scheduleQuery, type ScheduleDay } from "@/lib/animex";
 
 export const Route = createFileRoute("/emision")({
   head: () => ({
@@ -19,10 +19,46 @@ export const Route = createFileRoute("/emision")({
   component: AiringPage,
 });
 
+type Item = ScheduleDay["items"][number];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const DAY_ES: Record<string, string> = { Monday: "Lunes", Tuesday: "Martes", Wednesday: "Miércoles", Thursday: "Jueves", Friday: "Viernes", Saturday: "Sábado", Sunday: "Domingo" };
+const PARTS = [
+  { key: "madrugada", label: "Madrugada", from: 0 },
+  { key: "manana", label: "Mañana", from: 6 },
+  { key: "tarde", label: "Tarde", from: 12 },
+  { key: "noche", label: "Noche", from: 19 },
+] as const;
+const SORTS = [
+  { value: "POPULARITY_DESC", label: "Populares" },
+  { value: "TRENDING_DESC", label: "Tendencia" },
+  { value: "SCORE_DESC", label: "Mejor valorados" },
+] as const;
+
 const timeFmt = (s: number) => new Date(s * 1000).toLocaleTimeString("es-HN", { hour: "numeric", minute: "2-digit" });
 const localDay = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", { weekday: "long" });
+const monthFmt = (d: Date) => d.toLocaleDateString("es-HN", { month: "short" }).replace(".", "");
+
+/** Countdown label relative to now: "En 45 min", "En 3 h 20 min", "En 2 días" or "Emitido". */
+function untilLabel(airingAt: number, now: number) {
+  const mins = Math.round((airingAt * 1000 - now) / 60_000);
+  if (mins <= 0) return mins > -30 ? "Estrenando" : "Emitido";
+  if (mins < 60) return `En ${mins} min`;
+  const h = Math.floor(mins / 60);
+  if (h < 24) return `En ${h} h${mins % 60 ? ` ${mins % 60} min` : ""}`;
+  const d = Math.round(h / 24);
+  return `En ${d} ${d === 1 ? "día" : "días"}`;
+}
+
+/** Ticks every minute after hydration so countdowns stay current without SSR mismatches. */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
 
 function AiringPage() {
   return (
@@ -36,57 +72,130 @@ function AiringPage() {
 
 function WeeklySchedule() {
   const q = useQuery(scheduleQuery);
+  const now = useNow();
   // Group by the viewer's local weekday so times and days match the phone's clock.
   const byDay = useMemo(() => {
-    const m = new Map<string, NonNullable<typeof q.data>[number]["items"]>();
+    const m = new Map<string, Item[]>();
     for (const d of DAYS) m.set(d, []);
-    for (const day of q.data ?? []) for (const it of day.items) m.get(it.airingAt ? localDay(it.airingAt) : day.day)?.push(it);
+    const seen = new Set<string>();
+    for (const day of q.data ?? []) for (const it of day.items) {
+      const k = `${it.anilistId}-${it.episode}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      m.get(it.airingAt ? localDay(it.airingAt) : day.day)?.push(it);
+    }
     for (const list of m.values()) list.sort((a, b) => a.airingAt - b.airingAt);
     return m;
   }, [q.data]);
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long" });
-  const [day, setDay] = useState(today);
+
+  // Current local week, Monday to Sunday, for the date numbers on each tab.
+  const week = useMemo(() => {
+    if (now == null) return null;
+    const base = new Date(now);
+    base.setHours(0, 0, 0, 0);
+    base.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    return DAYS.map((_, i) => { const d = new Date(base); d.setDate(base.getDate() + i); return d; });
+  }, [now == null ? null : new Date(now).toDateString()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const today = now == null ? null : new Date(now).toLocaleDateString("en-US", { weekday: "long" });
+  const [picked, setPicked] = useState<string | null>(null);
+  const day = picked ?? today ?? "Monday";
   const items = byDay.get(day) ?? [];
+  const total = useMemo(() => [...byDay.values()].reduce((n, l) => n + l.length, 0), [byDay]);
+  const nextId = now == null ? null : items.find((it) => it.airingAt * 1000 > now);
+  const groups = PARTS.map((p, i) => ({
+    ...p,
+    list: items.filter((it) => {
+      const h = it.airingAt ? new Date(it.airingAt * 1000).getHours() : 12;
+      return h >= p.from && h < (PARTS[i + 1]?.from ?? 24);
+    }),
+  })).filter((g) => g.list.length);
+  const dayDate = week?.[DAYS.indexOf(day)];
+  const range = week ? `${week[0]!.getDate()} ${monthFmt(week[0]!)} – ${week[6]!.getDate()} ${monthFmt(week[6]!)}` : "";
+
   return (
-    <section className="ax-section">
-      <h2 className="home-row-title">Horario semanal</h2>
-      <div className="ax-days" role="tablist">
-        {DAYS.map((d) => (
-          <button key={d} type="button" role="tab" aria-selected={d === day} data-on={d === day} onClick={() => setDay(d)}>
-            {DAY_ES[d]!.slice(0, 3)}
-            {d === today && <i aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-      {q.isPending ? (
-        <div className="ax-sched">{Array.from({ length: 4 }, (_, i) => <Skel key={i} className="ax-skel-sched" />)}</div>
-      ) : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : items.length ? (
-        <div className="ax-sched">
-          {items.map((it) => (
-            <Link key={`${it.anilistId}-${it.episode}`} to="/anime/$slug" params={{ slug: it.slug }} className="ax-sched-card">
-              <span className="ax-sched-img"><Cover src={it.cover} alt="" /></span>
-              <span className="ax-sched-copy">
-                <strong>{it.title}</strong>
-                <small>Episodio {it.episode}</small>
-              </span>
-              <time className="ax-sched-time">{it.airingAt ? timeFmt(it.airingAt) : it.airingTime}</time>
-            </Link>
-          ))}
+    <section className="ax-section em-sched">
+      <div className="em-head">
+        <div>
+          <h2 className="home-row-title">Horario semanal</h2>
+          <p className="em-sub">{range ? `Semana del ${range}` : "\u00a0"}{total ? ` · ${total} estrenos` : ""}</p>
         </div>
-      ) : <p className="catalog-note">Sin estrenos programados para el {DAY_ES[day]!.toLowerCase()}.</p>}
+        {picked && picked !== today && today && (
+          <button type="button" className="em-today" onClick={() => setPicked(null)}>Hoy</button>
+        )}
+      </div>
+
+      <div className="em-days" role="tablist" aria-label="Día de la semana">
+        {DAYS.map((d, i) => {
+          const n = byDay.get(d)?.length ?? 0;
+          return (
+            <button key={d} type="button" role="tab" aria-selected={d === day} data-on={d === day} data-today={d === today} onClick={() => setPicked(d)}>
+              <span className="em-day-name">{d === today ? "Hoy" : DAY_ES[d]!.slice(0, 3)}</span>
+              <span className="em-day-num">{week ? week[i]!.getDate() : "\u00a0"}</span>
+              <span className="em-day-count" aria-label={`${n} estrenos`}>{q.isPending ? "\u00a0" : n}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="em-day-title">
+        <strong>{DAY_ES[day]}{dayDate ? ` ${dayDate.getDate()} de ${dayDate.toLocaleDateString("es-HN", { month: "long" })}` : ""}</strong>
+        {!q.isPending && !q.isError && <span>{items.length} {items.length === 1 ? "episodio" : "episodios"}</span>}
+      </div>
+
+      {q.isPending ? (
+        <div className="em-list">{Array.from({ length: 4 }, (_, i) => <Skel key={i} className="em-skel" />)}</div>
+      ) : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : groups.length ? (
+        groups.map((g) => (
+          <div key={g.key} className="em-group">
+            <h3 className="em-part">{g.label}<span>{g.list.length}</span></h3>
+            <div className="em-list">
+              {g.list.map((it) => {
+                const status = now != null && it.airingAt ? untilLabel(it.airingAt, now) : "";
+                const aired = status === "Emitido";
+                const isNext = nextId === it;
+                return (
+                  <Link key={`${it.anilistId}-${it.episode}`} to="/anime/$slug" params={{ slug: it.slug }} className="em-card" data-aired={aired} data-next={isNext}>
+                    <time className="em-time">{it.airingAt ? timeFmt(it.airingAt) : it.airingTime}</time>
+                    <span className="em-img"><Cover src={it.cover} alt="" /></span>
+                    <span className="em-copy">
+                      <strong>{it.title}</strong>
+                      <span className="em-meta">
+                        <small>Episodio {it.episode}</small>
+                        {status && <em data-tone={aired ? "muted" : isNext || status === "Estrenando" ? "live" : "soon"}>{isNext ? `Siguiente · ${status}` : status}</em>}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))
+      ) : <p className="catalog-note em-empty">Sin estrenos programados para el {DAY_ES[day]!.toLowerCase()}.</p>}
     </section>
   );
 }
 
 function AiringNow() {
-  const q = useInfiniteQuery(filterInfinite({ status: "RELEASING", sort: "POPULARITY_DESC" }));
+  const [sort, setSort] = useState<string>(SORTS[0].value);
+  const q = useInfiniteQuery(filterInfinite({ status: "RELEASING", sort }));
   const items = useMemo(() => {
     const seen = new Set<number>();
     return (q.data?.pages ?? []).flatMap((p) => p.media).filter((m) => !seen.has(m.anilistId) && seen.add(m.anilistId));
   }, [q.data]);
   return (
-    <section className="ax-section">
-      <h2 className="home-row-title">En emisión actual</h2>
+    <section className="ax-section em-now">
+      <div className="em-head">
+        <div>
+          <h2 className="home-row-title">En emisión actual</h2>
+          <p className="em-sub">Series que estrenan capítulos esta temporada</p>
+        </div>
+      </div>
+      <div className="em-sorts" role="tablist" aria-label="Ordenar">
+        {SORTS.map((s) => (
+          <button key={s.value} type="button" role="tab" aria-selected={s.value === sort} data-on={s.value === sort} onClick={() => setSort(s.value)}>{s.label}</button>
+        ))}
+      </div>
       {q.isPending ? <SkelGrid /> : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : (
         <>
           <AnimeGrid items={items} />
