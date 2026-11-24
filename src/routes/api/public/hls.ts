@@ -24,7 +24,9 @@ export const Route = createFileRoute("/api/public/hls")({
 
         const type = upstream.headers.get("content-type") ?? "";
         const path = new URL(upstream.url || target.url).pathname.toLowerCase();
-        const maybeText = /mpegurl|text\/|json|javascript|image\/|octet-stream/i.test(type) || path.endsWith(".m3u8") || path.endsWith(".txt") || path.endsWith(".vtt");
+        // Large MP4 files served as octet-stream (MP4Upload) must stream, never be buffered in memory.
+        const mp4File = path.endsWith(".mp4") && !/mpegurl|text\//i.test(type);
+        const maybeText = !mp4File && (/mpegurl|text\/|json|javascript|image\/|octet-stream/i.test(type) || path.endsWith(".m3u8") || path.endsWith(".txt") || path.endsWith(".vtt"));
         if (maybeText) {
           // Sources disguise MPEG-TS segments as .html/.js/.css/.txt: sniff bytes instead of trusting the type.
           const buf = new Uint8Array(await upstream.arrayBuffer());
@@ -54,6 +56,7 @@ export const Route = createFileRoute("/api/public/hls")({
           const v = upstream.headers.get(k);
           if (v) out.set(k, v);
         }
+        if (mp4File && !/video\//i.test(type)) out.set("content-type", "video/mp4");
         out.set("Cache-Control", "public, max-age=3600");
         return new Response(upstream.body, { status: upstream.status, headers: out });
       },
