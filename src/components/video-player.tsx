@@ -156,7 +156,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const showHud = useCallback((t: string) => { setHud(t); window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 900); }, []);
   const poke = useCallback(() => {
     setShow(true); window.clearTimeout(hideT.current);
-    hideT.current = window.setTimeout(() => { if (video.current && !video.current.paused) setShow(false); }, 3000);
+    hideT.current = window.setTimeout(() => { if (video.current && !video.current.paused) setShow(false); }, 4500);
   }, []);
 
   /* --- Fuente: HLS con hls.js, MP4 / HLS nativo en Safari. Reanuda en startAt y salta a respaldo si falla. --- */
@@ -429,18 +429,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
         )}
 
         {/* overlay */}
-        <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`}>
+        <div className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out ${visible ? "opacity-100" : "opacity-0"}`}>
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 to-transparent" />
 
-          <div className={`absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
+          <div className={`absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-700 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white drop-shadow md:text-lg">{props.title ?? ""}{source && <span className="font-medium text-white/70"> · {curServer}</span>}</p>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
             <Btn label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{fs ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
           </div>
 
-          <div className={`absolute inset-0 m-auto flex h-fit w-fit items-center gap-12 transition-all duration-300 md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
+          <div className={`absolute inset-0 m-auto flex h-fit w-fit items-center gap-12 transition-all duration-700 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
             <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={-1} size={34} /></Btn>
             <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
               <span key={playing ? "pause" : "play"} className="anim-swap grid place-items-center">{playing ? <I.PauseIcon size={44} /> : <I.PlayIcon size={46} className="translate-x-[3px]" />}</span>
@@ -448,7 +448,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={1} size={34} /></Btn>
           </div>
 
-          <div className={`absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
+          <div className={`absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-700 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
             <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-white md:text-sm"><span>{fmt(time)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex items-center">
               <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
