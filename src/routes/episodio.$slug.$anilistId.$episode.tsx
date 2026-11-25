@@ -10,7 +10,8 @@ import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
 import { usePrefs } from "@/lib/prefs";
 import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
 import { useQueryClient } from "@tanstack/react-query";
-import { ZenPlayer, type ZenServer, type ZenSource } from "@/components/zen-player";
+import { type ZenServer, type ZenSource } from "@/components/zen-player";
+import { VideoPlayer } from "@/components/video-player";
 import { animesQuery, latamQuery, nativeQuery, tioQuery } from "@/lib/zen-queries";
 import { SeasonList } from "@/components/season-list";
 import { chooseSource, tierOf, TIO_ID, type WTier } from "@/lib/zen-waterfall";
@@ -421,7 +422,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
 
   return (
     <div className="ax-frame ax-frame-zen">
-      <ZenPlayer
+      <VideoPlayer title={title ? `${title} · Ep. ${episode}` : undefined}
         source={source} servers={servers} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
         onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
