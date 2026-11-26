@@ -116,6 +116,7 @@ const fmt = (s: number) => {
   return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(x).padStart(2, "0")}`;
 };
 let fsCarry = 0;
+const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 520px)";
 
 type Panel = null | "settings" | "subtitles" | "font" | "quality" | "speed" | "server";
 
@@ -158,6 +159,17 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [bright, setBright] = useState(1);
   const [fs, setFs] = useState(() => typeof window !== "undefined" && Date.now() - fsCarry < 4000);
   const fsRef = useRef(fs); fsRef.current = fs;
+  // Phone turned sideways: the player fills the whole screen automatically, like any video app.
+  const [sideways, setSideways] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(LANDSCAPE_PHONE);
+    const on = () => setSideways(mq.matches);
+    on(); mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const immersive = fs || sideways;
+  // True only while the browser's real Fullscreen API is active, so iOS video events cannot reset the emulated mode.
+  const nativeFsRef = useRef(false);
   useEffect(() => () => { fsCarry = fsRef.current ? Date.now() : 0; }, []);
   const [show, setShow] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
@@ -251,12 +263,17 @@ export function VideoPlayer(props: VideoPlayerProps) {
     return () => el.removeEventListener("webkitbeginfullscreen", on);
   }, []);
   useEffect(() => {
-    if (!fs) return;
+    if (!immersive) return;
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = prev; };
-  }, [fs]);
+  }, [immersive]);
   useEffect(() => {
-    const on = () => { if (!document.fullscreenElement && !(document as any).webkitFullscreenElement) { setFs(false); fsCarry = 0; } };
+    const on = () => {
+      const active = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
+      if (active) { nativeFsRef.current = true; return; }
+      // Only leave when the user exits a real fullscreen (Android/desktop); emulated iOS fullscreen stays on.
+      if (nativeFsRef.current) { nativeFsRef.current = false; setFs(false); fsCarry = 0; }
+    };
     document.addEventListener("fullscreenchange", on); document.addEventListener("webkitfullscreenchange", on);
     return () => { document.removeEventListener("fullscreenchange", on); document.removeEventListener("webkitfullscreenchange", on); };
   }, []);
@@ -394,7 +411,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     <div className="vp-root h-full w-full" onContextMenu={(e) => e.preventDefault()}>
       <style>{PLAYER_CSS}</style>
       <div ref={wrap} onMouseMove={poke}
-        className={`vp-stage group relative w-full overflow-hidden ${fs ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
+        className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"
           className="vp-video absolute inset-0 h-full w-full object-contain" poster={poster || undefined}

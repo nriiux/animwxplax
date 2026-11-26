@@ -1718,3 +1718,11 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .em-now .ax-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.6rem; }
 @media (min-width: 520px), (orientation: landscape) { .em-now .ax-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 @media (min-width: 1024px) { .em-now .ax-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1.3rem 1rem; } }
+
+/* Phone turned sideways on the episode page: nothing but the video, edge to edge. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ax-player-page { height: 100dvh; overflow: hidden; padding: 0; max-width: none; }
+  .ax-player-top { display: none; }
+  .ax-player-page .ax-frame { position: fixed; inset: 0; z-index: 9990; width: 100vw; height: 100dvh; aspect-ratio: auto; background: #000; }
+  .ax-player-page .ax-frame > .vp-root > .vp-stage { aspect-ratio: auto; }
+}
