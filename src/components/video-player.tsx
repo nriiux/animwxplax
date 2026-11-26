@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps, type PointerEvent as RPE } from "react";
 import { setPref, usePrefs } from "@/lib/prefs";
+import { CONTROLS_HIDE_DELAY_MS, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.vp-root .vp-stage{background:#000}
+.vp-root .vp-video{object-position:center}
+.vp-root .vp-controls-top{padding-top:max(.75rem,env(safe-area-inset-top,0px));padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
+.vp-root .vp-controls-bottom{padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
+.vp-root .vp-panel{padding-bottom:max(1.5rem,env(safe-area-inset-bottom,0px))}
 .vp-root .press{transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s,box-shadow .25s}.vp-root .press:active{transform:scale(.9)}
 @keyframes vp-sheet-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes vp-sheet-down{from{transform:translateY(0)}to{transform:translateY(100%)}}
@@ -51,6 +57,19 @@ const PLAYER_CSS = `
 .vp-root .range.thin::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6.5px;background:#fff;transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s}
 .vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px rgba(255,255,255,.18)}
 .vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:#fff}
+@media (orientation:portrait){
+.vp-root .vp-fullscreen .vp-video{top:env(safe-area-inset-top,0px);bottom:auto;height:auto;aspect-ratio:16/9;object-position:top}
+.vp-root .vp-fullscreen .vp-center-controls{top:calc(env(safe-area-inset-top,0px) + 28.125vw)}
+.vp-root .vp-fullscreen .vp-subtitles{top:calc(env(safe-area-inset-top,0px) + 56.25vw - .75rem);bottom:auto;transform:translateY(-100%)}
+.vp-root .vp-fullscreen .vp-controls-bottom{padding-bottom:max(1.2rem,env(safe-area-inset-bottom,0px))}
+}
+@media (orientation:landscape){
+.vp-root .vp-fullscreen .vp-video{inset:0;height:100%;width:100%;object-fit:contain;object-position:center}
+.vp-root .vp-fullscreen .vp-top-shade{height:56px}
+.vp-root .vp-fullscreen .vp-bottom-shade{height:70px}
+.vp-root .vp-fullscreen .vp-controls-top{padding-top:max(.5rem,env(safe-area-inset-top,0px));padding-right:max(1rem,env(safe-area-inset-right,0px));padding-left:max(1rem,env(safe-area-inset-left,0px))}
+.vp-root .vp-fullscreen .vp-controls-bottom{padding-right:max(1rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(1rem,env(safe-area-inset-left,0px))}
+}
 @media (prefers-reduced-motion: reduce){.vp-root *,.vp-root *::before,.vp-root *::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 `;
 
@@ -156,7 +175,10 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const showHud = useCallback((t: string) => { setHud(t); window.clearTimeout(hudT.current); hudT.current = window.setTimeout(() => setHud(null), 900); }, []);
   const poke = useCallback(() => {
     setShow(true); window.clearTimeout(hideT.current);
-    hideT.current = window.setTimeout(() => { if (video.current && !video.current.paused) setShow(false); }, 4500);
+    hideT.current = window.setTimeout(() => {
+      const el = video.current;
+      if (el && shouldAutoHideControls(el.paused)) setShow(false);
+    }, CONTROLS_HIDE_DELAY_MS);
   }, []);
 
   /* --- Fuente: HLS con hls.js, MP4 / HLS nativo en Safari. Reanuda en startAt y salta a respaldo si falla. --- */
@@ -327,7 +349,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     window.clearTimeout(lt.timer);
     lastTap.current = { t: now, side, timer: window.setTimeout(() => {
       if (!coarse) { toggle(); return; }
-      setShow((u) => { if (u && video.current && !video.current.paused) { window.clearTimeout(hideT.current); return false; } poke(); return true; });
+      poke();
     }, side ? 300 : 0) };
   };
   const onCancel = () => { const s = g.current; if (!s) return; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); g.current = null; };
@@ -372,10 +394,10 @@ export function VideoPlayer(props: VideoPlayerProps) {
     <div className="vp-root h-full w-full" onContextMenu={(e) => e.preventDefault()}>
       <style>{PLAYER_CSS}</style>
       <div ref={wrap} onMouseMove={poke}
-        className={`group relative w-full overflow-hidden bg-neutral-950 ${fs ? "fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
+        className={`vp-stage group relative w-full overflow-hidden ${fs ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"
-          className="absolute inset-0 h-full w-full object-contain" poster={poster || undefined}
+          className="vp-video absolute inset-0 h-full w-full object-contain" poster={poster || undefined}
           style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
@@ -397,7 +419,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
           onDoubleClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && !("ontouchstart" in window)) void toggleFs(); }} />
 
         {cue && (
-          <div className={`pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
+          <div className={`vp-subtitles pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
             <span className={`whitespace-pre-line rounded-lg px-3 py-1 text-center font-semibold text-white ${big ? "text-lg md:text-2xl" : "text-sm md:text-xl"} ${font.id === "box" ? "bg-black/70" : "bg-black/50"}`}
               style={{ fontFamily: font.css, textShadow: font.id === "outline" ? "0 0 3px #000,0 0 3px #000,0 0 3px #000" : "0 1px 3px rgba(0,0,0,.8)" }}>{cue}</span>
           </div>
@@ -429,18 +451,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
         )}
 
         {/* overlay */}
-        <div className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ease-out ${visible ? "opacity-100" : "opacity-0"}`}>
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 to-transparent" />
+        <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ease-out ${visible ? "opacity-100" : "opacity-0"}`}>
+          <div className="vp-top-shade absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent" />
+          <div className="vp-bottom-shade absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 to-transparent" />
 
-          <div className={`absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-700 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
+          <div className={`vp-controls-top absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white drop-shadow md:text-lg">{props.title ?? ""}{source && <span className="font-medium text-white/70"> · {curServer}</span>}</p>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
             <Btn label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{fs ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
           </div>
 
-          <div className={`absolute inset-0 m-auto flex h-fit w-fit items-center gap-12 transition-all duration-700 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
+          <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
             <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={-1} size={34} /></Btn>
             <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
               <span key={playing ? "pause" : "play"} className="anim-swap grid place-items-center">{playing ? <I.PauseIcon size={44} /> : <I.PlayIcon size={46} className="translate-x-[3px]" />}</span>
@@ -448,7 +470,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={1} size={34} /></Btn>
           </div>
 
-          <div className={`absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-700 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
+          <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
             <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-white md:text-sm"><span>{fmt(time)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex items-center">
               <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
@@ -471,7 +493,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {panel && (
           <>
             <div className={`${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-black/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
-            <div className={`${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[85%] overflow-y-auto rounded-t-3xl bg-neutral-900/95 p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[380px] md:rounded-3xl md:p-5`}
+            <div className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[85%] overflow-y-auto rounded-t-3xl bg-neutral-900/95 p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[380px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
                 {panel === "settings" && (<>
