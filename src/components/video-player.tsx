@@ -18,11 +18,12 @@ const PLAYER_CSS = `
 @keyframes vp-fade{from{opacity:0}to{opacity:1}}
 @keyframes vp-fade-out{from{opacity:1}to{opacity:0}}
 @keyframes vp-pop{0%{transform:scale(.6);opacity:0}40%{opacity:.9}100%{transform:scale(1.25);opacity:0}}
-@keyframes vp-center{0%{transform:scale(.45);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(1.5);opacity:0}}
+@keyframes vp-center{0%{transform:scale(.82);opacity:0;filter:blur(4px)}22%{transform:scale(1);opacity:1;filter:blur(0)}70%{transform:scale(1.02);opacity:1}100%{transform:scale(1.14);opacity:0}}
+@keyframes vp-ring{0%{transform:scale(.9);opacity:.55}100%{transform:scale(1.7);opacity:0}}
 @keyframes vp-push-in{from{transform:translateX(26%);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes vp-push-back{from{transform:translateX(-26%);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes vp-rise{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
-@keyframes vp-swap{0%{transform:scale(.35);opacity:0}65%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes vp-swap{0%{transform:scale(.6) rotate(-90deg);opacity:0;filter:blur(3px)}60%{transform:scale(1.06) rotate(4deg);opacity:1;filter:blur(0)}100%{transform:scale(1) rotate(0)}}
 @keyframes vp-check{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
 @keyframes vp-spin{to{transform:rotate(360deg)}}
 @keyframes vp-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
@@ -33,11 +34,12 @@ const PLAYER_CSS = `
 .vp-root .anim-fade{animation:vp-fade .3s ease-out}
 .vp-root .anim-fade-out{animation:vp-fade-out .24s ease-in forwards}
 .vp-root .anim-pop{animation:vp-pop .6s ease-out forwards}
-.vp-root .anim-center{animation:vp-center .55s ease-out forwards}
+.vp-root .anim-center{animation:vp-center .62s cubic-bezier(.16,1,.3,1) forwards;position:relative;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset}
+.vp-root .anim-center::after{content:'';position:absolute;inset:0;border-radius:inherit;border:1.5px solid rgba(255,255,255,.5);animation:vp-ring .62s cubic-bezier(.16,1,.3,1) forwards}
 .vp-root .anim-push{animation:vp-push-in .32s cubic-bezier(.2,.9,.3,1) backwards}
 .vp-root .anim-push-back{animation:vp-push-back .32s cubic-bezier(.2,.9,.3,1) backwards}
 .vp-root .anim-rise{animation:vp-rise .34s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i,0)*var(--d,45ms))}
-.vp-root .anim-swap{animation:vp-swap .34s cubic-bezier(.2,.9,.3,1)}
+.vp-root .anim-swap{animation:vp-swap .42s cubic-bezier(.16,1,.3,1)}
 .vp-root .anim-check{animation:vp-check .36s cubic-bezier(.2,.9,.3,1) backwards}
 .vp-root .anim-spin{animation:vp-spin .75s cubic-bezier(.4,0,.2,1)}
 .vp-root .anim-shake{animation:vp-shake .4s ease-in-out}
