@@ -44,7 +44,7 @@ export const getAnimes = createServerFn({ method: "POST" })
       const id = `animes:${`${d.provider}-${d.server}-${d.langLabel}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      out.push({ id, type, lang: d.lang, label: `${d.provider} (${d.server}) · ${d.langLabel}`, src: await proxyPath(s.url, encodeHeaders(s.behaviorHints?.proxyHeaders?.request)) });
+      out.push({ id, type, lang: d.lang, label: d.langLabel === "Castellano" ? `${d.provider} (${d.server}) · Castellano` : `${d.provider} (${d.server})`, src: await proxyPath(s.url, encodeHeaders(s.behaviorHints?.proxyHeaders?.request)) });
     }
     // Direct MP4 first (fastest start, seekable), then HLS.
     out.sort((a, b) => (a.type === b.type ? 0 : a.type === "mp4" ? -1 : 1));

@@ -132,7 +132,7 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
   startAt?: number; title?: string | undefined;
-  onPickServer: (id: string) => void; onFail: (at: number) => void; onNext?: (() => void) | undefined;
+  onPickServer: (id: string) => void; autoServer?: boolean; onFail: (at: number) => void; onNext?: (() => void) | undefined;
   skip?: { start: number; end: number } | null | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
 };
@@ -400,6 +400,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const subLabel = source?.burned ? "Español · Integrados" : subIdx < 0 ? "Desactivados" : subs[subIdx]?.label ?? "Desactivados";
   const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? SUB_FONTS[0]!;
   const big = prefs.subSize === "lg";
+  const subStyle = subtitleStyle(prefs, font.css);
   const pct = dur ? (time / dur) * 100 : 0;
   const volLevel = muted ? 0 : volume;
   const visible = !holding && (show || !playing || panel !== null);
@@ -437,8 +438,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
         {cue && (
           <div className={`vp-subtitles pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
-            <span className={`whitespace-pre-line rounded-lg px-3 py-1 text-center font-semibold text-white ${big ? "text-lg md:text-2xl" : "text-sm md:text-xl"} ${font.id === "box" ? "bg-black/70" : "bg-black/50"}`}
-              style={{ fontFamily: font.css, textShadow: font.id === "outline" ? "0 0 3px #000,0 0 3px #000,0 0 3px #000" : "0 1px 3px rgba(0,0,0,.8)" }}>{cue}</span>
+            <span className={`whitespace-pre-line rounded-lg px-3 py-1 text-center font-semibold ${big ? "text-lg md:text-2xl" : "text-sm md:text-xl"}`} style={subStyle}>{cue}</span>
           </div>
         )}
 
@@ -538,6 +538,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
                     {([["md", "Mediano"], ["lg", "Grande"]] as const).map(([id, l]) => (
                       <button key={id} onClick={() => setPref("subSize", id as never)} className={`press h-11 rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "bg-white text-neutral-950" : "bg-neutral-800 text-white"}`}>{l}</button>))}
                   </div>
+                  <div className="mb-3 grid h-20 place-items-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#3a3f4b,#c9b48a)] px-3">
+                    <span className={`rounded-lg px-3 py-1 text-center font-semibold ${big ? "text-lg" : "text-sm"}`} style={subStyle}>Así se verán tus subtítulos</span>
+                  </div>
+                  <StyleGroup title="Sombra" value={prefs.subShadow} onPick={(v) => setPref("subShadow", v as never)} items={[["none", "Sin sombra"], ["soft", "Sutil"], ["strong", "Intensa"], ["outline", "Contorno"]]} />
+                  <StyleGroup title="Fondo" value={prefs.subBox} onPick={(v) => setPref("subBox", v as never)} items={[["none", "Transparente"], ["soft", "Suave"], ["solid", "Sólido"]]} />
+                  <StyleGroup title="Color" value={prefs.subColor} onPick={(v) => setPref("subColor", v as never)} items={[["white", "Blanco"], ["yellow", "Amarillo"], ["cyan", "Cian"], ["lime", "Lima"]]} />
+                  <p className="mb-1 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Fuente</p>
                   {SUB_FONTS.map((f, j) => (
                     <button key={f.id} onClick={() => setPref("subFont", f.id as never)} style={{ ["--i" as string]: String(j), fontFamily: f.css }} className="press anim-rise flex w-full items-center justify-between rounded-xl px-3 py-3 text-[16px] text-white hover:bg-neutral-800">
                       {f.label}{prefs.subFont === f.id && <span className="anim-check"><I.CheckIcon size={18} /></span>}
@@ -555,8 +562,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
                 </>)}
                 {panel === "server" && (<>
                   <Header t="Servidor" back={() => openPanel("settings", -1)} close={closePanel} />
+                  <Option label={`Automático${props.autoServer ? "" : " (cascada)"}`} active={!!props.autoServer} onClick={() => { props.onPickServer("auto"); closePanel(); }} i={0} />
                   {servers.map((s, j) => (
-                    <Option key={s.id} label={`${s.label} · ${s.lang === "dub" ? "Latino" : "Sub"}${s.pending ? " · buscando" : ""}`} active={s.id === source?.id}
+                    <Option key={s.id} label={`${s.label}${s.label.includes("Castellano") ? "" : s.lang === "dub" ? " · Latino" : " · Sub"}${s.pending ? " · buscando" : ""}`} active={s.id === source?.id}
                       onClick={() => { props.onPickServer(s.id); closePanel(); }} i={j} />))}
                 </>)}
               </div>
@@ -568,6 +576,28 @@ export function VideoPlayer(props: VideoPlayerProps) {
   );
 }
 
+const SUB_COLORS = { white: "#ffffff", yellow: "#FFE600", cyan: "#7FE7FF", lime: "#B6FF5C" } as const;
+const SUB_SHADOWS = { none: "none", soft: "0 1px 3px rgba(0,0,0,.85)", strong: "0 2px 6px #000,0 0 10px rgba(0,0,0,.9)", outline: "-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 0 3px #000" } as const;
+const SUB_BOXES = { none: "transparent", soft: "rgba(0,0,0,.55)", solid: "rgba(0,0,0,.92)" } as const;
+function subtitleStyle(p: { subColor: string; subShadow: string; subBox: string }, fontFamily: string) {
+  return {
+    fontFamily,
+    color: SUB_COLORS[p.subColor as keyof typeof SUB_COLORS] ?? SUB_COLORS.white,
+    textShadow: SUB_SHADOWS[p.subShadow as keyof typeof SUB_SHADOWS] ?? SUB_SHADOWS.soft,
+    background: SUB_BOXES[p.subBox as keyof typeof SUB_BOXES] ?? "transparent",
+  };
+}
+function StyleGroup({ title, value, items, onPick }: { title: string; value: string; items: [string, string][]; onPick: (v: string) => void }) {
+  return (
+    <div className="mb-3">
+      <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">{title}</p>
+      <div className="flex flex-wrap gap-2">
+        {items.map(([id, l]) => (
+          <button key={id} onClick={() => onPick(id)} className={`press h-9 rounded-full px-3.5 text-[14px] font-semibold ${value === id ? "bg-white text-neutral-950" : "bg-neutral-800 text-white"}`}>{l}</button>))}
+      </div>
+    </div>
+  );
+}
 function Header({ t, back, close }: { t: string; back?: () => void; close: () => void }) {
   return (
     <div className="mb-3 flex items-center gap-2">

@@ -559,7 +559,7 @@ export function ZenPlayer(props: {
 }
 
 const TITLES = { subs: "Subtítulos", font: "Estilo de letra", audio: "Audio", quality: "Calidad", speed: "Velocidad", server: "Servidor", look: "Apariencia", view: "Ajuste de pantalla", sleep: "Temporizador" } as const;
-const COLORS = { white: "Blanco", yellow: "Amarillo", cyan: "Cian" } as const;
+const COLORS = { white: "Blanco", yellow: "Amarillo", cyan: "Cian", lime: "Lima" } as const;
 const BGS = { shadow: "Sombra", outline: "Contorno", box: "Caja" } as const;
 const FITS = { contain: "Original (16:9)", cover: "Rellenar pantalla", fill: "Estirar" } as const;
 function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {

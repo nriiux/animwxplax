@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 
-export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string; playerMode: "embed" | "native"; server: string; player: "zen" | "web"; subFont: string; subSize: "md" | "lg"; autoSkip: boolean; fit: "contain" | "cover" | "fill"; subColor: "white" | "yellow" | "cyan"; subBg: "shadow" | "outline" | "box"; subPos: "low" | "high"; dataSaver: boolean };
-const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red", playerMode: "embed", server: "koto", player: "zen", subFont: "sans", subSize: "md", autoSkip: false, fit: "contain", subColor: "white", subBg: "shadow", subPos: "low", dataSaver: false };
+export type Prefs = { autoplay: boolean; autoNext: boolean; reduceMotion: boolean; ultraSmooth: boolean; notify: boolean; lang: string; accent: string; playerMode: "embed" | "native"; server: string; player: "zen" | "web"; subFont: string; subSize: "md" | "lg"; autoSkip: boolean; fit: "contain" | "cover" | "fill"; subColor: "white" | "yellow" | "cyan" | "lime"; subShadow: "none" | "soft" | "strong" | "outline"; subBox: "none" | "soft" | "solid"; serverPick: string; subBg: "shadow" | "outline" | "box"; subPos: "low" | "high"; dataSaver: boolean };
+const DEFAULTS: Prefs = { autoplay: true, autoNext: true, reduceMotion: false, ultraSmooth: false, notify: false, lang: "es", accent: "red", playerMode: "embed", server: "koto", player: "zen", subFont: "sans", subSize: "md", autoSkip: false, fit: "contain", subColor: "white", subShadow: "soft", subBox: "none", serverPick: "", subBg: "shadow", subPos: "low", dataSaver: false };
 const KEY = "video-prefs";
 const listeners = new Set<() => void>();
 let cache: Prefs | null = null;
 
+export function readPrefs(): Prefs { return read(); }
 function read(): Prefs {
   if (cache) return cache;
   try {

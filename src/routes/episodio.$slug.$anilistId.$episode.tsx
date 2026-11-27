@@ -7,7 +7,7 @@ import { AxError, Skel } from "@/components/animex-ui";
 import { animeQuery, AnimexError, embedUrl, pickEmbed, streamQuery, type Embed } from "@/lib/animex";
 import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
-import { usePrefs } from "@/lib/prefs";
+import { readPrefs, setPref, usePrefs } from "@/lib/prefs";
 import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ZenServer, type ZenSource } from "@/components/zen-player";
@@ -294,6 +294,13 @@ const TIO = TIO_ID;
 
 type Tier = WTier<ZenSource>;
 
+// AnimeAV1 order: Henaojara (MP4Upload), TioAnime (YourUpload), Henaojara (Uqload), then the rest.
+const AV1_ORDER = [/mp4upload/i, /yourupload/i, /uqload/i];
+function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
+  const rank = (s: T) => { const i = AV1_ORDER.findIndex((r) => r.test(s.label)); return (s.lang === "sub" ? 0 : 10) + (i < 0 ? 5 : i); };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 /**
  * ZenPlayer host with a waterfall of backups: AnimeX direct sources (default), then TioAnime (YourUpload MP4),
  * then AnimES/AnimeAV1 (MP4Upload/YourUpload/Uqload), then LatamAnime. A server that lacks the episode or fails
@@ -302,6 +309,9 @@ type Tier = WTier<ZenSource>;
 function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
   const qc = useQueryClient();
   const [pick, setPick] = useState<string | null>(null);
+  // Server the user fixed manually; it carries over to the next episodes ("" = automatic cascade).
+  const [sticky, setSticky] = useState("");
+  useEffect(() => { const saved = readPrefs().serverPick; if (saved) { setSticky(saved); setPick(saved); } }, []);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
@@ -327,9 +337,10 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   const tioSrcs = useMemo<ZenSource[]>(() => tio.data?.ok ? [{ id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true }] : [], [tio.data]);
   const tioState = stateOf(tio, tioSrcs, wantTio);
 
-  const wantAnimes = pickTier === "animes" || (nativeGone && tioState === "out");
+  // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
+  const wantAnimes = true;
   const animes = useQuery({ ...animesQuery(anilistId, episode), enabled: wantAnimes });
-  const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? animes.data.sources.map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
+  const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? sortAnimes(animes.data.sources).map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
   const animesState = stateOf(animes, animesSrcs, wantAnimes);
 
   const wantLat = pickTier === "latam" || (nativeGone && tioState === "out" && animesState === "out");
@@ -396,6 +407,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   const onPick = (id: string) => {
     if (id === "desu" || id === "anipm") { setExt(id); return; }
     setExt(null);
+    if (id === "auto") { setSticky(""); setPref("serverPick", ""); setFailed(new Set()); setPick(null); return; }
+    if (!id.endsWith(":auto")) { setSticky(id); setPref("serverPick", id); }
     if (id === source?.id) return;
     const el = document.querySelector<HTMLVideoElement>(".zen-video");
     setAt(el?.currentTime ?? 0);
@@ -425,7 +438,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
       <VideoPlayer title={title ? `${title} · Ep. ${episode}` : undefined}
         source={source} servers={servers} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
-        onPickServer={onPick} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
+        onPickServer={onPick} autoServer={!sticky} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />
     </div>
