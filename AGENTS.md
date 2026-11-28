@@ -24,3 +24,4 @@
 - The web player opens Desu (JKAnime API) by default and falls back automatically to AnimeX, then ani.pm (Animom API); Desu/ani.pm are resolved in the browser by src/lib/external-servers.ts (both allow CORS) and never persisted, because their embed URLs carry expiring tokens.
 - The default direct player uses the centrally ordered AnimES/AnimeAV1 → AnimeX → TioAnime → LatamAnime waterfall, preserving manual selection; the iframe player remains a web preference because direct video supports custom controls and gestures.
 - Apply top safe-area spacing inside the player only in immersive fullscreen; the normal page already handles it, so controls must not double-count the iPhone inset.
+- Player scrubbing previews a target while dragging and seeks only on pointer release; shared timing and seek calculations live in player-controls so gesture rules are testable without media decoding.

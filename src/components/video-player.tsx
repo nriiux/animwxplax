@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps, type PointerEvent as RPE } from "react";
 import { setPref, usePrefs } from "@/lib/prefs";
-import { CONTROLS_HIDE_DELAY_MS, shouldAutoHideControls } from "@/lib/player-controls";
+import { controlsHideDelay, scrubTarget, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 
 const PLAYER_CSS = `
@@ -155,6 +155,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const [time, setTime] = useState(0);
+  const [scrubPreview, setScrubPreview] = useState<number | null>(null);
+  const scrubRef = useRef<number | null>(null);
+  const rangeDragging = useRef(false);
   const [dur, setDur] = useState(0);
   const [buffered, setBuffered] = useState(0);
   const [volume, setVolumeS] = useState(1);
@@ -164,11 +167,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const fsRef = useRef(fs); fsRef.current = fs;
   // Phone turned sideways: the player fills the whole screen automatically, like any video app.
   const [sideways, setSideways] = useState(false);
+  const [landscape, setLandscape] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia(LANDSCAPE_PHONE);
-    const on = () => setSideways(mq.matches);
-    on(); mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
+    const orientation = window.matchMedia("(orientation: landscape)");
+    const on = () => { setSideways(mq.matches); setLandscape(orientation.matches); };
+    on(); mq.addEventListener("change", on); orientation.addEventListener("change", on);
+    return () => { mq.removeEventListener("change", on); orientation.removeEventListener("change", on); };
   }, []);
   const immersive = fs || sideways;
   // True only while the browser's real Fullscreen API is active, so iOS video events cannot reset the emulated mode.
@@ -192,14 +197,28 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setShow(true); window.clearTimeout(hideT.current);
     hideT.current = window.setTimeout(() => {
       const el = video.current;
-      if (el && shouldAutoHideControls(el.paused)) setShow(false);
-    }, CONTROLS_HIDE_DELAY_MS);
-  }, []);
+      if (el && scrubRef.current === null && shouldAutoHideControls(el.paused)) setShow(false);
+    }, controlsHideDelay(landscape));
+  }, [landscape]);
+
+  const previewScrub = (target: number) => {
+    scrubRef.current = target; setScrubPreview(target);
+    setShow(true); window.clearTimeout(hideT.current);
+  };
+  const finishScrub = (commit: boolean) => {
+    const target = scrubRef.current;
+    if (commit && target !== null && video.current) {
+      video.current.currentTime = target; setTime(target);
+      onProgress(target, video.current.duration || 0);
+    }
+    scrubRef.current = null; rangeDragging.current = false; setScrubPreview(null); poke();
+  };
 
   /* --- Fuente: HLS con hls.js, MP4 / HLS nativo en Safari. Reanuda en startAt y salta a respaldo si falla. --- */
   useEffect(() => {
     const el = video.current;
     if (!el || !source) return;
+    scrubRef.current = null; rangeDragging.current = false; setScrubPreview(null);
     setWaiting(true); setLevels([]); setLevel(-1); setSubIdx(source.subtitles.length ? 0 : -1); setCue("");
     nearSent.current = false;
     let alive = true, started = false;
@@ -310,7 +329,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
 
   /* --- Gestos: toque = controles, doble toque = ±10 s, mantener = 2x, deslizar lateral = brillo / volumen. --- */
-  type G = { id: number; x: number; y: number; w: number; h: number; mode: null | "hold" | "bright" | "vol" | "dead"; base: number; timer: number; prev: number };
+  type G = { id: number; x: number; y: number; w: number; h: number; mode: null | "hold" | "bright" | "vol" | "scrub" | "dead"; base: number; timer: number; prev: number };
   const g = useRef<G | null>(null);
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
   const holdRef = useRef(false);
@@ -321,9 +340,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
   };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    if (g.current) { const s = g.current; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); s.mode = "dead"; return; }
+    if (g.current) { const s = g.current; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); if (s.mode === "scrub") finishScrub(false); s.mode = "dead"; return; }
     const r = e.currentTarget.getBoundingClientRect();
-    const st: G = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height, mode: null, base: 0, timer: 0, prev: speedRef.current };
+    const st: G = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height, mode: null, base: video.current?.currentTime ?? 0, timer: 0, prev: speedRef.current };
     st.timer = window.setTimeout(() => {
       const v = video.current;
       if (!g.current || g.current.mode || !v || v.paused) return;
@@ -340,12 +359,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
     const r = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - r.left - s.x, dy = e.clientY - r.top - s.y;
     if (!s.mode) {
-      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+      if (s.y >= s.h * 0.75 && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) && Number.isFinite(video.current?.duration) && (video.current?.duration ?? 0) > 0) {
+        window.clearTimeout(s.timer); window.clearTimeout(lastTap.current.timer); s.mode = "scrub";
+      } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) {
         window.clearTimeout(s.timer);
         if (s.x < s.w * 0.4) { s.mode = "bright"; s.base = bright; }
         else if (s.x > s.w * 0.6) { s.mode = "vol"; s.base = muted ? 0 : volume; }
         else s.mode = "dead";
       } else if (Math.abs(dx) > 14) { window.clearTimeout(s.timer); s.mode = "dead"; }
+      if (s.mode !== "scrub") return;
+    }
+    if (s.mode === "scrub") {
+      previewScrub(scrubTarget(s.base, dx, s.w, video.current?.duration ?? 0));
       return;
     }
     const delta = -dy / (s.h * 0.75);
@@ -357,6 +382,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
     if (!s || s.id !== e.pointerId) return;
     g.current = null; window.clearTimeout(s.timer);
     if (s.mode === "hold") { endHold(s); return; }
+    if (s.mode === "scrub") {
+      const r = e.currentTarget.getBoundingClientRect();
+      previewScrub(scrubTarget(s.base, e.clientX - r.left - s.x, s.w, video.current?.duration ?? 0));
+      finishScrub(true); return;
+    }
     if (s.mode) return;
     if (panel) { closePanel(); return; }
     const coarse = e.pointerType !== "mouse";
@@ -372,7 +402,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       poke();
     }, side ? 300 : 0) };
   };
-  const onCancel = () => { const s = g.current; if (!s) return; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); g.current = null; };
+  const onCancel = () => { const s = g.current; if (!s) return; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); if (s.mode === "scrub") finishScrub(false); g.current = null; };
 
   /* --- Teclado en escritorio. --- */
   useEffect(() => {
@@ -404,7 +434,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? SUB_FONTS[0]!;
   const big = prefs.subSize === "lg";
   const subStyle = subtitleStyle(prefs, font.css);
-  const pct = dur ? (time / dur) * 100 : 0;
+  const displayTime = scrubPreview ?? time;
+  const pct = dur ? (displayTime / dur) * 100 : 0;
   const volLevel = muted ? 0 : volume;
   const visible = !holding && (show || !playing || panel !== null);
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
@@ -458,6 +489,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {hud && !holding && (
           <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-neutral-900/90 px-4 py-1.5 text-sm font-semibold tabular-nums text-white">{hud}</span></div>
         )}
+        {scrubPreview !== null && (
+          <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
+            <span className="rounded-md bg-popover px-4 py-2 text-lg font-semibold tabular-nums text-popover-foreground shadow-lg">{fmt(scrubPreview)}</span>
+          </div>
+        )}
 
         {flash && flash.side !== "c" && (
           <div key={flash.k} className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${flash.side === "l" ? "left-[12%]" : "right-[12%]"}`}>
@@ -491,11 +527,14 @@ export function VideoPlayer(props: VideoPlayerProps) {
           </div>
 
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
-            <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-white md:text-sm"><span>{fmt(time)}</span><span>{fmt(dur)}</span></div>
+            <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-white md:text-sm"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex items-center">
               <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
-              <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={time}
-                onChange={(e) => { const v = video.current; if (v) v.currentTime = +e.target.value; setTime(+e.target.value); poke(); }}
+              <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
+                onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Synthetic or canceled pointer. */ } }}
+                onPointerUp={() => finishScrub(true)} onPointerCancel={() => finishScrub(false)}
+                onLostPointerCapture={() => { if (rangeDragging.current) finishScrub(false); }}
+                onChange={(e) => { const target = +e.target.value; previewScrub(target); if (!rangeDragging.current) finishScrub(true); }}
                 style={{ ["--p" as string]: `${pct}%` }} className="range thin relative w-full" />
             </div>
             <div className="mt-1 flex items-center justify-between gap-1 text-white md:justify-end md:gap-8">
