@@ -7,7 +7,8 @@ const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .vp-root .vp-stage{background:#000}
 .vp-root .vp-video{object-position:center}
-.vp-root .vp-controls-top{padding-top:max(.75rem,env(safe-area-inset-top,0px));padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
+.vp-root .vp-controls-top{padding:.5rem .75rem 0;gap:.25rem}
+.vp-root .vp-fullscreen .vp-controls-top{padding-top:calc(env(safe-area-inset-top,0px) + .5rem);padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
 .vp-root .vp-controls-bottom{padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
 .vp-root .vp-panel{padding-bottom:max(1.5rem,env(safe-area-inset-bottom,0px))}
 .vp-root .press{transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s,box-shadow .25s}.vp-root .press:active{transform:scale(.9)}
@@ -475,7 +476,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
           <div className="vp-bottom-shade absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 to-transparent" />
 
           <div className={`vp-controls-top absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-white drop-shadow md:text-lg">{props.title ?? ""}{source && <span className="font-medium text-white/70"> · {curServer}</span>}</p>
+            <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-white drop-shadow md:text-lg" title={props.title}>{props.title ?? ""}</p>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
             <Btn label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{fs ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>

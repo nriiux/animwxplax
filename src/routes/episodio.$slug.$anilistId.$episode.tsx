@@ -302,8 +302,8 @@ function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
 }
 
 /**
- * ZenPlayer host with a waterfall of backups: AnimeX direct sources (default), then TioAnime (YourUpload MP4),
- * then AnimES/AnimeAV1 (MP4Upload/YourUpload/Uqload), then LatamAnime. A server that lacks the episode or fails
+ * Direct player host: AnimES/AnimeAV1 first, then AnimeX, TioAnime (YourUpload MP4),
+ * then LatamAnime. A server that lacks the episode or fails
  * mid-playback is skipped automatically, resuming at the same second.
  */
 function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
@@ -332,16 +332,17 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   const nativeGone = nativeState === "out" || (nativeState === "pending" && slow);
   const pickTier = pick ? tierOf(pick) : null;
 
-  const wantTio = pickTier === "tio" || nativeGone;
-  const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: wantTio });
-  const tioSrcs = useMemo<ZenSource[]>(() => tio.data?.ok ? [{ id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true }] : [], [tio.data]);
-  const tioState = stateOf(tio, tioSrcs, wantTio);
-
   // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
   const wantAnimes = true;
   const animes = useQuery({ ...animesQuery(anilistId, episode), enabled: wantAnimes });
   const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? sortAnimes(animes.data.sources).map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
   const animesState = stateOf(animes, animesSrcs, wantAnimes);
+
+  const wantTio = pickTier === "tio" || (animesState === "out" && nativeGone);
+  const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: wantTio });
+  const tioSrcs = useMemo<ZenSource[]>(() => tio.data?.ok ? [{ id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true }] : [], [tio.data]);
+  const tioState = stateOf(tio, tioSrcs, wantTio);
+
 
   const wantLat = pickTier === "latam" || (nativeGone && tioState === "out" && animesState === "out");
   const lat = useQuery({ ...latamQuery(title, anilistId, episode), enabled: wantLat });
@@ -410,12 +411,12 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     if (id === "auto") { setSticky(""); setPref("serverPick", ""); setFailed(new Set()); setPick(null); return; }
     if (!id.endsWith(":auto")) { setSticky(id); setPref("serverPick", id); }
     if (id === source?.id) return;
-    const el = document.querySelector<HTMLVideoElement>(".zen-video");
+    const el = document.querySelector<HTMLVideoElement>(".vp-video");
     setAt(el?.currentTime ?? 0);
     setFailed((f) => { const n = new Set(f); n.delete(id); return n; });
     setPick(id);
   };
-  const warmNext = () => { if (nextEp) void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); };
+  const warmNext = () => { if (nextEp) { void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
 
   if (ext) {
     const track = extQ.data?.tracks[0];
@@ -435,7 +436,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
 
   return (
     <div className="ax-frame ax-frame-zen">
-      <VideoPlayer title={title ? `${title} · Ep. ${episode}` : undefined}
+      <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`}
         source={source} servers={servers} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
         onPickServer={onPick} autoServer={!sticky} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}

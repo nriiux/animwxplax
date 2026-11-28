@@ -4,6 +4,7 @@ export type WSource = { id: string; lang: "sub" | "dub" };
 export type WTier<S extends WSource = WSource> = { key: TierKey; name: string; sources: S[]; state: "idle" | "pending" | "ready" | "out" };
 
 export const TIO_ID = "tioanime";
+export const WATERFALL_ORDER: readonly TierKey[] = ["animes", "animex", "tio", "latam"];
 export const tierOf = (id: string): TierKey => id === TIO_ID ? "tio" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex";
 
 /**
@@ -18,13 +19,15 @@ export function chooseSource<S extends WSource>(tiers: WTier<S>[], opts: { pick:
   };
   let waiting: WTier<S> | null = null;
   let auto: S | null = null;
-  for (const t of tiers) {
+  const ordered = [...tiers].sort((a, b) => WATERFALL_ORDER.indexOf(a.key) - WATERFALL_ORDER.indexOf(b.key));
+  for (const t of ordered) {
     if (t.state === "ready") { auto = firstOf(t); if (auto) break; continue; }
     if (t.state === "out" || (t.key === "animex" && opts.slow)) continue;
     waiting = t;
     break;
   }
-  const picked = opts.pick ? tiers.find((t) => t.key === tierOf(opts.pick!)) ?? null : null;
+  const pick = opts.pick;
+  const picked = pick ? tiers.find((t) => t.key === tierOf(pick)) ?? null : null;
   if (opts.pick && picked && picked.state !== "out") {
     const current = alive(picked).find((s) => s.id === opts.pick) ?? (picked.state === "ready" ? firstOf(picked) : null);
     return { current, waiting: !current && picked.state !== "ready" ? picked : waiting };
