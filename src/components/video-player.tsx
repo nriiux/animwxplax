@@ -61,10 +61,11 @@ const PLAYER_CSS = `
 .vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px rgba(255,255,255,.18)}
 .vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:#fff}
 @media (orientation:portrait){
-.vp-root .vp-fullscreen .vp-video{top:env(safe-area-inset-top,0px);bottom:auto;height:auto;aspect-ratio:16/9;object-position:top}
-.vp-root .vp-fullscreen .vp-center-controls{top:calc(env(safe-area-inset-top,0px) + 28.125vw)}
-.vp-root .vp-fullscreen .vp-subtitles{top:calc(env(safe-area-inset-top,0px) + 56.25vw - .75rem);bottom:auto;transform:translateY(-100%)}
-.vp-root .vp-fullscreen .vp-controls-bottom{padding-bottom:max(1.2rem,env(safe-area-inset-bottom,0px))}
+.vp-root .vp-fullscreen .vp-video{inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
+.vp-root .vp-fullscreen .vp-center-controls{top:50%}
+.vp-root .vp-fullscreen .vp-subtitles{top:calc(50% + 28.125vw + .75rem);bottom:auto;transform:none}
+.vp-root .vp-fullscreen .vp-top-shade{height:9rem}
+.vp-root .vp-fullscreen .vp-controls-bottom{padding-bottom:max(2rem,calc(env(safe-area-inset-bottom,0px) + 1rem));padding-left:1.1rem;padding-right:1.1rem}
 }
 @media (orientation:landscape){
 .vp-root .vp-fullscreen .vp-video{inset:0;height:100%;width:100%;object-fit:contain;object-position:center}
@@ -180,6 +181,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const nativeFsRef = useRef(false);
   useEffect(() => () => { fsCarry = fsRef.current ? Date.now() : 0; }, []);
   const [show, setShow] = useState(true);
+  const showRef = useRef(true); showRef.current = show;
   const [panel, setPanel] = useState<Panel>(null);
   const [panelOut, setPanelOut] = useState(false);
   const [panelDir, setPanelDir] = useState<1 | -1>(1);
@@ -359,7 +361,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     const r = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - r.left - s.x, dy = e.clientY - r.top - s.y;
     if (!s.mode) {
-      if (s.y >= s.h * 0.75 && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) && Number.isFinite(video.current?.duration) && (video.current?.duration ?? 0) > 0) {
+      if (s.y >= s.h * 0.5 && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) && Number.isFinite(video.current?.duration) && (video.current?.duration ?? 0) > 0) {
         window.clearTimeout(s.timer); window.clearTimeout(lastTap.current.timer); s.mode = "scrub";
       } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) {
         window.clearTimeout(s.timer);
@@ -399,6 +401,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     window.clearTimeout(lt.timer);
     lastTap.current = { t: now, side, timer: window.setTimeout(() => {
       if (!coarse) { toggle(); return; }
+      if (showRef.current && video.current && !video.current.paused) { window.clearTimeout(hideT.current); setShow(false); return; }
       poke();
     }, side ? 300 : 0) };
   };
