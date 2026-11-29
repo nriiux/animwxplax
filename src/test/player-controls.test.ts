@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { CONTROLS_HIDE_DELAY_MS, controlsHideDelay, scrubTarget, shouldAutoHideControls } from "@/lib/player-controls";
 
 describe("controles del reproductor", () => {
-  it("conserva el tiempo actual en vertical", () => {
-    expect(CONTROLS_HIDE_DELAY_MS).toBe(2000);
-    expect(controlsHideDelay(false)).toBe(2000);
+  it("conserva los controles 3 segundos en vertical", () => {
+    expect(CONTROLS_HIDE_DELAY_MS).toBe(3000);
+    expect(controlsHideDelay(false)).toBe(3000);
   });
 
-  it("oculta los controles tras 1.5 segundos en horizontal", () => {
-    expect(controlsHideDelay(true)).toBe(1500);
+  it("conserva los controles 3 segundos en horizontal", () => {
+    expect(controlsHideDelay(true)).toBe(3000);
   });
 
   it("avanza hasta la posición elegida con el deslizamiento inferior", () => {

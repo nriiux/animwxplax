@@ -1,5 +1,5 @@
 # Tasks
-- [ ] Set landscape controls to 1.5 seconds and commit lower-edge scrubbing on release; verify playback gestures.
+- [x] Keep player controls visible 3 seconds in both orientations, hide instantly on a light tap, and scrub from the lower half on release.
 - [x] Align player title, PiP, settings and fullscreen controls; prioritize AnimES while preserving manual selection and backups.
 - [x] Replace Fuentes with Analist cards for all catalog series and real emission metadata.
 - [x] Automatically stagger confirmed release scans, preserve manual scheduling and verify the flow.

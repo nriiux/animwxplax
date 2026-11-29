@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps, type PointerEvent as RPE } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, scrubTarget, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
@@ -333,6 +333,17 @@ export function VideoPlayer(props: VideoPlayerProps) {
   /* --- Gestos: toque = controles, doble toque = ±10 s, mantener = 2x, deslizar lateral = brillo / volumen. --- */
   type G = { id: number; x: number; y: number; w: number; h: number; mode: null | "hold" | "bright" | "vol" | "scrub" | "dead"; base: number; timer: number; prev: number };
   const g = useRef<G | null>(null);
+  // Android/Safari fire compatibility mouse events after a tap; without this guard the synthetic
+  // mousemove re-shows the controls a beat before the tap handler reads them, so a tap that should
+  // reveal the controls hides them instead.
+  const lastTouch = useRef(0);
+  const markTouch = (t: string) => { if (t !== "mouse") lastTouch.current = Date.now(); };
+  const pokeFromMouse = useCallback((e: RME<HTMLDivElement>) => {
+    const pt = (e.nativeEvent as MouseEvent & { pointerType?: string }).pointerType;
+    if (pt && pt !== "mouse") return;
+    if (Date.now() - lastTouch.current < 800) return;
+    poke();
+  }, [poke]);
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
   const holdRef = useRef(false);
   const endHold = (s: G) => {
@@ -342,6 +353,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    markTouch(e.pointerType);
     if (g.current) { const s = g.current; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); if (s.mode === "scrub") finishScrub(false); s.mode = "dead"; return; }
     const r = e.currentTarget.getBoundingClientRect();
     const st: G = { id: e.pointerId, x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height, mode: null, base: video.current?.currentTime ?? 0, timer: 0, prev: speedRef.current };
@@ -382,6 +394,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const onUp = (e: RPE<HTMLDivElement>) => {
     const s = g.current;
     if (!s || s.id !== e.pointerId) return;
+    markTouch(e.pointerType);
     g.current = null; window.clearTimeout(s.timer);
     if (s.mode === "hold") { endHold(s); return; }
     if (s.mode === "scrub") {
@@ -405,7 +418,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       poke();
     }, side ? 300 : 0) };
   };
-  const onCancel = () => { const s = g.current; if (!s) return; window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); if (s.mode === "scrub") finishScrub(false); g.current = null; };
+  const onCancel = () => { const s = g.current; if (!s) return; lastTouch.current = Date.now(); window.clearTimeout(s.timer); if (s.mode === "hold") endHold(s); if (s.mode === "scrub") finishScrub(false); g.current = null; };
 
   /* --- Teclado en escritorio. --- */
   useEffect(() => {
@@ -448,7 +461,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   return (
     <div className="vp-root h-full w-full" onContextMenu={(e) => e.preventDefault()}>
       <style>{PLAYER_CSS}</style>
-      <div ref={wrap} onMouseMove={poke}
+      <div ref={wrap} onMouseMove={pokeFromMouse}
         className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"

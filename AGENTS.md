@@ -25,3 +25,4 @@
 - The default direct player uses the centrally ordered AnimES/AnimeAV1 → AnimeX → TioAnime → LatamAnime waterfall, preserving manual selection; the iframe player remains a web preference because direct video supports custom controls and gestures.
 - Apply top safe-area spacing inside the player only in immersive fullscreen; the normal page already handles it, so controls must not double-count the iPhone inset.
 - Player scrubbing previews a target while dragging and seeks only on pointer release; shared timing and seek calculations live in player-controls so gesture rules are testable without media decoding.
+- Player controls stay visible for the same 3 seconds in portrait and landscape, a light tap hides them immediately during playback, and compatibility mouse events after a touch must not re-show them.

@@ -1,7 +1,7 @@
-export const CONTROLS_HIDE_DELAY_MS = 2000;
+export const CONTROLS_HIDE_DELAY_MS = 3000;
 
-export function controlsHideDelay(landscape: boolean) {
-  return landscape ? 1500 : CONTROLS_HIDE_DELAY_MS;
+export function controlsHideDelay(_landscape: boolean) {
+  return CONTROLS_HIDE_DELAY_MS;
 }
 
 export function scrubTarget(start: number, deltaX: number, width: number, duration: number) {
