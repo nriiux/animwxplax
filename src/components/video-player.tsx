@@ -10,8 +10,37 @@ const PLAYER_CSS = `
 .vp-root .vp-controls-top{padding:.5rem .75rem 0;gap:.25rem}
 .vp-root .vp-fullscreen .vp-controls-top{padding-top:calc(env(safe-area-inset-top,0px) + .5rem);padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
 .vp-root .vp-controls-bottom{padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
-.vp-root .vp-panel{padding-bottom:max(1.5rem,env(safe-area-inset-bottom,0px))}
-.vp-root .press{transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s,box-shadow .25s}.vp-root .press:active{transform:scale(.9)}
+.vp-root .vp-panel{padding-bottom:max(1.25rem,env(safe-area-inset-bottom,0px));overscroll-behavior:contain;scrollbar-width:none;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.vp-root .vp-panel::-webkit-scrollbar{display:none}
+.vp-root .vp-sheet-handle{width:38px;height:4px;margin:-.35rem auto .7rem;border-radius:99px;background:rgba(255,255,255,.25)}
+.vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,rgba(23,23,23,.99) 78%,rgba(23,23,23,0));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.48)}
+.vp-root .vp-settings-group{overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:1.15rem;background:rgba(255,255,255,.035)}
+.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:.85rem;background:rgba(255,255,255,.075);color:rgba(255,255,255,.9)}
+.vp-root .vp-row{min-height:4.25rem;padding:.65rem .8rem;border-radius:0;transition:background-color .2s,transform .18s}
+.vp-root .vp-row+.vp-row{border-top:1px solid rgba(255,255,255,.065)}
+.vp-root .vp-row:hover{background:rgba(255,255,255,.065)}
+.vp-root .vp-option{min-height:3.65rem;padding:.7rem .85rem;border:1px solid transparent;border-radius:1rem;transition:background-color .2s,border-color .2s,transform .18s}
+.vp-root .vp-option.is-active{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.09)}
+.vp-root .vp-option-check{display:grid;place-items:center;flex:0 0 auto;width:1.45rem;height:1.45rem;margin-left:.75rem;border:1.5px solid rgba(255,255,255,.22);border-radius:99px;color:#171717}
+.vp-root .vp-option.is-active .vp-option-check{border-color:#fff;background:#fff}
+.vp-root .vp-quick-card{padding:.85rem;border:1px solid rgba(255,255,255,.075);border-radius:1.15rem;background:rgba(255,255,255,.035)}
+.vp-root .vp-quick-card+.vp-quick-card{margin-top:.55rem}
+.vp-root .vp-value-pill{min-width:3.25rem;padding:.3rem .55rem;border-radius:99px;background:rgba(255,255,255,.07);font-size:.75rem;font-weight:650;text-align:center;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.82)}
+.vp-root .vp-switch-row{display:flex;align-items:center;width:100%;min-height:4.35rem;gap:.75rem;padding:.65rem .8rem;text-align:left;color:#fff}
+.vp-root .vp-switch-row+.vp-switch-row{border-top:1px solid rgba(255,255,255,.065)}
+.vp-root .vp-switch{position:relative;flex:0 0 auto;width:2.85rem;height:1.7rem;border-radius:99px;background:rgba(255,255,255,.16);transition:background-color .22s}
+.vp-root .vp-switch::after{content:'';position:absolute;top:.18rem;left:.18rem;width:1.34rem;height:1.34rem;border-radius:99px;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.2,.9,.3,1)}
+.vp-root .vp-switch[data-on="true"]{background:#fff}
+.vp-root .vp-switch[data-on="true"]::after{background:#171717;transform:translateX(1.15rem)}
+.vp-root .vp-speed-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.vp-root .vp-speed-option{display:flex;min-height:3.6rem;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.075);border-radius:1rem;background:rgba(255,255,255,.045);font-size:.95rem;font-weight:650;color:#fff}
+.vp-root .vp-speed-option.is-active{border-color:#fff;background:#fff;color:#171717}
+.vp-root .vp-choice{min-height:2.75rem;padding:.65rem 1rem;border:1px solid transparent}
+.vp-root .vp-choice.is-active{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.vp-root .press{transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s,box-shadow .25s}.vp-root .press:active{transform:scale(.96)}
+@media (orientation:landscape) and (max-height:520px){.vp-root .vp-panel{top:max(.5rem,env(safe-area-inset-top,0px));right:max(.5rem,env(safe-area-inset-right,0px));bottom:max(.5rem,env(safe-area-inset-bottom,0px));left:auto;width:min(390px,52vw);max-height:none;border-radius:1.5rem}.vp-root .vp-sheet-handle{display:none}.vp-root .vp-panel-header{top:-1rem}}
+@media (min-width:768px){.vp-root .vp-sheet-handle{display:none}}
 @keyframes vp-sheet-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes vp-sheet-down{from{transform:translateY(0)}to{transform:translateY(100%)}}
 @keyframes vp-sheet-left{from{transform:translateX(100%);opacity:.4}to{transform:translateX(0);opacity:1}}
@@ -101,18 +130,21 @@ const I = {
   ExpandIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M14.5 4h5.5v5.5" /><path d="M20 4l-6 6" /><path d="M9.5 20H4v-5.5" /><path d="M4 20l6-6" /></svg>),
   CollapseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20 10h-6V4" /><path d="M14 10l6-6" /><path d="M4 14h6v6" /><path d="M10 14l-6 6" /></svg>),
   PipIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20.5 11V7.5a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 7.5v8A2.5 2.5 0 0 0 6 18h3" /><rect x="12" y="13" width="9.5" height="7" rx="1.8" fill="currentColor" stroke="none" /><path d="M7 8.5l3.2 3.2M7 11.7V8.5h3.2" strokeWidth={1.6} /></svg>),
-  GearIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={1.7}><path d="M19.21 9.29 L21.70 10.03 L21.70 13.97 L19.21 14.71 L19.01 15.18 L20.25 17.47 L17.47 20.25 L15.18 19.01 L14.71 19.21 L13.97 21.70 L10.03 21.70 L9.29 19.21 L8.82 19.01 L6.53 20.25 L3.75 17.47 L4.99 15.18 L4.79 14.71 L2.30 13.97 L2.30 10.03 L4.79 9.29 L4.99 8.82 L3.75 6.53 L6.53 3.75 L8.82 4.99 L9.29 4.79 L10.03 2.30 L13.97 2.30 L14.71 4.79 L15.18 4.99 L17.47 3.75 L20.25 6.53 L19.01 8.82Z" /><circle cx="12" cy="12" r="3.1" /></svg>),
-  SubtitlesIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M6.5 4.5h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5l-4 3v-3h-2a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3Z" /><path d="M7.5 10h3M13 10h3.5M7.5 13.3h5.5M15.5 13.3h1" /></svg>),
-  QualityIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="4.5" width="18" height="12" rx="2.5" /><path d="M9 20h6M12 16.5V20" /></svg>),
-  SpeedIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><circle cx="12" cy="12" r="8.75" /><path d="m12 12 3.6-3.6" /><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" /><path d="M12 5.6v1M6.4 12h-1M18.6 12h-1M7.5 7.5l.7.7" strokeWidth={1.5} /></svg>),
-  ServerIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3.5" y="4" width="17" height="6.5" rx="2" /><rect x="3.5" y="13.5" width="17" height="6.5" rx="2" /><path d="M7.5 7.25h.01M7.5 16.75h.01" strokeWidth={2.6} /></svg>),
-  FontIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M4 19 9.5 5h1L16 19M6.2 14h7.6" /><path d="M17 11.5h4M19 9.5v8" /></svg>),
+  GearIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={1.75}><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /><circle cx="12" cy="12" r="3" /></svg>),
+  SubtitlesIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="2.75" y="4.5" width="18.5" height="15" rx="3" /><path d="M10 9.7a2.7 2.7 0 1 0 0 4.6M17.5 9.7a2.7 2.7 0 1 0 0 4.6" strokeWidth={1.9} /></svg>),
+  QualityIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="2.75" y="4.5" width="18.5" height="15" rx="3" /><path d="M7 14.8V9.2m0 2.8h3m0-2.8v5.6M14 9.2v5.6h1.3a2.3 2.3 0 0 0 2.3-2.3v-1a2.3 2.3 0 0 0-2.3-2.3H14Z" strokeWidth={1.65} /></svg>),
+  SpeedIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M4.25 17.25a8.5 8.5 0 1 1 15.5 0" /><path d="m12 13 4.1-4.1" /><circle cx="12" cy="13" r="1.35" fill="currentColor" stroke="none" /><path d="M5 20h14" strokeWidth={1.6} /></svg>),
+  ServerIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="3.5" width="18" height="6" rx="2" /><rect x="3" y="14.5" width="18" height="6" rx="2" /><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6" /><path d="M9 9.5v5M15 9.5v5" strokeWidth={1.4} /></svg>),
+  FontIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="m3.5 18 5-12h1l5 12M5.3 14h6.4M15 18l2.2-5h.6l2.2 5M16 16.5h3" /></svg>),
   NextIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} stroke="none" fill="currentColor"><path d="M4.5 6.1c0-.95 1.04-1.53 1.84-1.03l9.2 5.9a1.22 1.22 0 0 1 0 2.06l-9.2 5.9c-.8.5-1.84-.08-1.84-1.03V6.1Z" /><rect x="17" y="4.6" width="2.8" height="14.8" rx="1.2" /></svg>),
   CloseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="M6 6l12 12M18 6 6 18" /></svg>),
   ChevronRightIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>),
   ChevronLeftIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2.1}><path d="M15 5.5 8.5 12l6.5 6.5" /></svg>),
   CheckIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2.2}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>),
   SunIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>),
+  AutoIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6.1 8a7 7 0 0 1 11.8-1L20 12M4 12l2.1 5a7 7 0 0 0 11.8-1" /></svg>),
+  ResetIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M3.5 8V3.5M3.5 8H8" /><path d="M4.6 16.5a8 8 0 1 0 .2-9.2L3.5 8" /></svg>),
+  SkipIntroIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="m9 9 4 3-4 3V9ZM16 9v6" /></svg>),
 };
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -570,69 +602,78 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {panel && (
           <>
             <div className={`${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-black/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
-            <div className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[85%] overflow-y-auto rounded-t-3xl bg-neutral-900/95 p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[380px] md:rounded-3xl md:p-5`}
+            <div role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] bg-neutral-900/95 p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+              <div className="vp-sheet-handle" aria-hidden="true" />
               <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
                 {panel === "settings" && (<>
-                  <Header t="Configuración" close={closePanel} />
-                  <div className="mb-2 flex items-center gap-3 px-2 py-2 text-white"><I.VolumeIcon size={20} level={volLevel} />
-                    <input aria-label="Volumen" type="range" min={0} max={1} step={0.01} value={volLevel} onChange={(e) => setVolume(+e.target.value)} style={{ ["--p" as string]: `${volLevel * 100}%` }} className="range w-full" /></div>
-                  <div className="mb-2 flex items-center gap-3 px-2 py-2 text-white"><I.SunIcon size={20} />
-                    <input aria-label="Brillo" type="range" min={0.2} max={1.5} step={0.01} value={bright} onChange={(e) => setBright(+e.target.value)} style={{ ["--p" as string]: `${((bright - 0.2) / 1.3) * 100}%` }} className="range w-full" /></div>
-                  <Row i={0} icon={<I.SubtitlesIcon size={21} />} label="Subtítulos" value={subLabel} onClick={() => openPanel("subtitles")} />
-                  <Row i={1} icon={<I.FontIcon size={21} />} label="Estilo de subtítulos" value={`${font.label} · ${big ? "Grande" : "Mediano"}`} onClick={() => openPanel("font")} />
-                  <Row i={2} icon={<I.QualityIcon size={21} />} label="Calidad" value={qualityLabel} onClick={() => openPanel("quality")} />
-                  <Row i={3} icon={<I.SpeedIcon size={21} />} label="Velocidad de reproducción" value={`${speed}×`} onClick={() => openPanel("speed")} />
-                  <Row i={4} icon={<I.ServerIcon size={21} />} label="Servidor" value={curServer} onClick={() => openPanel("server")} />
+                  <Header t="Ajustes" subtitle="Personaliza tu reproducción" close={closePanel} />
+                  <QuickSlider icon={<I.VolumeIcon size={21} level={volLevel} />} label="Volumen" value={volLevel} display={`${Math.round(volLevel * 100)}%`} min={0} max={1} step={0.01} onChange={setVolume} onIconClick={toggleMute} />
+                  <QuickSlider icon={<I.SunIcon size={21} />} label="Brillo" value={bright} display={`${Math.round(bright * 100)}%`} min={0.2} max={1.5} step={0.01} onChange={setBright} onIconClick={() => setBright(1)} />
+                  <SectionLabel>Reproducción</SectionLabel>
+                  <div className="vp-settings-group">
+                    <Row i={0} icon={<I.SubtitlesIcon size={21} />} label="Subtítulos" value={subLabel} onClick={() => openPanel("subtitles")} />
+                    <Row i={1} icon={<I.FontIcon size={21} />} label="Estilo de subtítulos" value={`${font.label} · ${big ? "Grande" : "Mediano"}`} onClick={() => openPanel("font")} />
+                    <Row i={2} icon={<I.QualityIcon size={21} />} label="Calidad de video" value={qualityLabel} onClick={() => openPanel("quality")} />
+                    <Row i={3} icon={<I.SpeedIcon size={21} />} label="Velocidad" value={`${speed}×${speed === 1 ? " · Normal" : ""}`} onClick={() => openPanel("speed")} />
+                    <Row i={4} icon={<I.ServerIcon size={21} />} label="Servidor" value={curServer} onClick={() => openPanel("server")} />
+                  </div>
+                  <SectionLabel>Automatización</SectionLabel>
+                  <div className="vp-settings-group">
+                    <SwitchRow icon={<I.NextIcon size={20} />} label="Siguiente episodio" description="Reproducir automáticamente al terminar" checked={prefs.autoNext} onChange={() => setPref("autoNext", !prefs.autoNext)} />
+                    <SwitchRow icon={<I.SkipIntroIcon size={21} />} label="Saltar introducción" description="Omitir la intro cuando esté disponible" checked={prefs.autoSkip} onChange={() => setPref("autoSkip", !prefs.autoSkip)} />
+                  </div>
                 </>)}
                 {panel === "subtitles" && (<>
-                  <Header t="Subtítulos" back={() => openPanel("settings", -1)} close={closePanel} />
-                  {source?.burned ? <Option label="Español · Integrados" active onClick={() => {}} /> : (<>
-                    <Option label="Desactivados" active={subIdx < 0} onClick={() => setSubIdx(-1)} i={0} />
-                    {subs.map((s, j) => <Option key={s.src} label={s.label} active={subIdx === j} onClick={() => setSubIdx(j)} i={j + 1} />)}
+                  <Header t="Subtítulos" subtitle={source?.burned ? "Integrados en el video" : "Elige el idioma de los subtítulos"} back={() => openPanel("settings", -1)} close={closePanel} />
+                  {source?.burned ? <Option label="Español" description="Integrados en el video" icon={<I.SubtitlesIcon size={21} />} active onClick={() => {}} /> : (<>
+                    <Option label="Desactivados" description="Ver sin subtítulos" icon={<I.CloseIcon size={19} />} active={subIdx < 0} onClick={() => setSubIdx(-1)} i={0} />
+                    {subs.map((s, j) => <Option key={s.src} label={s.label} description="Subtítulos en español" icon={<I.SubtitlesIcon size={21} />} active={subIdx === j} onClick={() => setSubIdx(j)} i={j + 1} />)}
+                    {!subs.length && <p className="rounded-2xl bg-white/5 p-4 text-sm leading-6 text-white/55">Este servidor no incluye subtítulos separados. Puedes probar otro servidor desde Ajustes.</p>}
                   </>)}
                 </>)}
                 {panel === "font" && (<>
-                  <Header t="Estilo de subtítulos" back={() => openPanel("settings", -1)} close={closePanel} />
+                  <Header t="Estilo de subtítulos" subtitle="Los cambios se ven al instante" back={() => openPanel("settings", -1)} close={closePanel} />
                   <div className="mb-3 grid grid-cols-2 gap-2">
                     {([["md", "Mediano"], ["lg", "Grande"]] as const).map(([id, l]) => (
-                      <button key={id} onClick={() => setPref("subSize", id as never)} className={`press h-11 rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "bg-white text-neutral-950" : "bg-neutral-800 text-white"}`}>{l}</button>))}
+                      <button type="button" aria-pressed={(id === "lg") === big} key={id} onClick={() => setPref("subSize", id as never)} className={`vp-choice press rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "is-active bg-white text-neutral-950" : "bg-white/5 text-white"}`}>{l}</button>))}
                   </div>
-                  <div className="mb-3 grid h-20 place-items-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#3a3f4b,#c9b48a)] px-3">
+                  <div className="mb-4 grid h-24 place-items-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3a3f4b,#c9b48a)] px-3">
                     <span className={`rounded-lg px-3 py-1 text-center ${big ? "text-lg" : "text-sm"}`} style={subStyle}>Así se verán tus subtítulos</span>
                   </div>
                   <StyleGroup title="Sombra" value={prefs.subShadow} onPick={(v) => setPref("subShadow", v as never)} items={[["none", "Sin sombra"], ["soft", "Sutil"], ["strong", "Intensa"], ["outline", "Contorno"], ["glow", "Brillo"], ["raised", "Relieve"]]} />
                   <StyleGroup title="Fondo" value={prefs.subBox} onPick={(v) => setPref("subBox", v as never)} items={[["none", "Transparente"], ["soft", "Suave"], ["blur", "Cristal"], ["solid", "Sólido"]]} />
                   <StyleGroup title="Color" value={prefs.subHue || prefs.subColor} onPick={(v) => { if (v in SUB_COLORS) { setPref("subColor", v as never); setPref("subHue", ""); } else setPref("subHue", v); }} items={[["white", "Blanco"], ["yellow", "Amarillo"], ["cyan", "Cian"], ["lime", "Lima"], ["#FF9FCB", "Rosa"], ["#FFB347", "Naranja"], ["#C7B8FF", "Lavanda"], ["#F5E6C8", "Crema"]]} />
-                  <div className="mb-3">
-                    <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400"><span>Tamaño fino</span><span className="normal-case text-white">{Math.round(prefs.subScale * 100)}%</span></div>
+                  <div className="vp-quick-card mb-4">
+                    <div className="mb-1 flex items-center justify-between text-sm font-semibold text-white"><span>Tamaño preciso</span><span className="vp-value-pill">{Math.round(prefs.subScale * 100)}%</span></div>
                     <input type="range" min={0.8} max={1.6} step={0.05} value={prefs.subScale} onChange={(e) => setPref("subScale", Number(e.target.value))} className="range w-full" style={{ ["--p" as string]: `${((prefs.subScale - 0.8) / 0.8) * 100}%` }} aria-label="Tamaño de subtítulos" />
                   </div>
                   <StyleGroup title="Grosor" value={prefs.subWeight} onPick={(v) => setPref("subWeight", v as never)} items={[["500", "Normal"], ["700", "Negrita"], ["900", "Extra"]]} />
                   <StyleGroup title="Posición" value={prefs.subPos} onPick={(v) => setPref("subPos", v as never)} items={[["low", "Abajo"], ["high", "Más arriba"]]} />
                   <StyleGroup title="Mayúsculas" value={prefs.subCaps ? "on" : "off"} onPick={(v) => setPref("subCaps", v === "on")} items={[["off", "Normal"], ["on", "MAYÚSCULAS"]]} />
-                  <button onClick={() => { setPref("subScale", 1); setPref("subWeight", "700"); setPref("subHue", ""); setPref("subCaps", false); setPref("subColor", "white"); setPref("subShadow", "soft"); setPref("subBox", "none"); setPref("subPos", "low"); }} className="press mb-3 h-10 w-full rounded-full bg-neutral-800 text-[14px] font-semibold text-white">Restablecer estilo</button>
-                  <p className="mb-1 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Fuente</p>
-                  {SUB_FONTS.map((f, j) => (
-                    <button key={f.id} onClick={() => setPref("subFont", f.id as never)} style={{ ["--i" as string]: String(j), fontFamily: f.css }} className="press anim-rise flex w-full items-center justify-between rounded-xl px-3 py-3 text-[16px] text-white hover:bg-neutral-800">
-                      {f.label}{prefs.subFont === f.id && <span className="anim-check"><I.CheckIcon size={18} /></span>}
-                    </button>))}
+                  <button type="button" onClick={() => { setPref("subScale", 1); setPref("subWeight", "700"); setPref("subHue", ""); setPref("subCaps", false); setPref("subColor", "white"); setPref("subShadow", "soft"); setPref("subBox", "none"); setPref("subPos", "low"); }} className="press mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white/10 text-sm font-semibold text-white"><I.ResetIcon size={18} />Restablecer estilo</button>
+                  <SectionLabel>Fuente</SectionLabel>
+                  {SUB_FONTS.map((f, j) => <Option key={f.id} label={f.label} active={prefs.subFont === f.id} onClick={() => setPref("subFont", f.id as never)} i={j} style={{ fontFamily: f.css }} />)}
                 </>)}
                 {panel === "quality" && (<>
-                  <Header t="Calidad" back={() => openPanel("settings", -1)} close={closePanel} />
-                  <Option label="Auto" active={level < 0} onClick={() => pickLevel(-1)} i={0} />
-                  {levels.map((l, j) => <Option key={l.id} label={l.label} active={level === l.id} onClick={() => pickLevel(l.id)} i={j + 1} />)}
-                  {!levels.length && <p className="px-3 py-2 text-sm text-neutral-400">Este servidor entrega una sola calidad.</p>}
+                  <Header t="Calidad de video" subtitle="Resolución de reproducción" back={() => openPanel("settings", -1)} close={closePanel} />
+                  <Option label="Automática" description="Se adapta a tu conexión" icon={<I.AutoIcon size={21} />} active={level < 0} onClick={() => pickLevel(-1)} i={0} />
+                  {levels.map((l, j) => <Option key={l.id} label={l.label} description="Resolución fija" icon={<I.QualityIcon size={21} />} active={level === l.id} onClick={() => pickLevel(l.id)} i={j + 1} />)}
+                  {!levels.length && <p className="mt-3 rounded-2xl bg-white/5 p-4 text-sm leading-6 text-white/55">Este servidor entrega una sola calidad. La reproducción seguirá funcionando con la mejor versión disponible.</p>}
                 </>)}
                 {panel === "speed" && (<>
-                  <Header t="Velocidad" back={() => openPanel("settings", -1)} close={closePanel} />
-                  {SPEEDS.map((s, j) => <Option key={s} label={s === 1 ? "Normal (1×)" : `${s}×`} active={speed === s} onClick={() => setSpeed(s)} i={j} />)}
+                  <Header t="Velocidad" subtitle={`Reproduciendo a ${speed}×`} back={() => openPanel("settings", -1)} close={closePanel} />
+                  <div className="vp-speed-grid">
+                    {SPEEDS.map((s) => <button type="button" aria-pressed={speed === s} key={s} onClick={() => setSpeed(s)} className={`vp-speed-option press ${speed === s ? "is-active" : ""}`}>{s === 1 ? "Normal" : `${s}×`}</button>)}
+                  </div>
+                  <p className="mt-4 px-2 text-center text-xs leading-5 text-white/45">También puedes mantener presionado el video para reproducir temporalmente a 2×.</p>
                 </>)}
                 {panel === "server" && (<>
-                  <Header t="Servidor" back={() => openPanel("settings", -1)} close={closePanel} />
-                  <Option label={`Automático${props.autoServer ? "" : " (cascada)"}`} active={!!props.autoServer} onClick={() => { props.onPickServer("auto"); closePanel(); }} i={0} />
+                  <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu elección se recuerda"} back={() => openPanel("settings", -1)} close={closePanel} />
+                  <Option label="Automático" description="Cambia de servidor solo si es necesario" icon={<I.AutoIcon size={21} />} active={!!props.autoServer} onClick={() => { props.onPickServer("auto"); closePanel(); }} i={0} />
+                  <SectionLabel>Disponibles</SectionLabel>
                   {servers.map((s, j) => (
-                    <Option key={s.id} label={`${s.label}${s.label.includes("Castellano") ? "" : s.lang === "dub" ? " · Latino" : " · Sub"}${s.pending ? " · buscando" : ""}`} active={s.id === source?.id}
+                    <Option key={s.id} label={s.label} description={s.pending ? "Buscando este episodio…" : s.lang === "dub" ? "Audio latino" : "Subtitulado"} icon={<I.ServerIcon size={21} />} active={s.id === source?.id}
                       onClick={() => { props.onPickServer(s.id); closePanel(); }} i={j} />))}
                 </>)}
               </div>
@@ -663,39 +704,73 @@ function subtitleStyle(p: { subColor: string; subShadow: string; subBox: string;
 }
 function StyleGroup({ title, value, items, onPick }: { title: string; value: string; items: [string, string][]; onPick: (v: string) => void }) {
   return (
-    <div className="mb-3">
-      <p className="mb-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">{title}</p>
+    <div className="mb-4">
+      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-white/45">{title}</p>
       <div className="flex flex-wrap gap-2">
         {items.map(([id, l]) => (
-          <button key={id} onClick={() => onPick(id)} className={`press h-9 rounded-full px-3.5 text-[14px] font-semibold ${value === id ? "bg-white text-neutral-950" : "bg-neutral-800 text-white"}`}>{l}</button>))}
+          <button type="button" aria-pressed={value === id} key={id} onClick={() => onPick(id)} className={`vp-choice press rounded-full text-sm font-semibold ${value === id ? "is-active bg-white text-neutral-950" : "bg-white/5 text-white"}`}>{l}</button>))}
       </div>
     </div>
   );
 }
-function Header({ t, back, close }: { t: string; back?: () => void; close: () => void }) {
+function Header({ t, subtitle, back, close }: { t: string; subtitle?: string; back?: () => void; close: () => void }) {
   return (
-    <div className="mb-3 flex items-center gap-2">
-      {back && <button aria-label="Atrás" onClick={back} className="press -ml-1 grid h-9 w-9 place-items-center rounded-full text-white hover:bg-neutral-800"><I.ChevronLeftIcon size={20} /></button>}
-      <h3 className="flex-1 text-xl font-bold text-white">{t}</h3>
-      <button aria-label="Cerrar" onClick={close} className="press grid h-9 w-9 place-items-center rounded-full bg-neutral-800 text-white"><I.CloseIcon size={16} /></button>
+    <div className="vp-panel-header flex items-center gap-2">
+      {back && <button type="button" aria-label="Atrás" onClick={back} className="press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10"><I.ChevronLeftIcon size={22} /></button>}
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[1.25rem] font-bold tracking-tight text-white">{t}</h3>
+        {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-white/45">{subtitle}</p>}
+      </div>
+      <button type="button" aria-label="Cerrar" onClick={close} className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-white"><I.CloseIcon size={17} /></button>
     </div>
   );
 }
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <p className="vp-section-label">{children}</p>;
+}
 function Row({ icon, label, value, onClick, i = 0 }: { icon: ReactNode; label: string; value?: string; onClick: () => void; i?: number }) {
   return (
-    <button onClick={onClick} style={{ ["--i" as string]: String(i) }} className="press anim-rise flex w-full items-center gap-3 rounded-xl px-2 py-3.5 text-left text-white hover:bg-neutral-800">
-      <span className="shrink-0">{icon}</span>
-      <span className="flex-1 text-[15px] font-medium">{label}</span>
-      {value && <span className="max-w-[45%] truncate text-sm text-neutral-400">{value}</span>}
-      <I.ChevronRightIcon size={16} className="shrink-0 text-neutral-400" />
+    <button type="button" onClick={onClick} style={{ ["--i" as string]: String(i) }} className="vp-row press anim-rise flex w-full items-center gap-3 text-left text-white">
+      <span className="vp-icon-tile">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold">{label}</span>
+        {value && <span className="mt-1 block truncate text-[13px] font-medium text-white/45">{value}</span>}
+      </span>
+      <I.ChevronRightIcon size={17} className="shrink-0 text-white/35" />
     </button>
   );
 }
-function Option({ label, active, onClick, i = 0 }: { label: string; active: boolean; onClick: () => void; i?: number }) {
+function Option({ label, description, icon, active, onClick, i = 0, style }: { label: string; description?: string; icon?: ReactNode; active: boolean; onClick: () => void; i?: number; style?: CSSProperties }) {
   return (
-    <button onClick={onClick} style={{ ["--i" as string]: String(i) }} className="press anim-rise flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-[15px] font-medium text-white hover:bg-neutral-800">
-      {label}{active && <span className="anim-check"><I.CheckIcon size={18} /></span>}
+    <button type="button" aria-pressed={active} onClick={onClick} style={{ ...style, ["--i" as string]: String(i) }} className={`vp-option press anim-rise flex w-full items-center text-left text-white ${active ? "is-active" : ""}`}>
+      {icon && <span className="vp-icon-tile mr-3">{icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold">{label}</span>
+        {description && <span className="mt-0.5 block truncate text-xs font-medium text-white/45">{description}</span>}
+      </span>
+      <span className={`vp-option-check ${active ? "anim-check" : ""}`}>{active && <I.CheckIcon size={15} />}</span>
     </button>
+  );
+}
+function SwitchRow({ icon, label, description, checked, onChange }: { icon: ReactNode; label: string; description: string; checked: boolean; onChange: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={onChange} className="vp-switch-row press">
+      <span className="vp-icon-tile">{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{label}</span><span className="mt-1 block text-xs font-medium text-white/45">{description}</span></span>
+      <span className="vp-switch" data-on={checked} aria-hidden="true" />
+    </button>
+  );
+}
+function QuickSlider({ icon, label, value, display, min, max, step, onChange, onIconClick }: { icon: ReactNode; label: string; value: number; display: string; min: number; max: number; step: number; onChange: (value: number) => void; onIconClick?: () => void }) {
+  return (
+    <div className="vp-quick-card">
+      <div className="flex items-center gap-3">
+        <button type="button" aria-label={label} onClick={onIconClick} className="vp-icon-tile press">{icon}</button>
+        <span className="flex-1 text-sm font-semibold text-white">{label}</span>
+        <span className="vp-value-pill">{display}</span>
+      </div>
+      <input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} style={{ ["--p" as string]: `${((value - min) / (max - min)) * 100}%` }} className="range mt-2 w-full" />
+    </div>
   );
 }
 function LabelBtn({ label, children, onClick, disabled, hideText, active }: { label: string; children: ReactNode; onClick: () => void; disabled?: boolean; hideText?: boolean; active?: boolean }) {
