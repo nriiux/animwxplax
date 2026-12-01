@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, scrubTarget, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
@@ -50,6 +50,7 @@ const PLAYER_CSS = `
 .vp-root .anim-sheet{animation:vp-sheet-left .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-right .26s cubic-bezier(.5,0,.75,0) forwards}
 }
+.vp-root .vp-video{transform:translateZ(0);backface-visibility:hidden;will-change:transform;contain:paint}
 .vp-root .range{-webkit-appearance:none;appearance:none;background:transparent;height:20px;cursor:pointer}
 .vp-root .range::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
 .vp-root .range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .15s}
@@ -61,9 +62,10 @@ const PLAYER_CSS = `
 .vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px rgba(255,255,255,.18)}
 .vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:#fff}
 @media (orientation:portrait){
-.vp-root .vp-fullscreen .vp-video{inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
-.vp-root .vp-fullscreen .vp-center-controls{top:50%}
-.vp-root .vp-fullscreen .vp-subtitles{top:calc(50% + 28.125vw + .75rem);bottom:auto;transform:none}
+.vp-root .vp-fullscreen .vp-video{inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%}
+.vp-root .vp-fullscreen .vp-center-controls{top:42%;gap:3.5rem}
+.vp-root .vp-fullscreen .vp-center-controls button{transform:scale(1.12)}
+.vp-root .vp-fullscreen .vp-subtitles{top:calc(42% + 28.125vw + 1rem);bottom:auto;transform:none;padding-left:1.25rem;padding-right:1.25rem}
 .vp-root .vp-fullscreen .vp-top-shade{height:9rem}
 .vp-root .vp-fullscreen .vp-controls-bottom{padding-bottom:max(2rem,calc(env(safe-area-inset-bottom,0px) + 1rem));padding-left:1.1rem;padding-right:1.1rem}
 }
@@ -224,7 +226,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setWaiting(true); setLevels([]); setLevel(-1); setSubIdx(source.subtitles.length ? 0 : -1); setCue("");
     nearSent.current = false;
     let alive = true, started = false;
-    const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; el.playbackRate = speedRef.current; };
+    const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; el.playbackRate = speedRef.current; (el as HTMLVideoElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false; el.preservesPitch = false; };
     el.addEventListener("loadedmetadata", resume, { once: true });
     const onCan = () => { started = true; };
     el.addEventListener("canplay", onCan);
@@ -349,7 +351,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const endHold = (s: G) => {
     const v = video.current; if (v && v.playbackRate !== s.prev) v.playbackRate = s.prev;
     window.setTimeout(() => { holdRef.current = false; }, 300);
-    requestAnimationFrame(() => setHolding(false));
+    requestAnimationFrame(() => requestAnimationFrame(() => setHolding(false)));
   };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -362,7 +364,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       if (!g.current || g.current.mode || !v || v.paused) return;
       g.current.mode = "hold"; holdRef.current = true;
       if (v.playbackRate !== 2) v.playbackRate = 2;
-      requestAnimationFrame(() => { setHolding(true); setHud(null); setShow(false); });
+      requestAnimationFrame(() => requestAnimationFrame(() => { setHolding(true); setHud(null); }));
     }, 450);
     g.current = st;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
@@ -487,8 +489,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
           onDoubleClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && !("ontouchstart" in window)) void toggleFs(); }} />
 
         {cue && (
-          <div className={`vp-subtitles pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
-            <span className={`whitespace-pre-line rounded-lg px-3 py-1 text-center font-semibold ${big ? "text-lg md:text-2xl" : "text-sm md:text-xl"}`} style={subStyle}>{cue}</span>
+          <div className={`vp-subtitles pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${prefs.subPos === "high" ? (visible ? "bottom-32 md:bottom-36" : "bottom-16") : visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
+            <span className={`whitespace-pre-line rounded-lg px-3 py-1 text-center ${big ? "text-lg md:text-2xl" : "text-sm md:text-xl"}`} style={subStyle}>{cue}</span>
           </div>
         )}
 
@@ -597,11 +599,19 @@ export function VideoPlayer(props: VideoPlayerProps) {
                       <button key={id} onClick={() => setPref("subSize", id as never)} className={`press h-11 rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "bg-white text-neutral-950" : "bg-neutral-800 text-white"}`}>{l}</button>))}
                   </div>
                   <div className="mb-3 grid h-20 place-items-center overflow-hidden rounded-xl bg-[linear-gradient(135deg,#3a3f4b,#c9b48a)] px-3">
-                    <span className={`rounded-lg px-3 py-1 text-center font-semibold ${big ? "text-lg" : "text-sm"}`} style={subStyle}>Así se verán tus subtítulos</span>
+                    <span className={`rounded-lg px-3 py-1 text-center ${big ? "text-lg" : "text-sm"}`} style={subStyle}>Así se verán tus subtítulos</span>
                   </div>
-                  <StyleGroup title="Sombra" value={prefs.subShadow} onPick={(v) => setPref("subShadow", v as never)} items={[["none", "Sin sombra"], ["soft", "Sutil"], ["strong", "Intensa"], ["outline", "Contorno"]]} />
-                  <StyleGroup title="Fondo" value={prefs.subBox} onPick={(v) => setPref("subBox", v as never)} items={[["none", "Transparente"], ["soft", "Suave"], ["solid", "Sólido"]]} />
-                  <StyleGroup title="Color" value={prefs.subColor} onPick={(v) => setPref("subColor", v as never)} items={[["white", "Blanco"], ["yellow", "Amarillo"], ["cyan", "Cian"], ["lime", "Lima"]]} />
+                  <StyleGroup title="Sombra" value={prefs.subShadow} onPick={(v) => setPref("subShadow", v as never)} items={[["none", "Sin sombra"], ["soft", "Sutil"], ["strong", "Intensa"], ["outline", "Contorno"], ["glow", "Brillo"], ["raised", "Relieve"]]} />
+                  <StyleGroup title="Fondo" value={prefs.subBox} onPick={(v) => setPref("subBox", v as never)} items={[["none", "Transparente"], ["soft", "Suave"], ["blur", "Cristal"], ["solid", "Sólido"]]} />
+                  <StyleGroup title="Color" value={prefs.subHue || prefs.subColor} onPick={(v) => { if (v in SUB_COLORS) { setPref("subColor", v as never); setPref("subHue", ""); } else setPref("subHue", v); }} items={[["white", "Blanco"], ["yellow", "Amarillo"], ["cyan", "Cian"], ["lime", "Lima"], ["#FF9FCB", "Rosa"], ["#FFB347", "Naranja"], ["#C7B8FF", "Lavanda"], ["#F5E6C8", "Crema"]]} />
+                  <div className="mb-3">
+                    <div className="mb-1.5 flex items-center justify-between px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400"><span>Tamaño fino</span><span className="normal-case text-white">{Math.round(prefs.subScale * 100)}%</span></div>
+                    <input type="range" min={0.8} max={1.6} step={0.05} value={prefs.subScale} onChange={(e) => setPref("subScale", Number(e.target.value))} className="range w-full" style={{ ["--p" as string]: `${((prefs.subScale - 0.8) / 0.8) * 100}%` }} aria-label="Tamaño de subtítulos" />
+                  </div>
+                  <StyleGroup title="Grosor" value={prefs.subWeight} onPick={(v) => setPref("subWeight", v as never)} items={[["500", "Normal"], ["700", "Negrita"], ["900", "Extra"]]} />
+                  <StyleGroup title="Posición" value={prefs.subPos} onPick={(v) => setPref("subPos", v as never)} items={[["low", "Abajo"], ["high", "Más arriba"]]} />
+                  <StyleGroup title="Mayúsculas" value={prefs.subCaps ? "on" : "off"} onPick={(v) => setPref("subCaps", v === "on")} items={[["off", "Normal"], ["on", "MAYÚSCULAS"]]} />
+                  <button onClick={() => { setPref("subScale", 1); setPref("subWeight", "700"); setPref("subHue", ""); setPref("subCaps", false); setPref("subColor", "white"); setPref("subShadow", "soft"); setPref("subBox", "none"); setPref("subPos", "low"); }} className="press mb-3 h-10 w-full rounded-full bg-neutral-800 text-[14px] font-semibold text-white">Restablecer estilo</button>
                   <p className="mb-1 mt-1 px-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">Fuente</p>
                   {SUB_FONTS.map((f, j) => (
                     <button key={f.id} onClick={() => setPref("subFont", f.id as never)} style={{ ["--i" as string]: String(j), fontFamily: f.css }} className="press anim-rise flex w-full items-center justify-between rounded-xl px-3 py-3 text-[16px] text-white hover:bg-neutral-800">
@@ -635,12 +645,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
 }
 
 const SUB_COLORS = { white: "#ffffff", yellow: "#FFE600", cyan: "#7FE7FF", lime: "#B6FF5C" } as const;
-const SUB_SHADOWS = { none: "none", soft: "0 1px 3px rgba(0,0,0,.85)", strong: "0 2px 6px #000,0 0 10px rgba(0,0,0,.9)", outline: "-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 0 3px #000" } as const;
-const SUB_BOXES = { none: "transparent", soft: "rgba(0,0,0,.55)", solid: "rgba(0,0,0,.92)" } as const;
-function subtitleStyle(p: { subColor: string; subShadow: string; subBox: string }, fontFamily: string) {
+const SUB_SHADOWS = { none: "none", soft: "0 1px 3px rgba(0,0,0,.85)", strong: "0 2px 6px #000,0 0 10px rgba(0,0,0,.9)", glow: "0 0 6px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.7)", raised: "1px 1px 0 #000,2px 2px 0 #000,3px 3px 2px rgba(0,0,0,.6)", outline: "-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 0 3px #000" } as const;
+const SUB_BOXES = { none: "transparent", soft: "rgba(0,0,0,.55)", blur: "rgba(20,20,24,.45)", solid: "rgba(0,0,0,.92)" } as const;
+function subtitleStyle(p: { subColor: string; subShadow: string; subBox: string; subScale: number; subWeight: string; subHue: string; subCaps: boolean }, fontFamily: string): CSSProperties {
   return {
     fontFamily,
-    color: SUB_COLORS[p.subColor as keyof typeof SUB_COLORS] ?? SUB_COLORS.white,
+    zoom: p.subScale || 1,
+    fontWeight: Number(p.subWeight) || 700,
+    textTransform: p.subCaps ? "uppercase" : undefined,
+    letterSpacing: p.subCaps ? ".03em" : undefined,
+    backdropFilter: p.subBox === "blur" ? "blur(10px)" : undefined,
+    WebkitBackdropFilter: p.subBox === "blur" ? "blur(10px)" : undefined,
+    color: p.subHue || (SUB_COLORS[p.subColor as keyof typeof SUB_COLORS] ?? SUB_COLORS.white),
     textShadow: SUB_SHADOWS[p.subShadow as keyof typeof SUB_SHADOWS] ?? SUB_SHADOWS.soft,
     background: SUB_BOXES[p.subBox as keyof typeof SUB_BOXES] ?? "transparent",
   };
