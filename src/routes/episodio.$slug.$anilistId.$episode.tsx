@@ -90,16 +90,36 @@ function EpisodePage() {
 
       {epList.length > 1 && (
         <section className="ax-section ax-player-eps">
-          <h2 className="home-row-title">Episodios</h2>
-          <div className="ax-ep-pills">
-            {epList.map((e) => (
-              <button key={e.number} type="button" data-on={e.number === episode} onClick={() => go(e.number)}>{e.number}</button>
-            ))}
+          {next && <>
+            <h2 className="ax-eprow-head">Siguiente episodio</h2>
+            <EpRow e={next} art={anime.data?.banner || anime.data?.cover || ""} onPick={go} />
+          </>}
+          <h2 className="ax-eprow-head">Todos los episodios</h2>
+          <div className="ax-eprows">
+            {epList.map((e) => <EpRow key={e.number} e={e} art={anime.data?.banner || anime.data?.cover || ""} on={e.number === episode} onPick={go} />)}
           </div>
         </section>
       )}
       <SeasonList slug={slug} />
     </div>
+  );
+}
+
+function EpRow({ e, art, on, onPick }: { e: { number: number; title?: string | null; image?: string | null; hasSub?: boolean; hasDub?: boolean }; art: string; on?: boolean; onPick: (n: number) => void }) {
+  const img = e.image || art;
+  const lang = [e.hasDub && "Dob", (e.hasSub ?? true) && "Sub"].filter(Boolean).join(" | ");
+  return (
+    <button type="button" className="ax-eprow" data-on={on} aria-current={on ? "true" : undefined} onClick={() => onPick(e.number)}>
+      <span className="ax-eprow-art">
+        {img && <img src={img} alt="" loading="lazy" decoding="async" />}
+        <span className="ax-eprow-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
+        {on && <span className="ax-eprow-badge">Viendo</span>}
+      </span>
+      <span className="ax-eprow-text">
+        <strong>{e.number}. {e.title || `Episodio ${e.number}`}</strong>
+        <small>{lang}</small>
+      </span>
+    </button>
   );
 }
 

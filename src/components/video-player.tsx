@@ -549,7 +549,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const displayTime = scrubPreview ?? time;
   const pct = dur ? (displayTime / dur) * 100 : 0;
   const volLevel = muted ? 0 : volume;
-  const visible = (show || !playing || panel !== null);
+  const visible = !rotationHint && (show || !playing || panel !== null);
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
   const curServer = servers.find((s) => s.id === source?.id)?.label ?? source?.label ?? "—";
 

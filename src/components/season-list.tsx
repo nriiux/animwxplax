@@ -37,12 +37,12 @@ export function SeasonList({ slug }: { slug: string }) {
   const q = useQuery(seasonsQuery(qc, slug));
   if (!q.data || q.data.length < 2) return null;
   return (
-    <section className="home-row ax-row">
-      <h2 className="home-row-title">Temporadas</h2>
-      <div className="home-row-scroll">
+    <section className="ax-seasons">
+      <h2 className="ax-eprow-head">Temporadas</h2>
+      <div className="ax-seasons-scroll">
         {q.data.map((s, i) => (
-          <Link key={s.anilistId} to="/anime/$slug" params={{ slug: s.slug }} className="ax-poster" data-on={s.slug === slug} aria-current={s.slug === slug ? "page" : undefined}>
-            <span className="ax-poster-img"><Cover src={s.cover} alt={s.title} /></span>
+          <Link key={s.anilistId} to="/anime/$slug" params={{ slug: s.slug }} className="ax-season" data-on={s.slug === slug} aria-current={s.slug === slug ? "page" : undefined}>
+            <span className="ax-season-img"><Cover src={s.cover} alt={s.title} /></span>
             <strong>Temporada {i + 1}</strong>
             <small>{s.slug === slug ? "Viendo ahora" : `${s.episodes} episodios${s.year ? ` · ${s.year}` : ""}`}</small>
           </Link>
