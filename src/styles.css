@@ -1836,3 +1836,26 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .settings-flat .settings-group > .developer-discord-profile { padding-inline: 0; }
 .settings-flat .developer-banner { border-radius: 0; }
 .settings-flat h2 { margin-left: 0; }
+
+/* Emisión: spotlight + refined agenda */
+.em-spot { position: relative; isolation: isolate; display: grid; grid-template-columns: 4.6rem minmax(0,1fr); gap: .9rem; align-items: center; padding: .85rem; margin-bottom: 1rem; border-radius: 1.1rem; overflow: hidden; color: inherit; text-decoration: none; border: 1px solid var(--color-divider); background: var(--color-surface-soft); transition: transform .2s ease; }
+.em-spot:active { transform: scale(.985); }
+.em-spot-bg { position: absolute; inset: 0; z-index: -1; opacity: .35; filter: blur(22px) saturate(1.2); transform: scale(1.3); }
+.em-spot-bg img { width: 100%; height: 100%; object-fit: cover; }
+.em-spot::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in oklab, var(--background) 55%, transparent), color-mix(in oklab, var(--background) 85%, transparent)); }
+.em-spot-img { display: block; aspect-ratio: 3/4; border-radius: .7rem; overflow: hidden; box-shadow: 0 10px 24px -12px var(--background); }
+.em-spot-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.em-spot-copy { display: grid; gap: .25rem; min-width: 0; }
+.em-spot-kicker { font-size: .66rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); }
+.em-spot-copy strong { font-size: 1.02rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.em-spot-meta { font-size: .76rem; color: var(--muted-foreground); }
+.em-spot-count { justify-self: start; margin-top: .2rem; padding: .22rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums; background: var(--primary); color: var(--primary-foreground); }
+.em-part { display: flex; align-items: center; gap: .5rem; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
+.em-part::after { content: ""; flex: 1; height: 1px; background: var(--color-divider); order: 3; }
+.em-card { transition: transform .15s ease, background .2s ease, border-color .2s ease; }
+@media (hover: hover) { .em-card:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--color-divider)); } }
+
+/* Perfil: audio minimal junto a redes */
+.developer-socials .music-chip { width: auto; max-width: none; margin: 0; padding: 0 .35rem 0 .7rem; gap: .5rem; height: 2.5rem; border-radius: 12px; background: var(--color-surface-soft); border: 1px solid var(--color-divider); }
+.developer-socials .music-copy, .developer-socials .music-time, .developer-socials .music-bar { display: none; }
+.developer-socials .music-btn { width: 1.8rem; height: 1.8rem; }

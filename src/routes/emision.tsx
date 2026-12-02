@@ -112,6 +112,12 @@ function WeeklySchedule() {
       return h >= p.from && h < (PARTS[i + 1]?.from ?? 24);
     }),
   })).filter((g) => g.list.length);
+  const spot = useMemo(() => {
+    if (now == null) return null;
+    let best: Item | null = null;
+    for (const l of byDay.values()) for (const it of l) if (it.airingAt * 1000 > now && (!best || it.airingAt < best.airingAt)) best = it;
+    return best;
+  }, [byDay, now]);
   const dayDate = week?.[DAYS.indexOf(day)];
   const first = week?.[0], last = week?.[6];
   const range = first && last ? `${first.getDate()} ${monthFmt(first)} – ${last.getDate()} ${monthFmt(last)}` : "";
@@ -127,6 +133,19 @@ function WeeklySchedule() {
           <Button variant="ghost" type="button" className="em-today" onClick={() => setPicked(null)}>Hoy</Button>
         )}
       </div>
+
+      {spot && now != null && (
+        <Link to="/anime/$slug" params={{ slug: spot.slug }} className="em-spot">
+          <span className="em-spot-bg" aria-hidden="true"><Cover src={spot.cover} alt="" /></span>
+          <span className="em-spot-img"><Cover src={spot.cover} alt="" /></span>
+          <span className="em-spot-copy">
+            <span className="em-spot-kicker">Próximo estreno</span>
+            <strong>{spot.title}</strong>
+            <span className="em-spot-meta">Episodio {spot.episode} · {DAY_ES[localDay(spot.airingAt)]} {timeFmt(spot.airingAt)}</span>
+            <span className="em-spot-count">{untilLabel(spot.airingAt, now)}</span>
+          </span>
+        </Link>
+      )}
 
       <div className="em-days" role="tablist" aria-label="Día de la semana">
         {DAYS.map((d, i) => {
