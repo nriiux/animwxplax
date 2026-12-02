@@ -652,7 +652,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
             </div>
             <div className="vp-actions mt-1 text-foreground">
               <LabelBtn label={`${speed}×`} active={panel === "speed"} onClick={() => openPanel("speed")}><I.SpeedIcon size={24} /></LabelBtn>
-              <LabelBtn label="Capítulos" className="vp-landscape-action" active={panel === "chapters"} disabled={!props.episodes?.length || !props.onEpisode} onClick={() => openPanel("chapters")}><I.SkipIntroIcon size={24} /></LabelBtn>
               <LabelBtn label="Calidad" className="vp-landscape-action" active={panel === "quality"} onClick={() => openPanel("quality")}><I.QualityIcon size={24} /></LabelBtn>
               <LabelBtn className="vp-secondary-action" label={muted || volume === 0 ? "Sonido" : "Silenciar"} hideText onClick={toggleMute}>
                 <span key={muted ? "muted" : "on"} className={`grid place-items-center ${muted ? "anim-shake" : "anim-swap"}`}><I.VolumeIcon size={24} level={volLevel} /></span>

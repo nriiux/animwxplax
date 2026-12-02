@@ -33,3 +33,4 @@
 - Chapter selection lives inside the player overlay and uses the existing episode navigation callback so fullscreen continuity is preserved.
 - Catalog imagery uses a generated identity/URL manifest and a build-only static-image synchronizer; never import its filesystem or image-processing dependencies into app/server modules, because deployed files are immutable and new images must be included in the next deployment.
 - Render the browser-cached home catalog behind ClientOnly with its existing skeleton, so persisted-query warmup cannot race delayed route hydration on repeat visits.
+- Ultra Smooth enhances controls only, never global image opacity or page-section transforms, so artwork remains visible and fixed playback overlays retain viewport positioning.

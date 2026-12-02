@@ -2,26 +2,32 @@ import { useEffect, useRef, useState } from "react";
 
 // Asset paths are served by Lovable; use the same public asset origin on external hosts.
 export function mediaUrl(path: string) {
-  return `https://cruncholl-ui-suite.lovable.app${path}`;
+  return `https://animwxplax.lovable.app${path}`;
 }
 
-export function DeveloperMedia({ mp4, webm, poster, className, label }: { mp4: string; webm: string; poster: string; className?: string; label?: string }) {
+export function DeveloperMedia({ mp4, webm, poster, className, label }: { mp4: string; webm?: string; poster: string; className?: string; label?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
     video.muted = true;
-    const play = () => { void video.play().catch(() => { /* poster remains visible when autoplay is blocked */ }); };
+    let inView = true;
+    const play = () => {
+      if (!inView || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduce-motion")) { video.pause(); return; }
+      void video.play().catch(() => { /* poster remains visible when autoplay is blocked */ });
+    };
+    const observer = new IntersectionObserver(([entry]) => { inView = entry?.isIntersecting ?? false; play(); });
+    observer.observe(video);
     video.addEventListener("canplay", play);
     document.addEventListener("visibilitychange", play);
     play();
-    return () => { video.removeEventListener("canplay", play); document.removeEventListener("visibilitychange", play); };
+    return () => { observer.disconnect(); video.removeEventListener("canplay", play); document.removeEventListener("visibilitychange", play); };
   }, []);
   if (failed) return <img className={className} src={mediaUrl(poster)} alt={label ?? ""} />;
   return <video ref={ref} className={className} poster={mediaUrl(poster)} autoPlay loop muted playsInline preload="metadata" aria-label={label} onError={() => setFailed(true)}>
     <source src={mediaUrl(mp4)} type="video/mp4" />
-    <source src={mediaUrl(webm)} type="video/webm" />
+    {webm && <source src={mediaUrl(webm)} type="video/webm" />}
   </video>;
 }
 

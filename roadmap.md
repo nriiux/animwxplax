@@ -1,4 +1,7 @@
 # Tasks
+- [x] Remove landscape chapter shortcut and verify Ultra Smooth cover visibility (83 images loaded and visible; repeat navigation passed).
+- [x] Use the confirmed uploaded video for the animated profile, uploaded image for its banner, social icons and uploaded Audio (play/pause verified).
+- [x] Verify requested phone/desktop changes and save them (23 tests passed; browser checks without runtime errors). Device refresh rate and external video availability remain outside app control.
 - [x] Replace player loading ring/text with three subtle dots.
 - [x] Match the featured cover composition to the reference and simplify latest episode banners (real title text; AniList does not provide illustrated title logos).
 - [x] Download registered catalog covers and AniList banners into physical per-anime static files, with deduplication and build-time synchronization (database catalog currently empty; 135 home/schedule anime, 233 files).

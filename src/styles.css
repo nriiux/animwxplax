@@ -727,10 +727,8 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 /* ===== Ultra Smooth mode (GPU-friendly: transform/opacity only) ===== */
 html.ultra-smooth { --us-ease: cubic-bezier(.22,1,.36,1); --us-spring: cubic-bezier(.34,1.32,.64,1); scroll-behavior: smooth; }
 html.ultra-smooth body { -webkit-font-smoothing: antialiased; }
-html.ultra-smooth .app-content > * { animation: us-in .42s var(--us-ease) backwards; }
-html.ultra-smooth .app-content > *:nth-child(2) { animation-delay: .04s; }
-html.ultra-smooth .app-content > *:nth-child(3) { animation-delay: .08s; }
-html.ultra-smooth .app-content > *:nth-child(n+4) { animation-delay: .12s; }
+/* Never animate whole page sections: opacity masks loaded artwork and transforms
+   change the containing block of fixed player/sheet elements. */
 @keyframes us-in { from { opacity: 0; transform: translate3d(0,10px,0); } to { opacity: 1; transform: none; } }
 html.ultra-smooth :is(a, button, [role="button"], .home-poster, .settings-row, .settings-link, .nav-item) {
   transition: transform .28s var(--us-spring), opacity .22s var(--us-ease), background-color .22s var(--us-ease), color .22s var(--us-ease), border-color .22s var(--us-ease), box-shadow .28s var(--us-ease);
@@ -746,8 +744,7 @@ html.ultra-smooth .home-hero-img { transition: opacity 1s var(--us-ease), transf
 html.ultra-smooth .bottom-nav { transform: translateZ(0); }
 html.ultra-smooth :is(.tut-page, [role="dialog"]) { animation: us-sheet .45s var(--us-ease) both; }
 @keyframes us-sheet { from { opacity: 0; transform: translate3d(0,24px,0) scale(.985); } to { opacity: 1; transform: none; } }
-html.ultra-smooth img:not(.hx-img) { animation: us-fade .5s var(--us-ease) both; }
-@keyframes us-fade { from { opacity: 0; } to { opacity: 1; } }
+/* Artwork keeps its own visibility rules (including the featured carousel). */
 /* Protection: lighter set when real FPS drops */
 html.ultra-smooth.us-lite .app-content > *, html.ultra-smooth.us-lite img { animation: none; }
 html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
@@ -1332,6 +1329,12 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .developer-tool-icons > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
 .developer-tool-icons svg { display: block; width: 1.2rem; height: 1.2rem; }
 .developer-avatar-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.developer-socials { display: flex; gap: .25rem; margin: .65rem 1rem 0; }
+.developer-socials a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--foreground); border-radius: 8px; transition: opacity .2s, transform .2s; }
+.developer-socials a:hover { color: var(--primary); }
+.developer-socials a:active { transform: scale(.96); }
+.developer-socials a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.developer-socials svg { width: 23px; height: 23px; }
 .sync-schedule { display: grid; gap: .25rem; padding-top: .5rem; font-size: .75rem; color: var(--muted-foreground); }
 .sync-schedule strong { color: var(--foreground); font-weight: 500; }
 .sync-schedule-error { color: var(--primary); overflow-wrap: anywhere; }

@@ -47,6 +47,12 @@ export function startGuard(onLite: (lite: boolean) => void): () => void {
     }
     raf = requestAnimationFrame(loop);
   };
-  raf = requestAnimationFrame(loop);
-  return () => cancelAnimationFrame(raf);
+  const visibility = () => {
+    cancelAnimationFrame(raf);
+    last = performance.now(); frames = 0; bad = 0; good = 0;
+    if (!document.hidden) raf = requestAnimationFrame(loop);
+  };
+  document.addEventListener("visibilitychange", visibility);
+  visibility();
+  return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", visibility); };
 }

@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
 import { SetArt } from "@/components/settings-art";
-import developerBanner from "@/assets/developer-banner.mp4.asset.json";
-import developerBannerPoster from "@/assets/developer-banner-poster.jpg.asset.json";
-import developerBannerWebm from "@/assets/developer-banner.webm.asset.json";
-import developerAvatar from "@/assets/developer-avatar.mp4.asset.json";
-import developerAvatarWebm from "@/assets/developer-avatar.webm.asset.json";
-import developerAvatarPoster from "@/assets/developer-avatar-poster.jpg.asset.json";
+import profileCover from "@/assets/profile-cover.jpg.asset.json";
+import profileAvatar from "@/assets/profile-avatar.mp4.asset.json";
+import profileAvatarPoster from "@/assets/profile-avatar-poster.jpg.asset.json";
+import profileAudio from "@/assets/profile-audio.mp3.asset.json";
+import { Button } from "@/components/ui/button";
 import { DeveloperMedia, DeveloperTools } from "@/components/developer-media";
 import { useT, LANGUAGES, type TKey } from "@/lib/i18n";
 import { ACCENTS } from "@/lib/accents";
@@ -290,30 +289,6 @@ function InfoRow({ icon: Icon, title, text }: { icon: typeof Code; title: string
   );
 }
 
-function useDevColor(ref: { current: HTMLDivElement | null }) {
-  useEffect(() => {
-    const styles = getComputedStyle(document.documentElement);
-    const colors = [1, 2, 3, 4].map((n) => {
-      const hex = styles.getPropertyValue(`--developer-pink-${n}`).trim();
-      return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    });
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.max(0, (now - start) / 1000);
-      const i = Math.floor(t) % colors.length;
-      const a = colors[i], b = colors[(i + 1) % colors.length];
-      if (!a || !b) { raf = requestAnimationFrame(tick); return; }
-      const f = t % 1, e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-      const c = a.map((v, k) => Math.round(v + ((b[k] ?? v) - v) * e));
-      ref.current?.style.setProperty("--dev-color", `rgb(${c.join(",")})`);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [ref]);
-}
-
 const DEV_ICONS = [User, CalendarDays, Terminal, Cpu, Brush, Rocket];
 const DEV_SECTIONS: [string, string][] = [
   ["About the developer", "Sam Takumi is an independent software developer from Honduras. He designs, codes and maintains AniVell on his own, with a focus on clean interfaces, speed and a native-feeling mobile experience."],
@@ -375,16 +350,16 @@ function MusicChip() {
     <span className={`music-chip${playing ? " is-playing" : ""}`}>
       <span className="music-eq" aria-hidden="true"><i /><i /><i /><i /></span>
       <span className="music-copy">
-        <span className="music-title">My favorite music</span>
+        <span className="music-title">Audio</span>
         <span className="music-bar"><span style={{ width: `${pct}%` }} /></span>
         <span className="music-time"><span>{fmt(time.cur)}</span><span>{time.dur ? fmt(time.dur) : "--:--"}</span></span>
       </span>
-      <button type="button" className="music-btn" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+      <Button variant="ghost" size="icon" type="button" className="music-btn" aria-label={playing ? "Pause audio" : "Play audio"} onClick={toggle}>
         {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-      </button>
+      </Button>
       <audio
         ref={ref}
-        src="/favorite-music.mp3"
+        src={profileAudio.url}
         preload="metadata"
         onLoadedMetadata={(e) => { const d = e.currentTarget.duration || 0; setTime((t) => ({ ...t, dur: d })); }}
         onTimeUpdate={(e) => { const a = e.currentTarget; setPct(a.duration ? (a.currentTime / a.duration) * 100 : 0); setTime({ cur: a.currentTime, dur: a.duration || 0 }); }}
@@ -396,8 +371,6 @@ function MusicChip() {
 }
 
 function SettingsPage() {
-  const devRef = useRef<HTMLDivElement>(null);
-  useDevColor(devRef);
   const [devOpen, setDevOpen] = useState(false);
   const t = useT();
   const prefs = usePrefs();
@@ -407,13 +380,17 @@ function SettingsPage() {
       <section className="settings-section">
         <h2>{t("developer")}</h2>
         <div className="settings-group">
-          <div className="developer-row developer-discord-profile" ref={devRef}>
+          <div className="developer-row developer-discord-profile">
             <div className="developer-banner" aria-hidden="true">
-              <DeveloperMedia mp4={developerBanner.url} webm={developerBannerWebm.url} poster={developerBannerPoster.url} />
+              <img src={profileCover.url} alt="" decoding="async" />
             </div>
             <span className="developer-avatar-ring">
-              <DeveloperMedia className="developer-avatar-video" mp4={developerAvatar.url} webm={developerAvatarWebm.url} poster={developerAvatarPoster.url} label="Sam Takumi" />
+              <DeveloperMedia className="profile-avatar" mp4={profileAvatar.url} poster={profileAvatarPoster.url} label="Sam Takumi" />
             </span>
+            <div className="developer-socials" aria-label="Social profiles">
+              <a href="https://www.tiktok.com/@nriiux" target="_blank" rel="noopener noreferrer" aria-label="TikTok · @nriiux" title="TikTok · @nriiux"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.26 1.79v4.03c-1.46-.05-2.93-.35-4.26-.98-.58-.26-1.12-.6-1.65-.94-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.71 2.58-4.95 1.66-1.45 3.98-2.14 6.15-1.73.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.01.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.02-.01-8.03.02-12.04Z" /></svg></a>
+              <a href="https://www.instagram.com/nryukx" target="_blank" rel="noopener noreferrer" aria-label="Instagram · @nryukx" title="Instagram · @nryukx"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C8.74 0 8.33.014 7.05.072 2.7.27.27 2.7.072 7.05.014 8.33 0 8.74 0 12s.014 3.67.072 4.95C.27 21.3 2.7 23.73 7.05 23.928 8.33 23.986 8.74 24 12 24s3.67-.014 4.95-.072c4.35-.198 6.78-2.628 6.978-6.978C23.986 15.67 24 15.26 24 12s-.014-3.67-.072-4.95C23.73 2.7 21.3.27 16.95.072 15.67.014 15.26 0 12 0Zm0 2.162c3.2 0 3.58.012 4.85.07 3.26.149 4.77 1.659 4.918 4.918.058 1.27.07 1.65.07 4.85s-.012 3.58-.07 4.85c-.149 3.26-1.659 4.77-4.918 4.918-1.27.058-1.65.07-4.85.07s-3.58-.012-4.85-.07c-3.26-.149-4.77-1.659-4.918-4.918-.058-1.27-.07-1.65-.07-4.85s.012-3.58.07-4.85c.149-3.26 1.659-4.77 4.918-4.918 1.27-.058 1.65-.07 4.85-.07Zm0 3.676a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.406-11.845a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z" /></svg></a>
+            </div>
             <div className="developer-copy">
               <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
               <span className="developer-desc developer-desc-clean"><span>Programmer by passion, creator by ambition.</span><span>Building apps to watch anime for free.</span><span>I don’t follow trends. I code the future.</span></span>
