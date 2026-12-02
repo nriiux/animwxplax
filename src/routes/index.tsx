@@ -1,8 +1,11 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { VideoShell } from "@/components/video-shell";
-import { ChevronRight, Info, Play } from "@/components/app-icons";
+import { Heart, Play, Search } from "@/components/app-icons";
+import { Button } from "@/components/ui/button";
+import { toggleSaved, useCollection } from "@/lib/animex-store";
+import { animeCover, animeBanner } from "@/lib/anime-images";
 import { AxError, AxRow, Cover, PosterCard, PullIndicator, Skel, SkelRow, usePullToRefresh } from "@/components/animex-ui";
 import { latestEpisodeImage, latestQuery, listQuery, STATUS_LABEL, type MediaItem } from "@/lib/animex";
 
@@ -29,17 +32,19 @@ function Index() {
   return (
     <VideoShell>
       <PullIndicator pull={pull} busy={busy} />
+      <ClientOnly fallback={<section className="hx ax-hero-skel" aria-busy="true"><Skel className="ax-skel-hero" /></section>}>
       <TrendingHero />
       <LatestRow />
       <PopularRow />
       <TopRatedRow />
+      </ClientOnly>
     </VideoShell>
   );
 }
 
 function TrendingHero() {
   const q = useQuery(listQuery("trending"));
-  const navigate = useNavigate();
+  const collection = useCollection();
   const [i, setI] = useState(0);
   const slides = q.data ?? [];
   useEffect(() => {
@@ -50,37 +55,33 @@ function TrendingHero() {
   if (q.isPending) return <section className="hx ax-hero-skel" aria-busy="true"><Skel className="ax-skel-hero" /></section>;
   if (q.isError) return <div className="ax-pad-top"><AxError error={q.error} onRetry={() => q.refetch()} /></div>;
   if (!slides.length) return null;
-  const cur = slides[Math.min(i, slides.length - 1)]!;
-  const open = (m: MediaItem) => navigate({ to: "/anime/$slug", params: { slug: m.slug } });
+  const cur = slides[Math.min(i, slides.length - 1)];
+  if (!cur) return null;
+  const saved = collection.favorites.some((anime) => anime.anilistId === cur.anilistId);
   return (
-    <section className="hx ax-hero" aria-label="Tendencias" onClick={() => open(cur)} role="link" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && open(cur)}>
+    <section className="hx ax-hero hx-cinema" aria-label="Tendencias">
       {slides.map((x, n) => (
         <picture key={x.anilistId}>
-          {x.banner && <source media="(min-width: 768px)" srcSet={x.banner} />}
-          <img src={x.hdCover || x.cover} alt="" decoding="async" referrerPolicy="no-referrer" fetchPriority={n === 0 ? "high" : "low"} data-on={n === i} className="hx-img" />
+          {animeBanner(x.anilistId, x.banner) && <source media="(min-width: 768px)" srcSet={animeBanner(x.anilistId, x.banner) ?? undefined} />}
+          <img src={animeCover(x.anilistId, x.hdCover || x.cover)} alt="" decoding="async" referrerPolicy="no-referrer" fetchPriority={n === 0 ? "high" : "low"} data-on={n === i} className="hx-img" />
         </picture>
       ))}
       <div className="hx-shade" />
+      <div className="hx-masthead"><span className="hx-brand">AniVell<span /></span><Button asChild variant="ghost" size="icon" className="hx-search"><Link to="/buscar" aria-label="Buscar anime"><Search /></Link></Button></div>
       <div className="hx-body" key={cur.anilistId}>
-        <div className="hx-tags">
-          <span className="hx-badge">Tendencia #{i + 1}</span>
-          <span className="hx-meta-soft">{[cur.type, cur.status ? STATUS_LABEL[cur.status] ?? cur.status : null, cur.year].filter(Boolean).join(" · ")}</span>
-        </div>
         <h2 className="hx-title">{cur.title}</h2>
+        <div className="hx-tags">
+          <span className="hx-meta-soft">{[cur.type, cur.year, cur.status ? STATUS_LABEL[cur.status] ?? cur.status : null].filter(Boolean).join(" · ")}{cur.genres?.length ? ` · ${cur.genres.slice(0, 3).join(", ")}` : ""}</span>
+        </div>
         {cur.synopsis && <p className="hx-desc">{cur.synopsis}</p>}
         <div className="hx-actions">
-          <Link to="/anime/$slug" params={{ slug: cur.slug }} className="hx-btn hx-btn-main" onClick={(e) => e.stopPropagation()}><Play fill="currentColor" strokeWidth={0} />Ver ahora</Link>
-          <Link to="/anime/$slug" params={{ slug: cur.slug }} className="hx-btn hx-btn-glass" onClick={(e) => e.stopPropagation()}><Info strokeWidth={2.2} />Más info</Link>
+          <Button asChild className="hx-btn hx-btn-main"><Link to="/anime/$slug" params={{ slug: cur.slug }}><Play strokeWidth={2} />Comenzar a ver</Link></Button>
+          <Button variant="outline" size="icon" className="hx-save" aria-label={saved ? "Quitar de colección" : "Guardar en colección"} aria-pressed={saved} onClick={() => toggleSaved({ slug: cur.slug, anilistId: cur.anilistId, title: cur.title, cover: animeCover(cur.anilistId, cur.cover) })}><Heart fill={saved ? "currentColor" : "none"} /></Button>
         </div>
       </div>
-      {slides.length > 1 && (
-        <button type="button" className="hx-next" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); setI((v) => (v + 1) % slides.length); }}>
-          <ChevronRight strokeWidth={2.6} />
-        </button>
-      )}
       <div className="hx-dots">
         {slides.map((x, n) => (
-          <button key={x.anilistId} type="button" aria-label={x.title} data-on={n === i} onClick={(e) => { e.stopPropagation(); setI(n); }} />
+          <Button variant="ghost" key={x.anilistId} type="button" aria-label={`Mostrar ${x.title}`} aria-pressed={n === i} data-on={n === i} onClick={() => setI(n)}><span /></Button>
         ))}
       </div>
     </section>
@@ -97,7 +98,6 @@ function LatestRow() {
             <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card">
               <span className="ax-ep-thumb">
                 <Cover src={latestEpisodeImage(e)} fallback={e.thumbnail || e.hdCover || e.cover} alt="" />
-                <span className="ax-ep-play"><Play fill="currentColor" strokeWidth={0} /></span>
                 <span className="ax-ep-badges">
                   {e.hasSub && <b>SUB</b>}
                   {e.hasDub && <b>DUB</b>}

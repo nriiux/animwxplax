@@ -1,0 +1,1 @@
+export function syncAnimeImages(env?: Record<string, string | undefined>): Promise<{ downloaded: number; skipped: number; failures: number }>;

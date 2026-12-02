@@ -1,6 +1,7 @@
 // Client-only speedups: persisted catalog cache, early prefetch and cover preloading.
 import { dehydrate, hydrate, type Query, type QueryClient } from "@tanstack/react-query";
 import { latestQuery, listQuery, scheduleQuery, type LatestEpisode, type MediaItem } from "./animex";
+import { localImage } from "./anime-images";
 
 const KEY = "anivell-qcache-v1";
 const MAX_AGE = 24 * 60 * 60_000;
@@ -12,7 +13,8 @@ const persistable = (q: Query) =>
 const seen = new Set<string>();
 /** Downloads and decodes images ahead of time so cards paint instantly. */
 export function preloadImages(urls: (string | null | undefined)[]) {
-  for (const u of urls) {
+  for (const original of urls) {
+    const u = localImage(original);
     if (!u || seen.has(u)) continue;
     seen.add(u);
     const img = new Image();

@@ -86,7 +86,10 @@ const PLAYER_CSS = `
 .vp-root .anim-spin{animation:vp-spin .75s cubic-bezier(.4,0,.2,1)}
 .vp-root .anim-shake{animation:vp-shake .4s ease-in-out}
 .vp-root .anim-glow{animation:vp-glow .65s ease-out}
-.vp-root .vp-loader{width:44px;height:44px;border-radius:99px;border:3px solid color-mix(in oklab,var(--color-foreground) 20%,transparent);border-top-color:var(--color-foreground);animation:vp-loader .8s linear infinite}
+.vp-root .vp-loader{display:flex;align-items:center;justify-content:center;gap:7px;width:48px;height:24px}
+.vp-root .vp-loader i{display:block;width:6px;height:6px;border-radius:50%;background:var(--color-foreground);animation:vp-dot 1.2s ease-in-out infinite}
+.vp-root .vp-loader i:nth-child(2){animation-delay:.15s}.vp-root .vp-loader i:nth-child(3){animation-delay:.3s}
+@keyframes vp-dot{0%,70%,100%{opacity:.35;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
 @media(min-width:768px){
 .vp-root .anim-sheet{animation:vp-sheet-left .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-right .26s cubic-bezier(.5,0,.75,0) forwards}
@@ -548,7 +551,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const visible = !holding && (show || !playing || panel !== null);
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
   const curServer = servers.find((s) => s.id === source?.id)?.label ?? source?.label ?? "—";
-  const overlayMsg = props.errorMsg || (!source ? props.loadingMsg || "Buscando servidor…" : null);
 
   return (
     <div className="vp-root h-full w-full" data-immersive={immersive} onContextMenu={(e) => e.preventDefault()}>
@@ -593,7 +595,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         )}
 
         {(waiting || !source) && !props.errorMsg && !holding && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className="flex flex-col items-center gap-3"><div className="vp-loader" />{overlayMsg && <p className="text-sm font-medium text-foreground/80">{overlayMsg}</p>}</div></div>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true"><i /><i /><i /></div></div>
         )}
         {props.errorMsg && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-background/70 px-4 py-3 text-sm font-medium text-foreground">{props.errorMsg}</p></div>

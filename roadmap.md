@@ -1,4 +1,8 @@
 # Tasks
+- [x] Replace player loading ring/text with three subtle dots.
+- [x] Match the featured cover composition to the reference and simplify latest episode banners (real title text; AniList does not provide illustrated title logos).
+- [x] Download registered catalog covers and AniList banners into physical per-anime static files, with deduplication and build-time synchronization (database catalog currently empty; 135 home/schedule anime, 233 files).
+- [x] Verify image persistence, deduplication, collection/CTA navigation and mobile/desktop presentation; 21 tests passed, 3 player loading dots with no switching text, no browser errors. Vercel deployment and physical iPhone playback require publication/device access.
 - [x] Simplify rotation hint and Play/Pause visuals; improve landscape settings and add Chapters/Quality shortcuts.
 - [x] Remove Desu/ani.pm and remember the last working server across episodes with automatic fallback.
 - [x] Prefer real anime banners for latest episodes and refine the weekly emission agenda.

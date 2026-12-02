@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Film, RefreshCw } from "@/components/app-icons";
 import type { MediaItem } from "@/lib/animex";
+import { localImage } from "@/lib/anime-images";
 
 export function errorText(e: unknown) {
   return e instanceof Error && e.message ? e.message : "No se pudo cargar el contenido.";
@@ -40,7 +41,7 @@ export function SkelGrid({ n = 9 }: { n?: number }) {
 export function Cover({ src, alt, fallback }: { src?: string | null | undefined; alt: string; fallback?: string | null | undefined }) {
   const [bad, setBad] = useState(0);
   // HD cover first; if it fails, the API's own cover; then the placeholder.
-  const url = bad === 0 ? src || fallback : bad === 1 && fallback && fallback !== src ? fallback : null;
+  const url = localImage(bad === 0 ? src || fallback : bad === 1 && fallback && fallback !== src ? fallback : null);
   if (!url) return <span className="ax-cover-empty"><Film aria-hidden="true" /></span>;
   return <img key={url} src={url} alt={alt} loading="eager" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onError={() => setBad((b) => b + 1)} />;
 }

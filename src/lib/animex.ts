@@ -1,6 +1,7 @@
 // Central client for the AnimeX REST API (https://animexapi.lovable.app).
 // Every AnimeX request in the app goes through animexGet so errors are handled the same way.
 import { queryOptions, infiniteQueryOptions } from "@tanstack/react-query";
+import { animeBanner, animeCover, staticAnime } from "./anime-images";
 
 export const ANIMEX_BASE = "https://animexapi.lovable.app";
 export const SERVERS = ["koto", "anmx", "zoro", "nero", "yuki", "loli", "zen"] as const;
@@ -24,7 +25,21 @@ export async function animexGet<T>(path: string, signal?: AbortSignal): Promise<
   if (!res.ok || body.success === false || body.error === true) {
     throw new AnimexError(String(body.message ?? body.data?.error ?? "Error inesperado del servidor."), res.status);
   }
-  return (body.data ?? body) as T;
+  return localizeImages(body.data ?? body) as T;
+}
+
+function localizeImages(value: any): any {
+  if (Array.isArray(value)) return value.map(localizeImages);
+  if (!value || typeof value !== "object") return value;
+  const result = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, typeof child === "object" ? localizeImages(child) : child]));
+  const id = value.anilistId;
+  if (id) {
+    if (value.cover) result['cover'] = animeCover(id, value.cover);
+    const local = staticAnime(id);
+    if (local?.cover) result['hdCover'] = local.cover;
+    if (local?.banner) result['banner'] = local.banner;
+  }
+  return result;
 }
 
 // ---------- Types ----------
@@ -32,6 +47,7 @@ export type MediaItem = {
   title: string; slug: string; anilistId: number; cover: string;
   type?: string | undefined; status?: string | undefined; year?: number | null;
   banner?: string | null; synopsis?: string | null; score?: number | null; hdCover?: string | null;
+  genres?: string[];
 };
 export type MediaPage = { currentPage: number; hasNextPage: boolean; media: MediaItem[] };
 export type LatestEpisode = {
@@ -72,6 +88,10 @@ type AniInfo = { banner: string | null; cover: string | null; score: number | nu
 const aniCache = new Map<number, AniInfo>();
 
 export async function aniListInfo(ids: number[]): Promise<Map<number, AniInfo>> {
+  for (const id of ids) {
+    const local = staticAnime(id);
+    if (local?.cover && !aniCache.has(id)) aniCache.set(id, { banner: local.banner ?? null, cover: local.cover, score: local.score ?? null, synopsis: local.synopsis ?? null, year: local.year ?? null, format: null });
+  }
   const missing = [...new Set(ids)].filter((id) => !aniCache.has(id));
   if (missing.length) {
     try {
@@ -100,7 +120,8 @@ async function enrich(items: MediaItem[]): Promise<MediaItem[]> {
   const info = await aniListInfo(items.map((m) => m.anilistId));
   return items.map((m) => {
     const a = info.get(m.anilistId);
-    return a ? { ...m, banner: a.banner, score: a.score, synopsis: a.synopsis, year: m.year ?? a.year, type: m.type ?? a.format ?? undefined, hdCover: a.cover } : m;
+    const local = staticAnime(m.anilistId);
+    return a ? { ...m, cover: animeCover(m.anilistId, m.cover), banner: animeBanner(m.anilistId, a.banner), score: a.score, synopsis: a.synopsis, year: m.year ?? a.year, type: m.type ?? a.format ?? undefined, hdCover: animeCover(m.anilistId, a.cover || m.cover), genres: local?.genres ?? m.genres ?? [] } : m;
   });
 }
 
@@ -174,10 +195,10 @@ async function animexFilterPost(p: FilterParams): Promise<MediaPage> {
 
 export async function animexFilter(p: FilterParams): Promise<MediaPage> {
   try {
-    return await animexFilterPost(p);
+    return localizeImages(await animexFilterPost(p));
   } catch {
     // If AnimeX filter fails, AniList returns the same catalog ids.
-    return aniListFilter(p);
+    return localizeImages(await aniListFilter(p));
   }
 }
 
