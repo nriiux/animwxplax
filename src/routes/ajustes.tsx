@@ -377,7 +377,7 @@ function SettingsPage() {
   return (
     <VideoShell>
       <ScreenHeader title="settings" />
-      <section className="settings-section">
+      <section className="settings-section settings-flat">
         <h2>{t("developer")}</h2>
         <div className="settings-group">
           <div className="developer-row developer-discord-profile">
@@ -433,7 +433,7 @@ function SettingsPage() {
         <SetArt k="developer" />
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-flat">
         <h2>{t("appearance")}</h2>
         <div className="settings-group">
           <label className="settings-row">
@@ -474,7 +474,7 @@ function SettingsPage() {
         </div>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-flat">
         <h2>{t("viewing")}</h2>
         <div className="settings-group">
           <SettingToggle label="autoplay" description="autoplayDesc" pref="autoplay" />
@@ -484,7 +484,7 @@ function SettingsPage() {
         </div>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-flat">
         <h2>{t("notifications")}</h2>
         <SetArt k="notifications" />
         <div className="settings-group">

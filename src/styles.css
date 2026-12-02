@@ -1829,3 +1829,10 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .developer-socials-block .developer-socials a.is-instagram { background: var(--social-instagram); }
 .developer-socials-block .developer-socials a:hover { color: var(--primary-foreground); opacity: .9; }
 :root { --social-tiktok: linear-gradient(135deg, oklch(0.78 0.14 195), oklch(0.18 0 0) 45%, oklch(0.18 0 0) 55%, oklch(0.63 0.24 15)); --social-instagram: linear-gradient(45deg, oklch(0.82 0.16 85), oklch(0.65 0.25 25) 45%, oklch(0.55 0.25 340) 70%, oklch(0.5 0.22 290)); }
+
+/* Ajustes · pantalla completa sin tarjetas */
+.settings-flat .settings-group { background: transparent; border-radius: 0; overflow: visible; margin-inline: calc(var(--shell-pad, 1.15rem) * -1); border-block: 1px solid var(--color-divider); }
+.settings-flat .settings-group > * { padding-inline: var(--shell-pad, 1.15rem); }
+.settings-flat .settings-group > .developer-discord-profile { padding-inline: 0; }
+.settings-flat .developer-banner { border-radius: 0; }
+.settings-flat h2 { margin-left: 0; }
