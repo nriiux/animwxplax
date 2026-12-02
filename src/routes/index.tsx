@@ -8,8 +8,10 @@ import { toggleSaved, useCollection } from "@/lib/animex-store";
 import { animeCover, animeBanner } from "@/lib/anime-images";
 import { AxError, AxRow, Cover, PosterCard, PullIndicator, Skel, SkelRow, usePullToRefresh } from "@/components/animex-ui";
 import { latestEpisodeImage, latestQuery, listQuery, STATUS_LABEL, type MediaItem } from "@/lib/animex";
+import shareImage from "@/assets/anivell-social.jpg.asset.json";
 
-const DESC = "AniVell is a modern anime platform crafted by Marlon, built with a clean design, smooth experience, and a passion for discovering great stories.";
+const DESC = "随时畅享你最喜爱的动漫。探索精彩的动漫剧集、电影和各种类型，尽在一个平台。为每一位动漫爱好者打造流畅舒适的观影体验。尽情享受属于你的动漫世界！";
+const SHARE_IMAGE = `https://animwxplax.lovable.app${shareImage.url}`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -19,7 +21,12 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "AniVell" },
       { property: "og:description", content: DESC },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: SHARE_IMAGE },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "AniVell — Part of me" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: SHARE_IMAGE },
     ],
   }),
   component: Index,

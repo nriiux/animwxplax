@@ -1,4 +1,5 @@
 # Tasks
+- [x] Use uploaded Anime artwork as the verified 1200×630 social sharing image, replace the green-screen app icon with transparent 64/180/512px versions, and set the exact Chinese site description; browser metadata and image loading passed.
 - [x] Remove landscape chapter shortcut and verify Ultra Smooth cover visibility (83 images loaded and visible; repeat navigation passed).
 - [x] Use the confirmed uploaded video for the animated profile, uploaded image for its banner, social icons and uploaded Audio (play/pause verified).
 - [x] Verify requested phone/desktop changes and save them (23 tests passed; browser checks without runtime errors). Device refresh rate and external video availability remain outside app control.
