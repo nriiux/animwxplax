@@ -40,6 +40,11 @@ export type LatestEpisode = {
   banner?: string | null; hdCover?: string | null;
 };
 
+/** Latest episodes use the anime's landscape banner whenever it is available. */
+export function latestEpisodeImage(episode: Pick<LatestEpisode, "banner" | "thumbnail" | "hdCover" | "cover">): string {
+  return episode.banner || episode.thumbnail || episode.hdCover || episode.cover;
+}
+
 /** "7 hours ago" -> "hace 7 h"; unknown formats pass through. */
 export function spanishAgo(t?: string): string | undefined {
   if (!t) return t;
@@ -194,7 +199,7 @@ export const latestQuery = queryOptions({
     const info = await aniListInfo(list.map((e) => e.anilistId));
     return list.map((e) => {
       const a = info.get(e.anilistId);
-      return { ...e, banner: a?.banner ?? null, hdCover: a?.cover ?? null, timeAgo: spanishAgo(e.timeAgo) };
+      return { ...e, banner: e.banner || a?.banner || null, hdCover: e.hdCover || a?.cover || null, timeAgo: spanishAgo(e.timeAgo) };
     });
   },
   staleTime: 5 * 60_000,

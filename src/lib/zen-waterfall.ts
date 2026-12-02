@@ -28,7 +28,7 @@ export function chooseSource<S extends WSource>(tiers: WTier<S>[], opts: { pick:
   }
   const pick = opts.pick;
   const picked = pick ? tiers.find((t) => t.key === tierOf(pick)) ?? null : null;
-  if (opts.pick && picked && picked.state !== "out") {
+  if (opts.pick && picked && picked.state !== "out" && !(picked.key === "animex" && picked.state === "pending" && opts.slow)) {
     const current = alive(picked).find((s) => s.id === opts.pick) ?? (picked.state === "ready" ? firstOf(picked) : null);
     return { current, waiting: !current && picked.state !== "ready" ? picked : waiting };
   }

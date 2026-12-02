@@ -1,47 +1,55 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
+import { Button } from "@/components/ui/button";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.vp-root .vp-stage{background:#000}
+.vp-root .vp-stage{background:var(--color-background)}
 .vp-root .vp-video{object-position:center}
-.vp-root .vp-rotate-hint{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.8rem;width:max-content;max-width:calc(100% - 2rem);padding:.65rem .8rem;border:1px solid var(--color-border);border-radius:8px;background:color-mix(in oklch,var(--color-popover) 92%,transparent);color:var(--color-popover-foreground);backdrop-filter:blur(8px);animation:vp-fade .2s ease-out}
-.vp-root .vp-rotate-phone{flex-shrink:0;animation:vp-phone-turn 2.4s cubic-bezier(.4,0,.2,1) infinite;transform-origin:center;will-change:transform}
-.vp-root .vp-rotate-hint .vp-rotate-close{width:44px;height:44px;flex-shrink:0;color:var(--color-muted-foreground)}
-@keyframes vp-phone-turn{0%,12%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.vp-root .vp-rotate-hint{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:80px;height:80px;pointer-events:none;color:var(--color-foreground)}
+.vp-root .vp-rotate-phone{animation:vp-phone-turn 2.8s cubic-bezier(.22,.61,.36,1) infinite;transform-origin:center;will-change:transform}
+@keyframes vp-phone-turn{0%,12%{transform:translateY(3px) rotate(0);opacity:.65}48%,72%{transform:translateY(-3px) rotate(-90deg);opacity:1}100%{transform:translateY(3px) rotate(0);opacity:.65}}
+.vp-root .vp-play-toggle,.vp-root .vp-play-toggle:hover,.vp-root .vp-play-toggle:active{background:transparent;transform:none;transition:none}
+.vp-root .vp-actions{display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0}
+.vp-root .vp-landscape-action{display:none}
+.vp-root .vp-chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:.5rem}
+.vp-root .vp-chapter{min-height:48px;background:var(--color-secondary);color:var(--color-secondary-foreground);border:1px solid var(--color-border);border-radius:8px;font-variant-numeric:tabular-nums}
+.vp-root .vp-chapter[aria-current="true"]{background:var(--color-primary);color:var(--color-primary-foreground);border-color:var(--color-primary)}
+@media(orientation:landscape){.vp-root .vp-landscape-action{display:flex}.vp-root .vp-actions{justify-content:flex-end;gap:.5rem}.vp-root .vp-actions button{min-height:44px;flex-shrink:0}.vp-root .vp-actions button span{display:inline}.vp-root .vp-panel{width:min(420px,55vw);border-radius:8px;padding:1rem}.vp-root .vp-row{min-height:56px;padding:.5rem .7rem}.vp-root .vp-icon-tile{width:2.2rem;height:2.2rem;border-radius:8px}.vp-root .vp-option{min-height:52px;border-radius:8px}.vp-root .vp-speed-option{min-height:48px;border-radius:8px}.vp-root .vp-section-label{margin-top:.8rem;letter-spacing:0}.vp-root .vp-panel .anim-rise{animation:none}.vp-root .vp-quick-card{padding:.55rem .7rem}.vp-root .vp-quick-card+.vp-quick-card{margin-top:.4rem}.vp-root .vp-quick-card .range{margin-top:0}.vp-root .vp-quick-card .vp-icon-tile{width:30px;height:30px}}
+@media(orientation:landscape) and (max-width:740px){.vp-root .vp-actions button{gap:.3rem;padding-inline:.25rem;font-size:.75rem}.vp-root .vp-actions button svg{width:20px;height:20px}.vp-root .vp-actions .vp-secondary-action span{display:none}}
 .vp-root .vp-controls-top{padding:.5rem .75rem 0;gap:.25rem}
 .vp-root .vp-fullscreen .vp-controls-top{padding-top:calc(env(safe-area-inset-top,0px) + .5rem);padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
 .vp-root .vp-controls-bottom{padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
-.vp-root .vp-panel{padding-bottom:max(1.25rem,env(safe-area-inset-bottom,0px));overscroll-behavior:contain;scrollbar-width:none;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.vp-root .vp-panel{padding-bottom:max(1.25rem,env(safe-area-inset-bottom,0px));overscroll-behavior:contain;scrollbar-width:none;border:1px solid color-mix(in oklab,var(--color-foreground) 10%,transparent);box-shadow:0 24px 80px color-mix(in oklab,var(--color-background) 45%,transparent)}
 .vp-root .vp-panel::-webkit-scrollbar{display:none}
-.vp-root .vp-sheet-handle{width:38px;height:4px;margin:-.35rem auto .7rem;border-radius:99px;background:rgba(255,255,255,.25)}
-.vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,rgba(23,23,23,.99) 78%,rgba(23,23,23,0));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.48)}
-.vp-root .vp-settings-group{overflow:hidden;border:1px solid rgba(255,255,255,.075);border-radius:1.15rem;background:rgba(255,255,255,.035)}
-.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:.85rem;background:rgba(255,255,255,.075);color:rgba(255,255,255,.9)}
+.vp-root .vp-sheet-handle{width:38px;height:4px;margin:-.35rem auto .7rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 25%,transparent)}
+.vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,var(--color-popover) 78%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in oklab,var(--color-foreground) 48%,transparent)}
+.vp-root .vp-settings-group{overflow:hidden;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1.15rem;background:color-mix(in oklab,var(--color-foreground) 3.5%,transparent)}
+.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:.85rem;background:color-mix(in oklab,var(--color-foreground) 7.5%,transparent);color:color-mix(in oklab,var(--color-foreground) 90%,transparent)}
 .vp-root .vp-row{min-height:4.25rem;padding:.65rem .8rem;border-radius:0;transition:background-color .2s,transform .18s}
-.vp-root .vp-row+.vp-row{border-top:1px solid rgba(255,255,255,.065)}
-.vp-root .vp-row:hover{background:rgba(255,255,255,.065)}
+.vp-root .vp-row+.vp-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
+.vp-root .vp-row:hover{background:color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
 .vp-root .vp-option{min-height:3.65rem;padding:.7rem .85rem;border:1px solid transparent;border-radius:1rem;transition:background-color .2s,border-color .2s,transform .18s}
-.vp-root .vp-option.is-active{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.09)}
-.vp-root .vp-option-check{display:grid;place-items:center;flex:0 0 auto;width:1.45rem;height:1.45rem;margin-left:.75rem;border:1.5px solid rgba(255,255,255,.22);border-radius:99px;color:#171717}
-.vp-root .vp-option.is-active .vp-option-check{border-color:#fff;background:#fff}
-.vp-root .vp-quick-card{padding:.85rem;border:1px solid rgba(255,255,255,.075);border-radius:1.15rem;background:rgba(255,255,255,.035)}
+.vp-root .vp-option.is-active{border-color:color-mix(in oklab,var(--color-foreground) 12%,transparent);background:color-mix(in oklab,var(--color-foreground) 9%,transparent)}
+.vp-root .vp-option-check{display:grid;place-items:center;flex:0 0 auto;width:1.45rem;height:1.45rem;margin-left:.75rem;border:1.5px solid color-mix(in oklab,var(--color-foreground) 22%,transparent);border-radius:99px;color:var(--color-background)}
+.vp-root .vp-option.is-active .vp-option-check{border-color:var(--color-foreground);background:var(--color-foreground)}
+.vp-root .vp-quick-card{padding:.85rem;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1.15rem;background:color-mix(in oklab,var(--color-foreground) 3.5%,transparent)}
 .vp-root .vp-quick-card+.vp-quick-card{margin-top:.55rem}
-.vp-root .vp-value-pill{min-width:3.25rem;padding:.3rem .55rem;border-radius:99px;background:rgba(255,255,255,.07);font-size:.75rem;font-weight:650;text-align:center;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.82)}
-.vp-root .vp-switch-row{display:flex;align-items:center;width:100%;min-height:4.35rem;gap:.75rem;padding:.65rem .8rem;text-align:left;color:#fff}
-.vp-root .vp-switch-row+.vp-switch-row{border-top:1px solid rgba(255,255,255,.065)}
-.vp-root .vp-switch{position:relative;flex:0 0 auto;width:2.85rem;height:1.7rem;border-radius:99px;background:rgba(255,255,255,.16);transition:background-color .22s}
-.vp-root .vp-switch::after{content:'';position:absolute;top:.18rem;left:.18rem;width:1.34rem;height:1.34rem;border-radius:99px;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .24s cubic-bezier(.2,.9,.3,1)}
-.vp-root .vp-switch[data-on="true"]{background:#fff}
-.vp-root .vp-switch[data-on="true"]::after{background:#171717;transform:translateX(1.15rem)}
+.vp-root .vp-value-pill{min-width:3.25rem;padding:.3rem .55rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 7%,transparent);font-size:.75rem;font-weight:650;text-align:center;font-variant-numeric:tabular-nums;color:color-mix(in oklab,var(--color-foreground) 82%,transparent)}
+.vp-root .vp-switch-row{display:flex;align-items:center;width:100%;min-height:4.35rem;gap:.75rem;padding:.65rem .8rem;text-align:left;color:var(--color-foreground)}
+.vp-root .vp-switch-row+.vp-switch-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
+.vp-root .vp-switch{position:relative;flex:0 0 auto;width:2.85rem;height:1.7rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 16%,transparent);transition:background-color .22s}
+.vp-root .vp-switch::after{content:'';position:absolute;top:.18rem;left:.18rem;width:1.34rem;height:1.34rem;border-radius:99px;background:var(--color-foreground);box-shadow:0 2px 5px color-mix(in oklab,var(--color-background) 30%,transparent);transition:transform .24s cubic-bezier(.2,.9,.3,1)}
+.vp-root .vp-switch[data-on="true"]{background:var(--color-foreground)}
+.vp-root .vp-switch[data-on="true"]::after{background:var(--color-background);transform:translateX(1.15rem)}
 .vp-root .vp-speed-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
-.vp-root .vp-speed-option{display:flex;min-height:3.6rem;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.075);border-radius:1rem;background:rgba(255,255,255,.045);font-size:.95rem;font-weight:650;color:#fff}
-.vp-root .vp-speed-option.is-active{border-color:#fff;background:#fff;color:#171717}
+.vp-root .vp-speed-option{display:flex;min-height:3.6rem;align-items:center;justify-content:center;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1rem;background:color-mix(in oklab,var(--color-foreground) 4.5%,transparent);font-size:.95rem;font-weight:650;color:var(--color-foreground)}
+.vp-root .vp-speed-option.is-active{border-color:var(--color-foreground);background:var(--color-foreground);color:var(--color-background)}
 .vp-root .vp-choice{min-height:2.75rem;padding:.65rem 1rem;border:1px solid transparent}
-.vp-root .vp-choice.is-active{box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.vp-root .vp-choice.is-active{box-shadow:0 2px 10px color-mix(in oklab,var(--color-background) 18%,transparent)}
 .vp-root .press{transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s,box-shadow .25s}.vp-root .press:active{transform:scale(.96)}
 @media (orientation:landscape) and (max-height:520px){.vp-root .vp-panel{top:max(.5rem,env(safe-area-inset-top,0px));right:max(.5rem,env(safe-area-inset-right,0px));bottom:max(.5rem,env(safe-area-inset-bottom,0px));left:auto;width:min(390px,52vw);max-height:none;border-radius:1.5rem}.vp-root .vp-sheet-handle{display:none}.vp-root .vp-panel-header{top:-1rem}}
 @media (min-width:768px){.vp-root .vp-sheet-handle{display:none}}
@@ -61,15 +69,15 @@ const PLAYER_CSS = `
 @keyframes vp-check{0%{transform:scale(0) rotate(-25deg);opacity:0}70%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
 @keyframes vp-spin{to{transform:rotate(360deg)}}
 @keyframes vp-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px)}45%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
-@keyframes vp-glow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+@keyframes vp-glow{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--color-foreground) 35%,transparent)}100%{box-shadow:0 0 0 14px color-mix(in oklab,var(--color-foreground) 0%,transparent)}}
 @keyframes vp-loader{to{transform:rotate(360deg)}}
 .vp-root .anim-sheet{animation:vp-sheet-up .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-down .26s cubic-bezier(.5,0,.75,0) forwards}
 .vp-root .anim-fade{animation:vp-fade .3s ease-out}
 .vp-root .anim-fade-out{animation:vp-fade-out .24s ease-in forwards}
 .vp-root .anim-pop{animation:vp-pop .6s ease-out forwards}
-.vp-root .anim-center{animation:vp-center .62s cubic-bezier(.16,1,.3,1) forwards;position:relative;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.14) inset}
-.vp-root .anim-center::after{content:'';position:absolute;inset:0;border-radius:inherit;border:1.5px solid rgba(255,255,255,.5);animation:vp-ring .62s cubic-bezier(.16,1,.3,1) forwards}
+.vp-root .anim-center{animation:vp-center .62s cubic-bezier(.16,1,.3,1) forwards;position:relative;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px color-mix(in oklab,var(--color-foreground) 14%,transparent) inset}
+.vp-root .anim-center::after{content:'';position:absolute;inset:0;border-radius:inherit;border:1.5px solid color-mix(in oklab,var(--color-foreground) 50%,transparent);animation:vp-ring .62s cubic-bezier(.16,1,.3,1) forwards}
 .vp-root .anim-push{animation:vp-push-in .32s cubic-bezier(.2,.9,.3,1) backwards}
 .vp-root .anim-push-back{animation:vp-push-back .32s cubic-bezier(.2,.9,.3,1) backwards}
 .vp-root .anim-rise{animation:vp-rise .34s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:calc(var(--i,0)*var(--d,45ms))}
@@ -78,22 +86,22 @@ const PLAYER_CSS = `
 .vp-root .anim-spin{animation:vp-spin .75s cubic-bezier(.4,0,.2,1)}
 .vp-root .anim-shake{animation:vp-shake .4s ease-in-out}
 .vp-root .anim-glow{animation:vp-glow .65s ease-out}
-.vp-root .vp-loader{width:44px;height:44px;border-radius:99px;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;animation:vp-loader .8s linear infinite}
+.vp-root .vp-loader{width:44px;height:44px;border-radius:99px;border:3px solid color-mix(in oklab,var(--color-foreground) 20%,transparent);border-top-color:var(--color-foreground);animation:vp-loader .8s linear infinite}
 @media(min-width:768px){
 .vp-root .anim-sheet{animation:vp-sheet-left .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-right .26s cubic-bezier(.5,0,.75,0) forwards}
 }
 .vp-root .vp-video{transform:translateZ(0);backface-visibility:hidden;will-change:transform;contain:paint}
 .vp-root .range{-webkit-appearance:none;appearance:none;background:transparent;height:20px;cursor:pointer}
-.vp-root .range::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.22) var(--p,0%))}
-.vp-root .range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:99px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);transition:transform .15s}
-.vp-root .range::-moz-range-track{height:4px;border-radius:99px;background:rgba(255,255,255,.22)}
-.vp-root .range::-moz-range-progress{height:4px;border-radius:99px;background:#fff}
-.vp-root .range::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:99px;background:#fff}
-.vp-root .range.thin::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,#fff var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
-.vp-root .range.thin::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6.5px;background:#fff;transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s}
-.vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px rgba(255,255,255,.18)}
-.vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:#fff}
+.vp-root .range::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:linear-gradient(to right,var(--color-foreground) var(--p,0%),color-mix(in oklab,var(--color-foreground) 22%,transparent) var(--p,0%))}
+.vp-root .range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:99px;background:var(--color-foreground);box-shadow:0 1px 4px color-mix(in oklab,var(--color-background) 40%,transparent);transition:transform .15s}
+.vp-root .range::-moz-range-track{height:4px;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 22%,transparent)}
+.vp-root .range::-moz-range-progress{height:4px;border-radius:99px;background:var(--color-foreground)}
+.vp-root .range::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:99px;background:var(--color-foreground)}
+.vp-root .range.thin::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--color-foreground) var(--p,0%),color-mix(in oklab,var(--color-foreground) 25%,transparent) var(--p,0%))}
+.vp-root .range.thin::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6.5px;background:var(--color-foreground);transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s}
+.vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px color-mix(in oklab,var(--color-foreground) 18%,transparent)}
+.vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:var(--color-foreground)}
 @media (orientation:portrait){
 .vp-root .vp-fullscreen .vp-video{inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%}
 .vp-root .vp-fullscreen .vp-center-controls{top:42%;gap:3.5rem}
@@ -160,14 +168,14 @@ const fmt = (s: number) => {
 let fsCarry = 0;
 const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 520px)";
 
-type Panel = null | "settings" | "subtitles" | "font" | "quality" | "speed" | "server";
+type Panel = null | "settings" | "subtitles" | "font" | "quality" | "speed" | "server" | "chapters";
 
 function Btn({ label, onClick, children, className = "" }: { label: string; onClick: () => void; children: ReactNode; className?: string }) {
   return (
-    <button type="button" aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className={`press grid place-items-center rounded-full text-white outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 ${className}`}>
+    <Button variant="player" type="button" aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className={`press grid place-items-center rounded-full text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring p-0 [&_svg]:size-auto ${className}`}>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -175,6 +183,7 @@ export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
   startAt?: number; title?: string | undefined;
   onPickServer: (id: string) => void; autoServer?: boolean; onFail: (at: number) => void; onNext?: (() => void) | undefined;
+  episodes?: { number: number; title?: string | null }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
 };
@@ -237,6 +246,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [show, setShow] = useState(true);
   const showRef = useRef(true); showRef.current = show;
   const [panel, setPanel] = useState<Panel>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [panelOut, setPanelOut] = useState(false);
   const [panelDir, setPanelDir] = useState<1 | -1>(1);
   const [nav, setNav] = useState(false);
@@ -384,10 +394,26 @@ export function VideoPlayer(props: VideoPlayerProps) {
   useEffect(() => { if (!panelOut) return; const t = setTimeout(() => { setPanel(null); setPanelOut(false); }, 300); return () => clearTimeout(t); }, [panelOut]);
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 650); return () => clearTimeout(t); }, [flash]);
 
+  useEffect(() => {
+    if (!panel) return;
+    const previous = document.activeElement;
+    const el = panelRef.current;
+    el?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !el) return;
+      const nodes = Array.from(el.querySelectorAll<HTMLElement>('button:not(:disabled), input, [tabindex="0"]'));
+      const first = nodes[0], last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first && last) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last && first) { event.preventDefault(); first.focus(); }
+    };
+    el?.addEventListener("keydown", trap);
+    return () => { el?.removeEventListener("keydown", trap); if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true }); };
+  }, [panel]);
+
   const openPanel = (p: Panel, dir: 1 | -1 = 1) => { setNav(panel !== null); setPanelDir(dir); setPanelOut(false); setPanel(p); poke(); };
   const closePanel = () => { if (panel) setPanelOut(true); poke(); };
 
-  const toggle = () => { const v = video.current; if (!v) return; const next = v.paused; if (next) void v.play().catch(() => {}); else v.pause(); setFlash({ k: Date.now(), side: "c", on: next }); poke(); };
+  const toggle = () => { const v = video.current; if (!v) return; if (v.paused) void v.play().catch(() => {}); else v.pause(); poke(); };
   const seek = (d: number) => { const v = video.current; if (!v) return; v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d)); setFlash({ k: Date.now(), side: d < 0 ? "l" : "r" }); poke(); };
   const setSpeed = (r: number) => { if (video.current) setPlaybackSpeed(video.current, r); speedRef.current = r; setSpeedS(r); };
   const setVolume = (x: number) => { const n = Math.max(0, Math.min(1, x)); const v = video.current; if (v) { v.volume = n; v.muted = n === 0; } setVolumeS(n); setMuted(n === 0); };
@@ -490,6 +516,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if ((t && (t.tagName === "INPUT" && (t as HTMLInputElement).type !== "range" || t.tagName === "TEXTAREA" || t.isContentEditable)) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (panel) { if (e.key === "Escape") { e.preventDefault(); closePanel(); } return; }
       if (e.key === " " || e.key === "k") { e.preventDefault(); toggle(); }
       else if (e.key === "ArrowLeft" || e.key === "j") { e.preventDefault(); seek(-10); }
       else if (e.key === "ArrowRight" || e.key === "l") { e.preventDefault(); seek(10); }
@@ -552,12 +579,10 @@ export function VideoPlayer(props: VideoPlayerProps) {
           onDoubleClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && !("ontouchstart" in window)) void toggleFs(); }} />
 
         {rotationHint && (
-          <div className="vp-rotate-hint" onPointerDown={(e) => e.stopPropagation()}>
-            <svg className="vp-rotate-phone" width="32" height="40" viewBox="0 0 32 40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <div className="vp-rotate-hint" role="status" aria-label="Gira tu dispositivo">
+            <svg className="vp-rotate-phone" width="44" height="56" viewBox="0 0 32 40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <rect x="6" y="3" width="20" height="34" rx="4" /><path d="M13 7h6M14 33h4" strokeLinecap="round" />
             </svg>
-            <span role="status" className="text-sm font-medium">Gira tu dispositivo</span>
-            <Btn label="Cerrar aviso de giro" onClick={dismissRotation} className="vp-rotate-close"><I.CloseIcon size={18} /></Btn>
           </div>
         )}
 
@@ -568,17 +593,17 @@ export function VideoPlayer(props: VideoPlayerProps) {
         )}
 
         {(waiting || !source) && !props.errorMsg && !holding && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className="flex flex-col items-center gap-3"><div className="vp-loader" />{overlayMsg && <p className="text-sm font-medium text-white/80">{overlayMsg}</p>}</div></div>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center"><div className="flex flex-col items-center gap-3"><div className="vp-loader" />{overlayMsg && <p className="text-sm font-medium text-foreground/80">{overlayMsg}</p>}</div></div>
         )}
         {props.errorMsg && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-black/70 px-4 py-3 text-sm font-medium text-white">{props.errorMsg}</p></div>
+          <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-background/70 px-4 py-3 text-sm font-medium text-foreground">{props.errorMsg}</p></div>
         )}
 
         {holding && (
-          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="flex items-center gap-2 rounded-full bg-neutral-900 px-4 py-1.5 text-sm font-semibold text-white"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
+          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="flex items-center gap-2 rounded-full bg-popover px-4 py-1.5 text-sm font-semibold text-foreground"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
         )}
         {hud && !holding && (
-          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-neutral-900/90 px-4 py-1.5 text-sm font-semibold tabular-nums text-white">{hud}</span></div>
+          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-popover px-4 py-1.5 text-sm font-semibold tabular-nums text-foreground">{hud}</span></div>
         )}
         {scrubPreview !== null && (
           <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -588,22 +613,17 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
         {flash && flash.side !== "c" && (
           <div key={flash.k} className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${flash.side === "l" ? "left-[12%]" : "right-[12%]"}`}>
-            <div className="anim-pop grid h-20 w-20 place-items-center rounded-full bg-white/20 text-white">{flash.side === "l" ? <I.Seek dir={-1} size={30} /> : <I.Seek dir={1} size={30} />}</div>
-          </div>
-        )}
-        {flash && flash.side === "c" && (
-          <div key={flash.k} className="pointer-events-none absolute inset-0 grid place-items-center">
-            <div className="anim-center grid h-20 w-20 place-items-center rounded-full bg-black/60 text-white">{flash.on ? <I.PlayIcon size={34} className="translate-x-[2px]" /> : <I.PauseIcon size={32} />}</div>
+            <div className="anim-pop grid h-20 w-20 place-items-center rounded-full bg-foreground/20 text-foreground">{flash.side === "l" ? <I.Seek dir={-1} size={30} /> : <I.Seek dir={1} size={30} />}</div>
           </div>
         )}
 
         {/* overlay */}
         <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ease-out ${visible ? "opacity-100" : "opacity-0"}`}>
-          <div className="vp-top-shade absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/70 to-transparent" />
-          <div className="vp-bottom-shade absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 to-transparent" />
+          <div className="vp-top-shade absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background/70 to-transparent" />
+          <div className="vp-bottom-shade absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background/80 to-transparent" />
 
           <div className={`vp-controls-top absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
-            <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-white drop-shadow md:text-lg" title={props.title}>{props.title ?? ""}</p>
+            <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-foreground drop-shadow md:text-lg" title={props.title}>{props.title ?? ""}</p>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
             <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{immersive ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
@@ -611,14 +631,14 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
           <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
             <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={-1} size={34} /></Btn>
-            <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
-              <span key={playing ? "pause" : "play"} className="anim-swap grid place-items-center">{playing ? <I.PauseIcon size={44} /> : <I.PlayIcon size={46} className="translate-x-[3px]" />}</span>
+            <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="vp-play-toggle h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
+              <span className="grid place-items-center">{playing ? <I.PauseIcon size={44} /> : <I.PlayIcon size={46} className="translate-x-[3px]" />}</span>
             </Btn>
             <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={1} size={34} /></Btn>
           </div>
 
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
-            <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-white md:text-sm"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
+            <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-foreground md:text-sm"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex items-center">
               <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
               <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
@@ -628,22 +648,24 @@ export function VideoPlayer(props: VideoPlayerProps) {
                 onChange={(e) => { const target = +e.target.value; previewScrub(target); if (!rangeDragging.current) finishScrub(true); }}
                 style={{ ["--p" as string]: `${pct}%` }} className="range thin relative w-full" />
             </div>
-            <div className="mt-1 flex items-center justify-between gap-1 text-white md:justify-end md:gap-8">
+            <div className="vp-actions mt-1 text-foreground">
               <LabelBtn label={`${speed}×`} active={panel === "speed"} onClick={() => openPanel("speed")}><I.SpeedIcon size={24} /></LabelBtn>
-              <LabelBtn label={muted || volume === 0 ? "Sonido" : "Silenciar"} hideText onClick={toggleMute}>
+              <LabelBtn label="Capítulos" className="vp-landscape-action" active={panel === "chapters"} disabled={!props.episodes?.length || !props.onEpisode} onClick={() => openPanel("chapters")}><I.SkipIntroIcon size={24} /></LabelBtn>
+              <LabelBtn label="Calidad" className="vp-landscape-action" active={panel === "quality"} onClick={() => openPanel("quality")}><I.QualityIcon size={24} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label={muted || volume === 0 ? "Sonido" : "Silenciar"} hideText onClick={toggleMute}>
                 <span key={muted ? "muted" : "on"} className={`grid place-items-center ${muted ? "anim-shake" : "anim-swap"}`}><I.VolumeIcon size={24} level={volLevel} /></span>
               </LabelBtn>
-              <LabelBtn label="Subtítulos" active={panel === "subtitles"} onClick={() => openPanel("subtitles")}><I.SubtitlesIcon size={24} /></LabelBtn>
-              <LabelBtn label="Servidor" active={panel === "server"} onClick={() => openPanel("server")}><I.ServerIcon size={24} /></LabelBtn>
-              <LabelBtn label="Siguiente" disabled={!props.onNext} onClick={() => props.onNext?.()}><I.NextIcon size={22} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label="Subtítulos" active={panel === "subtitles"} onClick={() => openPanel("subtitles")}><I.SubtitlesIcon size={24} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label="Servidor" active={panel === "server"} onClick={() => openPanel("server")}><I.ServerIcon size={24} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label="Siguiente" disabled={!props.onNext} onClick={() => props.onNext?.()}><I.NextIcon size={22} /></LabelBtn>
             </div>
           </div>
         </div>
 
         {panel && (
           <>
-            <div className={`${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-black/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
-            <div role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] bg-neutral-900/95 p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
+            <div className={`${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-background/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
+            <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] bg-popover p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <div className="vp-sheet-handle" aria-hidden="true" />
               <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
@@ -670,29 +692,29 @@ export function VideoPlayer(props: VideoPlayerProps) {
                   {source?.burned ? <Option label="Español" description="Integrados en el video" icon={<I.SubtitlesIcon size={21} />} active onClick={() => {}} /> : (<>
                     <Option label="Desactivados" description="Ver sin subtítulos" icon={<I.CloseIcon size={19} />} active={subIdx < 0} onClick={() => setSubIdx(-1)} i={0} />
                     {subs.map((s, j) => <Option key={s.src} label={s.label} description="Subtítulos en español" icon={<I.SubtitlesIcon size={21} />} active={subIdx === j} onClick={() => setSubIdx(j)} i={j + 1} />)}
-                    {!subs.length && <p className="rounded-2xl bg-white/5 p-4 text-sm leading-6 text-white/55">Este servidor no incluye subtítulos separados. Puedes probar otro servidor desde Ajustes.</p>}
+                    {!subs.length && <p className="rounded-2xl bg-foreground/5 p-4 text-sm leading-6 text-muted-foreground">Este servidor no incluye subtítulos separados. Puedes probar otro servidor desde Ajustes.</p>}
                   </>)}
                 </>)}
                 {panel === "font" && (<>
                   <Header t="Estilo de subtítulos" subtitle="Los cambios se ven al instante" back={() => openPanel("settings", -1)} close={closePanel} />
                   <div className="mb-3 grid grid-cols-2 gap-2">
                     {([["md", "Mediano"], ["lg", "Grande"]] as const).map(([id, l]) => (
-                      <button type="button" aria-pressed={(id === "lg") === big} key={id} onClick={() => setPref("subSize", id as never)} className={`vp-choice press rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "is-active bg-white text-neutral-950" : "bg-white/5 text-white"}`}>{l}</button>))}
+                      <Button variant="player" type="button" aria-pressed={(id === "lg") === big} key={id} onClick={() => setPref("subSize", id as never)} className={`vp-choice press rounded-full text-[15px] font-semibold ${(id === "lg") === big ? "is-active bg-foreground text-background" : "bg-foreground/5 text-foreground"}`}>{l}</Button>))}
                   </div>
-                  <div className="mb-4 grid h-24 place-items-center overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3a3f4b,#c9b48a)] px-3">
+                  <div className="mb-4 grid h-24 place-items-center overflow-hidden rounded-2xl bg-secondary px-3">
                     <span className={`rounded-lg px-3 py-1 text-center ${big ? "text-lg" : "text-sm"}`} style={subStyle}>Así se verán tus subtítulos</span>
                   </div>
                   <StyleGroup title="Sombra" value={prefs.subShadow} onPick={(v) => setPref("subShadow", v as never)} items={[["none", "Sin sombra"], ["soft", "Sutil"], ["strong", "Intensa"], ["outline", "Contorno"], ["glow", "Brillo"], ["raised", "Relieve"]]} />
                   <StyleGroup title="Fondo" value={prefs.subBox} onPick={(v) => setPref("subBox", v as never)} items={[["none", "Transparente"], ["soft", "Suave"], ["blur", "Cristal"], ["solid", "Sólido"]]} />
                   <StyleGroup title="Color" value={prefs.subHue || prefs.subColor} onPick={(v) => { if (v in SUB_COLORS) { setPref("subColor", v as never); setPref("subHue", ""); } else setPref("subHue", v); }} items={[["white", "Blanco"], ["yellow", "Amarillo"], ["cyan", "Cian"], ["lime", "Lima"], ["#FF9FCB", "Rosa"], ["#FFB347", "Naranja"], ["#C7B8FF", "Lavanda"], ["#F5E6C8", "Crema"]]} />
                   <div className="vp-quick-card mb-4">
-                    <div className="mb-1 flex items-center justify-between text-sm font-semibold text-white"><span>Tamaño preciso</span><span className="vp-value-pill">{Math.round(prefs.subScale * 100)}%</span></div>
+                    <div className="mb-1 flex items-center justify-between text-sm font-semibold text-foreground"><span>Tamaño preciso</span><span className="vp-value-pill">{Math.round(prefs.subScale * 100)}%</span></div>
                     <input type="range" min={0.8} max={1.6} step={0.05} value={prefs.subScale} onChange={(e) => setPref("subScale", Number(e.target.value))} className="range w-full" style={{ ["--p" as string]: `${((prefs.subScale - 0.8) / 0.8) * 100}%` }} aria-label="Tamaño de subtítulos" />
                   </div>
                   <StyleGroup title="Grosor" value={prefs.subWeight} onPick={(v) => setPref("subWeight", v as never)} items={[["500", "Normal"], ["700", "Negrita"], ["900", "Extra"]]} />
                   <StyleGroup title="Posición" value={prefs.subPos} onPick={(v) => setPref("subPos", v as never)} items={[["low", "Abajo"], ["high", "Más arriba"]]} />
                   <StyleGroup title="Mayúsculas" value={prefs.subCaps ? "on" : "off"} onPick={(v) => setPref("subCaps", v === "on")} items={[["off", "Normal"], ["on", "MAYÚSCULAS"]]} />
-                  <button type="button" onClick={() => { setPref("subScale", 1); setPref("subWeight", "700"); setPref("subHue", ""); setPref("subCaps", false); setPref("subColor", "white"); setPref("subShadow", "soft"); setPref("subBox", "none"); setPref("subPos", "low"); }} className="press mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white/10 text-sm font-semibold text-white"><I.ResetIcon size={18} />Restablecer estilo</button>
+                  <Button variant="player" type="button" onClick={() => { setPref("subScale", 1); setPref("subWeight", "700"); setPref("subHue", ""); setPref("subCaps", false); setPref("subColor", "white"); setPref("subShadow", "soft"); setPref("subBox", "none"); setPref("subPos", "low"); }} className="press mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground/10 text-sm font-semibold text-foreground"><I.ResetIcon size={18} />Restablecer estilo</Button>
                   <SectionLabel>Fuente</SectionLabel>
                   {SUB_FONTS.map((f, j) => <Option key={f.id} label={f.label} active={prefs.subFont === f.id} onClick={() => setPref("subFont", f.id as never)} i={j} style={{ fontFamily: f.css }} />)}
                 </>)}
@@ -700,14 +722,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
                   <Header t="Calidad de video" subtitle="Resolución de reproducción" back={() => openPanel("settings", -1)} close={closePanel} />
                   <Option label="Automática" description="Se adapta a tu conexión" icon={<I.AutoIcon size={21} />} active={level < 0} onClick={() => pickLevel(-1)} i={0} />
                   {levels.map((l, j) => <Option key={l.id} label={l.label} description="Resolución fija" icon={<I.QualityIcon size={21} />} active={level === l.id} onClick={() => pickLevel(l.id)} i={j + 1} />)}
-                  {!levels.length && <p className="mt-3 rounded-2xl bg-white/5 p-4 text-sm leading-6 text-white/55">Este servidor entrega una sola calidad. La reproducción seguirá funcionando con la mejor versión disponible.</p>}
+                  {!levels.length && <p className="mt-3 rounded-2xl bg-foreground/5 p-4 text-sm leading-6 text-muted-foreground">Este servidor entrega una sola calidad. La reproducción seguirá funcionando con la mejor versión disponible.</p>}
                 </>)}
                 {panel === "speed" && (<>
                   <Header t="Velocidad" subtitle={`Reproduciendo a ${speed}×`} back={() => openPanel("settings", -1)} close={closePanel} />
                   <div className="vp-speed-grid">
-                    {SPEEDS.map((s) => <button type="button" aria-pressed={speed === s} key={s} onClick={() => setSpeed(s)} className={`vp-speed-option press ${speed === s ? "is-active" : ""}`}>{s === 1 ? "Normal" : `${s}×`}</button>)}
+                    {SPEEDS.map((s) => <Button variant="player" type="button" aria-pressed={speed === s} key={s} onClick={() => setSpeed(s)} className={`vp-speed-option press ${speed === s ? "is-active" : ""}`}>{s === 1 ? "Normal" : `${s}×`}</Button>)}
                   </div>
-                  <p className="mt-4 px-2 text-center text-xs leading-5 text-white/45">También puedes mantener presionado el video para reproducir temporalmente a 2×.</p>
+                  <p className="mt-4 px-2 text-center text-xs leading-5 text-muted-foreground">También puedes mantener presionado el video para reproducir temporalmente a 2×.</p>
+                </>)}
+                {panel === "chapters" && (<>
+                  <Header t="Capítulos" back={() => openPanel("settings", -1)} close={closePanel} />
+                  <div className="vp-chapters">{props.episodes?.map((ep) => <Button variant="player" className="vp-chapter" key={ep.number} aria-current={ep.number === props.episode ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} title={ep.title ?? `Capítulo ${ep.number}`} onClick={() => { if (ep.number !== props.episode) props.onEpisode?.(ep.number); closePanel(); }}>{ep.number}</Button>)}</div>
                 </>)}
                 {panel === "server" && (<>
                   <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu elección se recuerda"} back={() => openPanel("settings", -1)} close={closePanel} />
@@ -746,10 +772,10 @@ function subtitleStyle(p: { subColor: string; subShadow: string; subBox: string;
 function StyleGroup({ title, value, items, onPick }: { title: string; value: string; items: [string, string][]; onPick: (v: string) => void }) {
   return (
     <div className="mb-4">
-      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-white/45">{title}</p>
+      <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
       <div className="flex flex-wrap gap-2">
         {items.map(([id, l]) => (
-          <button type="button" aria-pressed={value === id} key={id} onClick={() => onPick(id)} className={`vp-choice press rounded-full text-sm font-semibold ${value === id ? "is-active bg-white text-neutral-950" : "bg-white/5 text-white"}`}>{l}</button>))}
+          <Button variant="player" type="button" aria-pressed={value === id} key={id} onClick={() => onPick(id)} className={`vp-choice press rounded-full text-sm font-semibold ${value === id ? "is-active bg-foreground text-background" : "bg-foreground/5 text-foreground"}`}>{l}</Button>))}
       </div>
     </div>
   );
@@ -757,12 +783,12 @@ function StyleGroup({ title, value, items, onPick }: { title: string; value: str
 function Header({ t, subtitle, back, close }: { t: string; subtitle?: string; back?: () => void; close: () => void }) {
   return (
     <div className="vp-panel-header flex items-center gap-2">
-      {back && <button type="button" aria-label="Atrás" onClick={back} className="press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/10"><I.ChevronLeftIcon size={22} /></button>}
+      {back && <Button variant="player" type="button" aria-label="Atrás" onClick={back} className="press -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-foreground/10"><I.ChevronLeftIcon size={22} /></Button>}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-[1.25rem] font-bold tracking-tight text-white">{t}</h3>
-        {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-white/45">{subtitle}</p>}
+        <h3 className="truncate text-[1.25rem] font-bold tracking-tight text-foreground">{t}</h3>
+        {subtitle && <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground">{subtitle}</p>}
       </div>
-      <button type="button" aria-label="Cerrar" onClick={close} className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-white"><I.CloseIcon size={17} /></button>
+      <Button variant="player" type="button" aria-label="Cerrar" onClick={close} className="press grid h-10 w-10 shrink-0 place-items-center rounded-full bg-foreground/10 text-foreground"><I.CloseIcon size={17} /></Button>
     </div>
   );
 }
@@ -771,54 +797,54 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 function Row({ icon, label, value, onClick, i = 0 }: { icon: ReactNode; label: string; value?: string; onClick: () => void; i?: number }) {
   return (
-    <button type="button" onClick={onClick} style={{ ["--i" as string]: String(i) }} className="vp-row press anim-rise flex w-full items-center gap-3 text-left text-white">
+    <Button variant="player" type="button" onClick={onClick} style={{ ["--i" as string]: String(i) }} className="vp-row press anim-rise flex w-full items-center gap-3 text-left text-foreground">
       <span className="vp-icon-tile">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold">{label}</span>
-        {value && <span className="mt-1 block truncate text-[13px] font-medium text-white/45">{value}</span>}
+        {value && <span className="mt-1 block truncate text-[13px] font-medium text-muted-foreground">{value}</span>}
       </span>
-      <I.ChevronRightIcon size={17} className="shrink-0 text-white/35" />
-    </button>
+      <I.ChevronRightIcon size={17} className="shrink-0 text-muted-foreground" />
+    </Button>
   );
 }
 function Option({ label, description, icon, active, onClick, i = 0, style }: { label: string; description?: string; icon?: ReactNode; active: boolean; onClick: () => void; i?: number; style?: CSSProperties }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick} style={{ ...style, ["--i" as string]: String(i) }} className={`vp-option press anim-rise flex w-full items-center text-left text-white ${active ? "is-active" : ""}`}>
+    <Button variant="player" type="button" aria-pressed={active} onClick={onClick} style={{ ...style, ["--i" as string]: String(i) }} className={`vp-option press anim-rise flex w-full items-center text-left text-foreground ${active ? "is-active" : ""}`}>
       {icon && <span className="vp-icon-tile mr-3">{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold">{label}</span>
-        {description && <span className="mt-0.5 block truncate text-xs font-medium text-white/45">{description}</span>}
+        {description && <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">{description}</span>}
       </span>
       <span className={`vp-option-check ${active ? "anim-check" : ""}`}>{active && <I.CheckIcon size={15} />}</span>
-    </button>
+    </Button>
   );
 }
 function SwitchRow({ icon, label, description, checked, onChange }: { icon: ReactNode; label: string; description: string; checked: boolean; onChange: () => void }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={onChange} className="vp-switch-row press">
+    <Button variant="player" type="button" role="switch" aria-checked={checked} onClick={onChange} className="vp-switch-row press">
       <span className="vp-icon-tile">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{label}</span><span className="mt-1 block text-xs font-medium text-white/45">{description}</span></span>
+      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{label}</span><span className="mt-1 block text-xs font-medium text-muted-foreground">{description}</span></span>
       <span className="vp-switch" data-on={checked} aria-hidden="true" />
-    </button>
+    </Button>
   );
 }
 function QuickSlider({ icon, label, value, display, min, max, step, onChange, onIconClick }: { icon: ReactNode; label: string; value: number; display: string; min: number; max: number; step: number; onChange: (value: number) => void; onIconClick?: () => void }) {
   return (
     <div className="vp-quick-card">
       <div className="flex items-center gap-3">
-        <button type="button" aria-label={label} onClick={onIconClick} className="vp-icon-tile press">{icon}</button>
-        <span className="flex-1 text-sm font-semibold text-white">{label}</span>
+        <Button variant="player" type="button" aria-label={label} onClick={onIconClick} className="vp-icon-tile press">{icon}</Button>
+        <span className="flex-1 text-sm font-semibold text-foreground">{label}</span>
         <span className="vp-value-pill">{display}</span>
       </div>
       <input aria-label={label} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} style={{ ["--p" as string]: `${((value - min) / (max - min)) * 100}%` }} className="range mt-2 w-full" />
     </div>
   );
 }
-function LabelBtn({ label, children, onClick, disabled, hideText, active }: { label: string; children: ReactNode; onClick: () => void; disabled?: boolean; hideText?: boolean; active?: boolean }) {
+function LabelBtn({ label, children, onClick, disabled, hideText, active, className = "" }: { className?: string; label: string; children: ReactNode; onClick: () => void; disabled?: boolean; hideText?: boolean; active?: boolean }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} disabled={disabled}
-      className={`press flex h-10 items-center gap-2 rounded-full px-1.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10 md:text-base ${active ? "anim-glow bg-white/15" : ""} ${disabled ? "opacity-40" : ""}`}>
+    <Button variant="player" type="button" title={label} aria-label={label} onClick={onClick} disabled={disabled}
+      className={`press flex h-10 items-center gap-2 rounded-full px-1.5 text-sm font-semibold text-foreground transition-colors duration-200 hover:bg-accent [&_svg]:size-auto md:text-base ${className} ${active ? "bg-accent" : ""} ${disabled ? "opacity-40" : ""}`}>
       {children}{!hideText && <span className="hidden sm:inline">{label}</span>}
-    </button>
+    </Button>
   );
 }

@@ -1,14 +1,15 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, House, Monitor, AlertCircle } from "@/components/app-icons";
 import { AxError, Skel } from "@/components/animex-ui";
 import { animeQuery, AnimexError, embedUrl, pickEmbed, streamQuery, type Embed } from "@/lib/animex";
 import { recordProgress } from "@/lib/animex-store";
 import { getNativeStream, type NativeSource } from "@/lib/animex.functions";
 import { readPrefs, setPref, usePrefs } from "@/lib/prefs";
-import { resolveAniPm, resolveDesu } from "@/lib/external-servers";
+import { isAvailableServer, rememberedServer } from "@/lib/player-servers";
+import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ZenServer, type ZenSource } from "@/components/zen-player";
 import { VideoPlayer } from "@/components/video-player";
@@ -70,7 +71,7 @@ function EpisodePage() {
 
       <div className="ax-stage">
         {prefs.player !== "web"
-          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} preferred={prefs.server} onNext={next ? () => go(next.number) : undefined} onEnded={() => next && prefs.autoNext && go(next.number)} />
+          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} episodes={epList} onEpisode={go} preferred={prefs.server} onNext={next ? () => go(next.number) : undefined} onEnded={() => next && prefs.autoNext && go(next.number)} />
           : prefs.playerMode === "native"
           ? (stream.isPending ? <Skel className="ax-skel-video" /> :
             noSources ? <Unavailable /> :
@@ -78,7 +79,6 @@ function EpisodePage() {
             !stream.data.embeds.length ? <Unavailable /> :
             <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />)
           // The web player starts loading immediately; server list arrives in parallel.
-          // Desu and ani.pm stay available as backups even when AnimeX has no sources.
           : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} primaryMissing={noSources || (stream.isSuccess && !stream.data.embeds.length)} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} titlePending={anime.isPending} preferred={prefs.server} />}
       </div>
 
@@ -125,117 +125,50 @@ function ServerChips({ items, current, onPick }: { items: { id: string; label: s
   );
 }
 
-type Ext = "desu" | "anipm";
-const EXT_CHIPS: { id: Ext; label: string }[] = [{ id: "desu", label: "DESU" }, { id: "anipm", label: "ANI.PM (OFICIAL)" }];
-const EXT_MSG: Record<Ext, string> = {
-  desu: "El servidor Desu no está disponible para este capítulo. Por favor selecciona otro servidor.",
-  anipm: "Este capítulo no está disponible en el servidor ani.pm. Por favor selecciona otro servidor.",
-};
-
-function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, episode, title, titlePending, preferred }: { embeds: Embed[] | undefined; loadingServers: boolean; primaryMissing: boolean; slug: string; anilistId: number; episode: number; title: string; titlePending: boolean; preferred: string }) {
-  // null = let the API pick its default server, so the video can start before the server list is known.
+function EmbedPlayer({ embeds, loadingServers, primaryMissing, slug, anilistId, episode, preferred }: { embeds: Embed[] | undefined; loadingServers: boolean; primaryMissing: boolean; slug: string; anilistId: number; episode: number; title: string; titlePending: boolean; preferred: string }) {
   const [choice, setChoice] = useState<{ provider: string; lang: string } | null>(null);
-  // Backup servers; choosing an AnimeX chip again clears this and restores the previous video.
-  // Desu is the default server; if it has nothing, fall back automatically (AnimeX, then ani.pm).
-  const [ext, setExt] = useState<Ext | null>("desu");
-  const [auto, setAuto] = useState(true);
-  const [extLang, setExtLang] = useState<"sub" | "dub">("sub");
-  const extQ = useQuery({
-    queryKey: ["ext-server", ext, slug, anilistId, episode],
-    queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
-    enabled: ext !== null,
-    staleTime: 3 * 60_000,
-    retry: false,
-  });
-  // The title-based lookup needs the anime name; retry once when it arrives, without reloading a working video.
-  const triedTitle = useRef(title !== "");
   useEffect(() => {
-    if (title && !triedTitle.current) { triedTitle.current = true; if (extQ.isError) void extQ.refetch(); }
-  }, [title, extQ]);
-  useEffect(() => {
-    if (!auto || !extQ.isError || extQ.isFetching || (!triedTitle.current && titlePending)) return;
-    if (ext === "desu" && !primaryMissing && !loadingServers) { setAuto(false); setExt(null); }
-    else if (ext === "desu" && primaryMissing) setExt("anipm");
-    else if (ext === "anipm") setAuto(false);
-  }, [auto, ext, extQ.isError, extQ.isFetching, titlePending, primaryMissing, loadingServers]);
-  const list = embeds ?? [];
+    const saved = readPrefs().webServer;
+    if (saved && isAvailableServer(saved)) {
+      const [provider, lang] = saved.split(":");
+      if (provider && lang) setChoice({ provider, lang });
+    }
+  }, []);
+  const list = (embeds ?? []).filter((e) => isAvailableServer(e.providerId));
   const langs = [...new Set(list.map((e) => e.language))];
-  // Before the user picks, the iframe shows the API default server — highlight that one.
-  const apiDefault = list.find((e) => e.default) ?? list[0];
-  const lang = choice?.lang ?? apiDefault?.language ?? "";
-  const provider = choice?.provider ?? apiDefault?.providerId ?? "";
+  const selected = list.find((e) => e.providerId === choice?.provider && e.language === choice.lang);
+  const apiDefault = selected ?? list.find((e) => e.default) ?? list[0];
+  const lang = apiDefault?.language ?? choice?.lang ?? "sub";
+  const provider = apiDefault?.providerId ?? choice?.provider ?? "";
   const pool = list.filter((e) => e.language === lang);
-  // Keep the first iframe URL stable (no reload when the server list arrives), unless the user picks another.
-  const [initial] = useState(() => embedUrl(slug, anilistId, episode));
-  const src = choice ? embedUrl(slug, anilistId, episode, choice.provider, choice.lang) : initial;
-  const pickLang = (l: string) => { setAuto(false); setExt(null); setChoice({ lang: l, provider: pickEmbed(list, preferred, l)?.providerId ?? provider }); };
-  const pickChip = (id: string) => {
-    setAuto(false);
-    if (id === "desu" || id === "anipm") { setExt(id); setExtLang("sub"); return; }
-    setExt(null);
-    setChoice({ provider: id, lang });
-  };
-
-  const extTracks = extQ.data?.tracks ?? [];
-  const extTrack = extTracks.find((t) => t.lang === extLang) ?? extTracks[0];
-  const chips = [...(primaryMissing ? [] : pool.map((e) => ({ id: e.providerId, label: e.name.toUpperCase() }))), ...EXT_CHIPS];
-  const current = ext ?? (primaryMissing ? "" : provider);
-
-  let frame: ReactNode;
-  if (ext) {
-    frame = extQ.isError && !extQ.isFetching && !auto ? (
-      <div className="ax-stage-msg ax-unavailable">
-        <AlertCircle aria-hidden="true" />
-        <strong>Servidor no disponible</strong>
-        <p>{EXT_MSG[ext]}</p>
-        {!primaryMissing && <button type="button" className="ax-ext-back" onClick={() => setExt(null)}>Volver al servidor anterior</button>}
-      </div>
-    ) : extTrack ? (
-      <iframe key={extTrack.url} src={extTrack.url} title="Reproductor" allow={extQ.data?.allow} allowFullScreen />
-    ) : <Skel className="ax-skel-video" />;
-  } else if (primaryMissing) {
-    frame = <Unavailable />;
-  } else {
-    frame = <iframe key={src} src={src} title="Reproductor" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="no-referrer" />;
-  }
-
-  return (
-    <>
-      <div className="ax-frame">{frame}</div>
-      <div className="ax-controls">
-        {ext ? (
-          extTracks.length > 1 && (
-            <div className="ax-seg ax-seg-sm">
-              {extTracks.map((t) => <button key={t.lang} type="button" data-on={t.lang === extTrack?.lang} onClick={() => setExtLang(t.lang)}>{LANG_LABEL[t.lang]}</button>)}
-            </div>
-          )
-        ) : !loadingServers && !primaryMissing && langs.length > 1 && (
-          <div className="ax-seg ax-seg-sm">
-            {langs.map((l) => <button key={l} type="button" data-on={l === lang} onClick={() => pickLang(l)}>{LANG_LABEL[l] ?? l}</button>)}
-          </div>
-        )}
-        {loadingServers && !ext && <Skel className="ax-skel-line" />}
-        <ServerChips items={loadingServers ? EXT_CHIPS : chips} current={current} onPick={pickChip} />
-      </div>
-    </>
-  );
+  const src = choice && (loadingServers || selected) ? embedUrl(slug, anilistId, episode, choice.provider, choice.lang) : embedUrl(slug, anilistId, episode);
+  const pick = (provider: string, lang: string) => { setChoice({ provider, lang }); setPref("webServer", `${provider}:${lang}`); };
+  return <>
+    <div className="ax-frame">{primaryMissing ? <Unavailable /> : <iframe src={src} title="Reproductor" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="no-referrer" />}</div>
+    <div className="ax-controls">
+      {!loadingServers && langs.length > 1 && <div className="ax-seg ax-seg-sm">{langs.map((l) => <Button variant="ghost" key={l} data-on={l === lang} onClick={() => pick(pickEmbed(list, preferred, l)?.providerId ?? provider, l)}>{LANG_LABEL[l] ?? l}</Button>)}</div>}
+      {loadingServers ? <Skel className="ax-skel-line" /> : <ServerChips items={pool.map((e) => ({ id: e.providerId, label: e.name.toUpperCase() }))} current={provider} onPick={(id) => pick(id, lang)} />}
+    </div>
+  </>;
 }
 
 function NativePlayer({ slug, anilistId, episode, title, cover, preferred, onEnded }: { slug: string; anilistId: number; episode: number; title: string; cover: string; preferred: string; onEnded: () => void }) {
   const fetchNative = useServerFn(getNativeStream);
   const q = useQuery({ queryKey: ["animex", "native", slug, anilistId, episode], queryFn: () => fetchNative({ data: { slug, anilistId, episode } }), staleTime: 4 * 60_000, retry: 1 });
   const [pick, setPick] = useState<string | null>(null);
+  useEffect(() => { setPick(rememberedServer(readPrefs().serverPick, readPrefs().lastServer)); }, []);
   if (q.isPending) return <Skel className="ax-skel-video" />;
   if (q.isError) return <div className="ax-stage-msg"><AxError error={q.error} onRetry={() => q.refetch()} /></div>;
   if (!q.data.ok) return q.data.reason === "no-sources" ? <Unavailable /> : <div className="ax-stage-msg"><AxError error={new Error(q.data.message)} onRetry={() => q.refetch()} /></div>;
-  const sources = q.data.sources;
+  const sources = q.data.sources.filter((s) => isAvailableServer(s.provider));
   const id = (s: NativeSource) => `${s.provider}:${s.language}`;
-  const cur = sources.find((s) => id(s) === pick) ?? sources.find((s) => s.provider.toLowerCase() === preferred) ?? sources[0]!;
+  const cur = sources.find((s) => id(s) === pick) ?? sources.find((s) => s.provider.toLowerCase() === preferred) ?? sources[0];
+  if (!cur) return <Unavailable />;
   return (
     <>
       <NativeVideo key={id(cur)} source={cur} poster={cover} onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })} onEnded={onEnded} />
       <div className="ax-controls">
-        <ServerChips items={sources.map((s) => ({ id: id(s), label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "DUB" : "SUB"}` }))} current={id(cur)} onPick={setPick} />
+        <ServerChips items={sources.map((s) => ({ id: id(s), label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "DUB" : "SUB"}` }))} current={id(cur)} onPick={(id) => { setPick(id); setPref("serverPick", id); setPref("lastServer", id); }} />
       </div>
     </>
   );
@@ -306,12 +239,18 @@ function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
  * then LatamAnime. A server that lacks the episode or fails
  * mid-playback is skipped automatically, resuming at the same second.
  */
-function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
+function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onEpisode, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; episodes: { number: number; title?: string | null }[]; onEpisode: (episode: number) => void; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
   const qc = useQueryClient();
   const [pick, setPick] = useState<string | null>(null);
   // Server the user fixed manually; it carries over to the next episodes ("" = automatic cascade).
   const [sticky, setSticky] = useState("");
-  useEffect(() => { const saved = readPrefs().serverPick; if (saved) { setSticky(saved); setPick(saved); } }, []);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const prefs = readPrefs();
+    setSticky(isAvailableServer(prefs.serverPick) ? prefs.serverPick : "");
+    setPick(rememberedServer(prefs.serverPick, prefs.lastServer));
+    setRestored(true);
+  }, []);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
@@ -355,9 +294,11 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     { key: "animes", name: "AnimeAV1", sources: animesSrcs, state: animesState },
     { key: "latam", name: "LatamAnime", sources: latSrcs, state: latState },
   ];
-  const { current, waiting } = chooseSource(tiers, { pick, failed, slow, preferred });
+  const result = chooseSource(tiers, { pick, failed, slow, preferred });
+  const current = restored ? result.current : null;
+  const waiting = result.waiting;
   // Lock in whatever started playing, so a slow AnimeX answer arriving later does not interrupt the backup.
-  useEffect(() => { if (current && current.id !== pick) setPick(current.id); }, [current?.id, pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (current) { if (current.id !== pick) setPick(current.id); setPref("lastServer", current.id); } }, [current?.id, pick]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep the same object while id/src are unchanged so re-renders never reload the video.
   const stableRef = useRef<ZenSource | null>(null);
   if (!current || !stableRef.current || stableRef.current.id !== current.id || stableRef.current.src !== current.src) stableRef.current = current;
@@ -369,7 +310,6 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     ...placeholder(tiers[1]!, TIO).map((s) => ({ ...s, label: s.id === TIO ? "TioAnime (YourUpload)" : s.label })),
     ...placeholder(tiers[2]!, "animes:auto"),
     ...placeholder(tiers[3]!, "latam:sub"),
-    { id: "desu", label: "Desu", lang: "sub" }, { id: "anipm", label: "ani.pm (Oficial)", lang: "sub" },
   ];
   // Exact opening timestamps from AniSkip (community data, keyed by AniList id + episode).
   const skipQ = useQuery({
@@ -387,12 +327,6 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
       return op && op.endTime > op.startTime ? { start: Math.max(0, op.startTime), end: op.endTime } : null;
     },
   });
-  const [ext, setExt] = useState<Ext | null>(null);
-  const extQ = useQuery({
-    queryKey: ["ext-server", ext, slug, anilistId, episode],
-    queryFn: () => (ext === "desu" ? resolveDesu(slug, episode, title) : resolveAniPm(anilistId, episode, title)),
-    enabled: ext !== null, staleTime: 3 * 60_000, retry: false,
-  });
   const allOut = !source && tiers.every((t) => t.state === "out");
   const errorMsg = allOut ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
@@ -406,9 +340,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
     setPick(null);
   };
   const onPick = (id: string) => {
-    if (id === "desu" || id === "anipm") { setExt(id); return; }
-    setExt(null);
-    if (id === "auto") { setSticky(""); setPref("serverPick", ""); setFailed(new Set()); setPick(null); return; }
+    if (!isAvailableServer(id)) return;
+    if (id === "auto") { setSticky(""); setPref("serverPick", ""); setPref("lastServer", ""); setFailed(new Set()); setPick(null); return; }
     if (!id.endsWith(":auto")) { setSticky(id); setPref("serverPick", id); }
     if (id === source?.id) return;
     const el = document.querySelector<HTMLVideoElement>(".vp-video");
@@ -418,26 +351,11 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, preferred, on
   };
   const warmNext = () => { if (nextEp) { void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
 
-  if (ext) {
-    const track = extQ.data?.tracks[0];
-    return (
-      <>
-        <div className="ax-frame">
-          {extQ.isError ? <div className="ax-stage-msg ax-unavailable"><AlertCircle aria-hidden="true" /><strong>Servidor no disponible</strong><p>{EXT_MSG[ext]}</p></div>
-            : track ? <iframe key={track.url} src={track.url} title="Reproductor" allow={extQ.data?.allow} allowFullScreen />
-            : <Skel className="ax-skel-video" />}
-        </div>
-        <div className="ax-controls">
-          <ServerChips items={[{ id: "zen", label: "ANIMEX" }, ...EXT_CHIPS]} current={ext} onPick={(id) => setExt(id === "zen" ? null : (id as Ext))} />
-        </div>
-      </>
-    );
-  }
 
   return (
     <div className="ax-frame ax-frame-zen">
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`}
-        source={source} servers={servers} poster={cover} startAt={at}
+        source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} poster={cover} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
         onPickServer={onPick} autoServer={!sticky} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}

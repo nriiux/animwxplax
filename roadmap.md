@@ -1,12 +1,7 @@
 # Tasks
-- [ ] Preserve natural voice pitch at x2 without pause/seek; verify speed changes and gesture restoration.
-- [ ] Add a dismissible portrait rotation hint, automatic landscape immersion and a reliable exit; verify mobile and desktop.
-- [x] Keep player controls visible 3 seconds in both orientations, hide instantly on a light tap, and scrub from the lower half on release.
-- [x] Align player title, PiP, settings and fullscreen controls; prioritize AnimES while preserving manual selection and backups.
-- [x] Replace Fuentes with Analist cards for all catalog series and real emission metadata.
-- [x] Automatically stagger confirmed release scans, preserve manual scheduling and verify the flow.
-- [ ] Correct profile/banner playback and uniform GitHub/VS Code icons.
-- [x] Research confirmed airing schedules weekly and match catalog titles safely.
-- [x] Persist bounded per-series scans, retries, concurrency locks and execution history.
-- [x] Show schedule, source health and results in Admin; preserve manual scans.
-- [ ] Verify published changes after the owner publishes; preview search/research/manual scan verified against real catalog.
+- [x] Simplify rotation hint and Play/Pause visuals; improve landscape settings and add Chapters/Quality shortcuts.
+- [x] Remove Desu/ani.pm and remember the last working server across episodes with automatic fallback.
+- [x] Prefer real anime banners for latest episodes and refine the weekly emission agenda.
+- [x] Replace landscape bottom navigation with accessible side navigation; verify phone/desktop layouts and controlled player flows (28 unit tests and browser checks).
+- [ ] Verify real episode streaming on iPhone (tested providers returned no sources for mofusand 48 and ONE PIECE 1; controlled MP4 flow passed).
+- [ ] Verify published changes after the owner publishes (waiting for publication).

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { VideoShell } from "@/components/video-shell";
 import { ChevronRight, Info, Play } from "@/components/app-icons";
 import { AxError, AxRow, Cover, PosterCard, PullIndicator, Skel, SkelRow, usePullToRefresh } from "@/components/animex-ui";
-import { latestQuery, listQuery, STATUS_LABEL, type MediaItem } from "@/lib/animex";
+import { latestEpisodeImage, latestQuery, listQuery, STATUS_LABEL, type MediaItem } from "@/lib/animex";
 
 const DESC = "AniVell is a modern anime platform crafted by Marlon, built with a clean design, smooth experience, and a passion for discovering great stories.";
 
@@ -16,10 +16,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "AniVell" },
       { property: "og:description", content: DESC },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://animexwo.vercel.app/" },
-      { property: "og:image", content: "https://animexwo.vercel.app/og-cover.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: "https://animexwo.vercel.app/og-cover.jpg" },
     ],
   }),
   component: Index,
@@ -99,12 +96,7 @@ function LatestRow() {
           {q.data.map((e) => (
             <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card">
               <span className="ax-ep-thumb">
-                {e.banner ? <Cover src={e.banner} fallback={e.hdCover || e.cover} alt="" /> : (
-                  <>
-                    <span className="ax-ep-blur" aria-hidden="true" style={{ backgroundImage: `url("${e.hdCover || e.cover}")` }} />
-                    <Cover src={e.hdCover || e.thumbnail || e.cover} fallback={e.cover} alt="" />
-                  </>
-                )}
+                <Cover src={latestEpisodeImage(e)} fallback={e.thumbnail || e.hdCover || e.cover} alt="" />
                 <span className="ax-ep-play"><Play fill="currentColor" strokeWidth={0} /></span>
                 <span className="ax-ep-badges">
                   {e.hasSub && <b>SUB</b>}

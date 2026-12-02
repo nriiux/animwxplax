@@ -3,6 +3,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { AnimeGrid, AxError, Cover, LoadMore, Skel, SkelGrid } from "@/components/animex-ui";
+import { Button } from "@/components/ui/button";
+import { Clock3, CalendarDays, ChevronRight } from "lucide-react";
 import { filterInfinite, scheduleQuery, type ScheduleDay } from "@/lib/animex";
 
 export const Route = createFileRoute("/emision")({
@@ -111,17 +113,18 @@ function WeeklySchedule() {
     }),
   })).filter((g) => g.list.length);
   const dayDate = week?.[DAYS.indexOf(day)];
-  const range = week ? `${week[0]!.getDate()} ${monthFmt(week[0]!)} – ${week[6]!.getDate()} ${monthFmt(week[6]!)}` : "";
+  const first = week?.[0], last = week?.[6];
+  const range = first && last ? `${first.getDate()} ${monthFmt(first)} – ${last.getDate()} ${monthFmt(last)}` : "";
 
   return (
     <section className="ax-section em-sched">
       <div className="em-head">
         <div>
-          <h2 className="home-row-title">Horario semanal</h2>
+          <h2 className="home-row-title em-title"><CalendarDays aria-hidden="true" />Horario semanal</h2>
           <p className="em-sub">{range ? `Semana del ${range}` : "\u00a0"}{total ? ` · ${total} estrenos` : ""}</p>
         </div>
         {picked && picked !== today && today && (
-          <button type="button" className="em-today" onClick={() => setPicked(null)}>Hoy</button>
+          <Button variant="ghost" type="button" className="em-today" onClick={() => setPicked(null)}>Hoy</Button>
         )}
       </div>
 
@@ -129,20 +132,25 @@ function WeeklySchedule() {
         {DAYS.map((d, i) => {
           const n = byDay.get(d)?.length ?? 0;
           return (
-            <button key={d} type="button" role="tab" aria-selected={d === day} data-on={d === day} data-today={d === today} onClick={() => setPicked(d)}>
-              <span className="em-day-name">{d === today ? "Hoy" : DAY_ES[d]!.slice(0, 3)}</span>
-              <span className="em-day-num">{week ? week[i]!.getDate() : "\u00a0"}</span>
+            <Button variant="ghost" key={d} type="button" role="tab" id={`em-tab-${d}`} aria-controls="em-agenda" aria-selected={d === day} onKeyDown={(e) => { const offset = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!offset) return; e.preventDefault(); const target = DAYS[(i + offset + 7) % 7]; if (target) { setPicked(target); document.getElementById(`em-tab-${target}`)?.focus(); } }} data-on={d === day} data-today={d === today} onClick={() => setPicked(d)}>
+              <span className="em-day-name">{d === today ? "Hoy" : (DAY_ES[d] ?? d).slice(0, 3)}</span>
+              <span className="em-day-num">{week?.[i] ? week[i]?.getDate() : "\u00a0"}</span>
               <span className="em-day-count" aria-label={`${n} estrenos`}>{q.isPending ? "\u00a0" : n}</span>
-            </button>
+            </Button>
           );
         })}
       </div>
 
+      <div className="em-agenda-summary">
+        <span><Clock3 aria-hidden="true" />{now == null ? "Hora local" : Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll("_", " ")}</span>
+        {nextId && <span className="em-next-summary">Próximo · {timeFmt(nextId.airingAt)}</span>}
+      </div>
       <div className="em-day-title">
         <strong>{DAY_ES[day]}{dayDate ? ` ${dayDate.getDate()} de ${dayDate.toLocaleDateString("es-HN", { month: "long" })}` : ""}</strong>
         {!q.isPending && !q.isError && <span>{items.length} {items.length === 1 ? "episodio" : "episodios"}</span>}
       </div>
 
+      <div id="em-agenda" role="tabpanel" aria-labelledby={`em-tab-${day}`}>
       {q.isPending ? (
         <div className="em-list">{Array.from({ length: 4 }, (_, i) => <Skel key={i} className="em-skel" />)}</div>
       ) : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : groups.length ? (
@@ -165,13 +173,15 @@ function WeeklySchedule() {
                         {status && <em data-tone={aired ? "muted" : isNext || status === "Estrenando" ? "live" : "soon"}>{isNext ? `Siguiente · ${status}` : status}</em>}
                       </span>
                     </span>
+                    <ChevronRight className="em-card-arrow" aria-hidden="true" />
                   </Link>
                 );
               })}
             </div>
           </div>
         ))
-      ) : <p className="catalog-note em-empty">Sin estrenos programados para el {DAY_ES[day]!.toLowerCase()}.</p>}
+      ) : <p className="catalog-note em-empty">Sin estrenos programados para el {(DAY_ES[day] ?? day).toLowerCase()}.</p>}
+      </div>
     </section>
   );
 }
@@ -193,7 +203,7 @@ function AiringNow() {
       </div>
       <div className="em-sorts" role="tablist" aria-label="Ordenar">
         {SORTS.map((s) => (
-          <button key={s.value} type="button" role="tab" aria-selected={s.value === sort} data-on={s.value === sort} onClick={() => setSort(s.value)}>{s.label}</button>
+          <Button variant="ghost" key={s.value} type="button" role="tab" aria-selected={s.value === sort} data-on={s.value === sort} onClick={() => setSort(s.value)}>{s.label}</Button>
         ))}
       </div>
       {q.isPending ? <SkelGrid /> : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : (
