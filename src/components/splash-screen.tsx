@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { ClientOnly } from "@tanstack/react-router";
 import { ArrowRight, Bell, House, Instagram, LayoutGrid, X } from "@/components/app-icons";
 import girl from "@/assets/splash-girl.png";
 
 const IG = "https://www.instagram.com/nryukx?stkn=MTBxcml3dHR6OXJsaA%3D%3D&utm_source=qr";
+const SplashMascot = lazy(() => import("@/components/splash-mascot"));
 const SEEN_KEY = "anivell:splash-seen";
 
 export function SplashScreen() {
   const [phase, setPhase] = useState<"show" | "hide" | "gone">("show");
   const [terms, setTerms] = useState(false);
+  const [glow, setGlow] = useState(false);
+  const onPoint = useCallback((on: boolean) => setGlow(on), []);
   // Show the welcome screen only once per browser session, so reloads don't block the app.
   useEffect(() => {
     try { if (sessionStorage.getItem(SEEN_KEY)) setPhase("gone"); } catch { /* storage blocked */ }
@@ -23,6 +27,7 @@ export function SplashScreen() {
       <div className="splash-glow" />
       <img src={girl} alt="" className="splash-girl" />
       <div className="splash-fade" />
+      <ClientOnly fallback={null}><Suspense fallback={null}><SplashMascot onPoint={onPoint} /></Suspense></ClientOnly>
       <a href={IG} target="_blank" rel="noreferrer" aria-label="Instagram" className="splash-ig">
         <Instagram strokeWidth={2.2} />
       </a>
@@ -39,7 +44,7 @@ export function SplashScreen() {
           <div><LayoutGrid strokeWidth={2.4} /><small>Series</small></div>
           <div><Bell strokeWidth={2.4} /><small>Alerts</small></div>
         </div>
-        <button className="splash-enter" onClick={close}>
+        <button className={`splash-enter ${glow ? "splash-enter-glow" : ""}`} onClick={close}>
           <span>Enter</span><ArrowRight strokeWidth={2.4} />
         </button>
         <p className="splash-legal">By entering you agree to the <button type="button" onClick={() => setTerms(true)}>Terms &amp; Conditions</button></p>

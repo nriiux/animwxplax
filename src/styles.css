@@ -1882,3 +1882,9 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .ax-season[data-on="true"] .ax-season-img { outline: 2px solid var(--primary); outline-offset: -2px; }
 .ax-season strong { font-size: .78rem; font-weight: 600; }
 .ax-season small { font-size: .68rem; color: var(--color-muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* VRM welcome mascot: sits in the upper-right art area, never over brand text or buttons */
+.splash-mascot { position: absolute; z-index: 2; right: 0; top: calc(env(safe-area-inset-top) + 4.5rem); width: min(58vw, 22rem); height: 46dvh; pointer-events: none; contain: strict; }
+.splash-mascot canvas { width: 100% !important; height: 100% !important; display: block; }
+.splash-brand { z-index: 3; }
+.splash-enter-glow { box-shadow: 0 0 0 3px color-mix(in oklab, var(--ice-light) 70%, transparent), 0 0 28px 6px color-mix(in oklab, var(--ice-light) 80%, transparent), 0 12px 28px -10px rgba(30,74,99,.55); transition: box-shadow .5s ease, transform .2s ease; }
