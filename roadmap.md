@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Preserve natural voice pitch at x2 without pause/seek; verify speed changes and gesture restoration.
+- [ ] Add a dismissible portrait rotation hint, automatic landscape immersion and a reliable exit; verify mobile and desktop.
 - [x] Keep player controls visible 3 seconds in both orientations, hide instantly on a light tap, and scrub from the lower half on release.
 - [x] Align player title, PiP, settings and fullscreen controls; prioritize AnimES while preserving manual selection and backups.
 - [x] Replace Fuentes with Analist cards for all catalog series and real emission metadata.

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { setPref, usePrefs } from "@/lib/prefs";
-import { controlsHideDelay, scrubTarget, shouldAutoHideControls } from "@/lib/player-controls";
+import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .vp-root .vp-stage{background:#000}
 .vp-root .vp-video{object-position:center}
+.vp-root .vp-rotate-hint{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.8rem;width:max-content;max-width:calc(100% - 2rem);padding:.65rem .8rem;border:1px solid var(--color-border);border-radius:8px;background:color-mix(in oklch,var(--color-popover) 92%,transparent);color:var(--color-popover-foreground);backdrop-filter:blur(8px);animation:vp-fade .2s ease-out}
+.vp-root .vp-rotate-phone{flex-shrink:0;animation:vp-phone-turn 2.4s cubic-bezier(.4,0,.2,1) infinite;transform-origin:center;will-change:transform}
+.vp-root .vp-rotate-hint .vp-rotate-close{width:44px;height:44px;flex-shrink:0;color:var(--color-muted-foreground)}
+@keyframes vp-phone-turn{0%,12%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 .vp-root .vp-controls-top{padding:.5rem .75rem 0;gap:.25rem}
 .vp-root .vp-fullscreen .vp-controls-top{padding-top:calc(env(safe-area-inset-top,0px) + .5rem);padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
 .vp-root .vp-controls-bottom{padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-bottom:max(.5rem,env(safe-area-inset-bottom,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
@@ -198,18 +202,34 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [volume, setVolumeS] = useState(1);
   const [muted, setMuted] = useState(false);
   const [bright, setBright] = useState(1);
-  const [fs, setFs] = useState(() => typeof window !== "undefined" && Date.now() - fsCarry < 4000);
+  const [fs, setFs] = useState(false);
   const fsRef = useRef(fs); fsRef.current = fs;
   // Phone turned sideways: the player fills the whole screen automatically, like any video app.
   const [sideways, setSideways] = useState(false);
   const [landscape, setLandscape] = useState(false);
+  const [rotationHint, setRotationHint] = useState(false);
+  const rotationT = useRef(0);
+  const landscapeExit = useRef(false);
+  const wasSideways = useRef(false);
+  const dismissRotation = useCallback(() => {
+    window.clearTimeout(rotationT.current); setRotationHint(false);
+  }, []);
   useEffect(() => {
     const mq = window.matchMedia(LANDSCAPE_PHONE);
     const orientation = window.matchMedia("(orientation: landscape)");
-    const on = () => { setSideways(mq.matches); setLandscape(orientation.matches); };
+    const on = () => {
+      if (!mq.matches) {
+        landscapeExit.current = false;
+        if (wasSideways.current) { setFs(false); fsCarry = 0; }
+      } else dismissRotation();
+      wasSideways.current = mq.matches;
+      setSideways(mq.matches && !landscapeExit.current); setLandscape(orientation.matches);
+    };
     on(); mq.addEventListener("change", on); orientation.addEventListener("change", on);
     return () => { mq.removeEventListener("change", on); orientation.removeEventListener("change", on); };
-  }, []);
+  }, [dismissRotation]);
+  useEffect(() => { if (Date.now() - fsCarry < 4000) setFs(true); }, []);
+  useEffect(() => () => window.clearTimeout(rotationT.current), []);
   const immersive = fs || sideways;
   // True only while the browser's real Fullscreen API is active, so iOS video events cannot reset the emulated mode.
   const nativeFsRef = useRef(false);
@@ -258,7 +278,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setWaiting(true); setLevels([]); setLevel(-1); setSubIdx(source.subtitles.length ? 0 : -1); setCue("");
     nearSent.current = false;
     let alive = true, started = false;
-    const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; el.playbackRate = speedRef.current; (el as HTMLVideoElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false; el.preservesPitch = false; };
+    setPlaybackSpeed(el, speedRef.current);
+    const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; setPlaybackSpeed(el, speedRef.current); };
     el.addEventListener("loadedmetadata", resume, { once: true });
     const onCan = () => { started = true; };
     el.addEventListener("canplay", onCan);
@@ -330,17 +351,26 @@ export function VideoPlayer(props: VideoPlayerProps) {
       const active = !!(document.fullscreenElement || (document as any).webkitFullscreenElement);
       if (active) { nativeFsRef.current = true; return; }
       // Only leave when the user exits a real fullscreen (Android/desktop); emulated iOS fullscreen stays on.
-      if (nativeFsRef.current) { nativeFsRef.current = false; setFs(false); fsCarry = 0; }
+      if (nativeFsRef.current) { nativeFsRef.current = false; landscapeExit.current = true; setSideways(false); setFs(false); fsCarry = 0; }
     };
     document.addEventListener("fullscreenchange", on); document.addEventListener("webkitfullscreenchange", on);
     return () => { document.removeEventListener("fullscreenchange", on); document.removeEventListener("webkitfullscreenchange", on); };
   }, []);
   const toggleFs = async () => {
-    const next = !fs; setFs(next);
-    const o = (screen as any).orientation;
+    const mobile = window.matchMedia("(any-pointer: coarse)").matches || window.matchMedia("(max-width: 600px)").matches;
+    const action = fullscreenAction(immersive, mobile, landscape);
+    if (action === "prompt") {
+      window.clearTimeout(rotationT.current); setRotationHint(true);
+      rotationT.current = window.setTimeout(() => setRotationHint(false), 3500);
+      poke(); return;
+    }
+    dismissRotation();
+    const next = action === "enter";
+    landscapeExit.current = !next; setSideways(false); setFs(next);
+    if (!next) fsCarry = 0;
     try {
-      if (next) { const el = wrap.current as any; if (el?.requestFullscreen && document.fullscreenEnabled && !document.fullscreenElement) await el.requestFullscreen().catch(() => {}); await o?.lock?.("landscape").catch?.(() => {}); }
-      else { o?.unlock?.(); if (document.fullscreenElement) await document.exitFullscreen().catch(() => {}); }
+      if (next) { const el = wrap.current; if (el?.requestFullscreen && document.fullscreenEnabled && !document.fullscreenElement) await el.requestFullscreen().catch(() => {}); }
+      else if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
     } catch { /* no permitido */ }
     poke();
   };
@@ -359,7 +389,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
   const toggle = () => { const v = video.current; if (!v) return; const next = v.paused; if (next) void v.play().catch(() => {}); else v.pause(); setFlash({ k: Date.now(), side: "c", on: next }); poke(); };
   const seek = (d: number) => { const v = video.current; if (!v) return; v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d)); setFlash({ k: Date.now(), side: d < 0 ? "l" : "r" }); poke(); };
-  const setSpeed = (r: number) => { if (video.current) video.current.playbackRate = r; setSpeedS(r); };
+  const setSpeed = (r: number) => { if (video.current) setPlaybackSpeed(video.current, r); speedRef.current = r; setSpeedS(r); };
   const setVolume = (x: number) => { const n = Math.max(0, Math.min(1, x)); const v = video.current; if (v) { v.volume = n; v.muted = n === 0; } setVolumeS(n); setMuted(n === 0); };
   const toggleMute = () => { const v = video.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); poke(); };
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
@@ -381,7 +411,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
   const holdRef = useRef(false);
   const endHold = (s: G) => {
-    const v = video.current; if (v && v.playbackRate !== s.prev) v.playbackRate = s.prev;
+    const v = video.current; if (v) setPlaybackSpeed(v, s.prev);
     window.setTimeout(() => { holdRef.current = false; }, 300);
     requestAnimationFrame(() => requestAnimationFrame(() => setHolding(false)));
   };
@@ -395,7 +425,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       const v = video.current;
       if (!g.current || g.current.mode || !v || v.paused) return;
       g.current.mode = "hold"; holdRef.current = true;
-      if (v.playbackRate !== 2) v.playbackRate = 2;
+      setPlaybackSpeed(v, 2);
       requestAnimationFrame(() => requestAnimationFrame(() => { setHolding(true); setHud(null); }));
     }, 450);
     g.current = st;
@@ -437,6 +467,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       finishScrub(true); return;
     }
     if (s.mode) return;
+    if (rotationHint) { dismissRotation(); return; }
     if (panel) { closePanel(); return; }
     const coarse = e.pointerType !== "mouse";
     const side = s.x < s.w * 0.35 ? -1 : s.x > s.w * 0.65 ? 1 : 0;
@@ -464,7 +495,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       else if (e.key === "ArrowRight" || e.key === "l") { e.preventDefault(); seek(10); }
       else if (e.key === "f") void toggleFs();
       else if (e.key === "m") toggleMute();
-      else if (e.key === "Escape") { closePanel(); if (fs) void toggleFs(); }
+      else if (e.key === "Escape") { closePanel(); dismissRotation(); if (immersive) void toggleFs(); }
     };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   });
@@ -493,7 +524,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const overlayMsg = props.errorMsg || (!source ? props.loadingMsg || "Buscando servidor…" : null);
 
   return (
-    <div className="vp-root h-full w-full" onContextMenu={(e) => e.preventDefault()}>
+    <div className="vp-root h-full w-full" data-immersive={immersive} onContextMenu={(e) => e.preventDefault()}>
       <style>{PLAYER_CSS}</style>
       <div ref={wrap} onMouseMove={pokeFromMouse}
         className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
@@ -519,6 +550,16 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {/* capa de gestos */}
         <div className="absolute inset-0 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
           onDoubleClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && !("ontouchstart" in window)) void toggleFs(); }} />
+
+        {rotationHint && (
+          <div className="vp-rotate-hint" onPointerDown={(e) => e.stopPropagation()}>
+            <svg className="vp-rotate-phone" width="32" height="40" viewBox="0 0 32 40" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <rect x="6" y="3" width="20" height="34" rx="4" /><path d="M13 7h6M14 33h4" strokeLinecap="round" />
+            </svg>
+            <span role="status" className="text-sm font-medium">Gira tu dispositivo</span>
+            <Btn label="Cerrar aviso de giro" onClick={dismissRotation} className="vp-rotate-close"><I.CloseIcon size={18} /></Btn>
+          </div>
+        )}
 
         {cue && (
           <div className={`vp-subtitles pointer-events-none absolute inset-x-0 flex justify-center px-6 transition-all duration-300 ${prefs.subPos === "high" ? (visible ? "bottom-32 md:bottom-36" : "bottom-16") : visible ? "bottom-24 md:bottom-28" : "bottom-6"}`}>
@@ -565,7 +606,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-white drop-shadow md:text-lg" title={props.title}>{props.title ?? ""}</p>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
-            <Btn label={fs ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{fs ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
+            <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{immersive ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
           </div>
 
           <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>

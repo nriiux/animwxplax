@@ -1721,8 +1721,8 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Phone turned sideways on the episode page: nothing but the video, edge to edge. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .ax-player-page { height: 100dvh; overflow: hidden; padding: 0; max-width: none; }
-  .ax-player-top { display: none; }
-  .ax-player-page .ax-frame { position: fixed; inset: 0; z-index: 9990; width: 100vw; height: 100dvh; aspect-ratio: auto; background: #000; }
-  .ax-player-page .ax-frame > .vp-root > .vp-stage { aspect-ratio: auto; }
+  .ax-player-page:not(:has(.vp-root[data-immersive="false"])) { height: 100dvh; overflow: hidden; padding: 0; max-width: none; }
+  .ax-player-page:not(:has(.vp-root[data-immersive="false"])) .ax-player-top { display: none; }
+  .ax-player-page:not(:has(.vp-root[data-immersive="false"])) .ax-frame { position: fixed; inset: 0; z-index: 9990; width: 100vw; height: 100dvh; aspect-ratio: auto; background: var(--color-background); }
+  .ax-player-page:not(:has(.vp-root[data-immersive="false"])) .ax-frame > .vp-root > .vp-stage { aspect-ratio: auto; }
 }

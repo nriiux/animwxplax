@@ -12,3 +12,21 @@ export function scrubTarget(start: number, deltaX: number, width: number, durati
 export function shouldAutoHideControls(paused: boolean) {
   return !paused;
 }
+
+type PitchMedia = Pick<HTMLMediaElement, "playbackRate" | "preservesPitch"> & {
+  webkitPreservesPitch?: boolean;
+  mozPreservesPitch?: boolean;
+};
+
+/** Native time stretching; never reload, pause or seek when changing speed. */
+export function setPlaybackSpeed(media: PitchMedia, speed: number) {
+  if (!media.preservesPitch) media.preservesPitch = true;
+  if ("webkitPreservesPitch" in media && !media.webkitPreservesPitch) media.webkitPreservesPitch = true;
+  if ("mozPreservesPitch" in media && !media.mozPreservesPitch) media.mozPreservesPitch = true;
+  if (media.playbackRate !== speed) media.playbackRate = speed;
+}
+
+export function fullscreenAction(immersive: boolean, mobile: boolean, landscape: boolean) {
+  if (immersive) return "exit";
+  return mobile && !landscape ? "prompt" : "enter";
+}
