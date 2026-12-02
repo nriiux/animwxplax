@@ -44,7 +44,7 @@ export default function SplashMascot({ onPoint }: { onPoint: (on: boolean) => vo
     loader.register((p) => new VRMLoaderPlugin(p));
     loader.load(mascot.url, (gltf) => {
       if (disposed) return;
-      const v = gltf.userData.vrm as VRM;
+      const v = gltf.userData["vrm"] as VRM;
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons(gltf.scene);
       VRMUtils.rotateVRM0(v);
@@ -53,7 +53,7 @@ export default function SplashMascot({ onPoint }: { onPoint: (on: boolean) => vo
       scene.add(v.scene);
       vrm = v;
       start = performance.now();
-      el.dataset.sceneReady = "1";
+      el.dataset["sceneReady"] = "1";
     });
 
     const bone = (n: Parameters<NonNullable<VRM["humanoid"]>["getNormalizedBoneNode"]>[0]) =>
