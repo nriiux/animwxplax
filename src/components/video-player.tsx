@@ -12,12 +12,13 @@ const PLAYER_CSS = `
 .vp-root .vp-rotate-phone{animation:vp-phone-turn 2.8s cubic-bezier(.22,.61,.36,1) infinite;transform-origin:center;will-change:transform}
 @keyframes vp-phone-turn{0%,12%{transform:translateY(3px) rotate(0);opacity:.65}48%,72%{transform:translateY(-3px) rotate(-90deg);opacity:1}100%{transform:translateY(3px) rotate(0);opacity:.65}}
 .vp-root .vp-play-toggle,.vp-root .vp-play-toggle:hover,.vp-root .vp-play-toggle:active{background:transparent;transform:none;transition:none}
+.vp-root .vp-hold-badge{opacity:0;transform:translateZ(0);transition:opacity .15s linear}.vp-root .vp-hold-badge[data-on]{opacity:1}
 .vp-root .vp-actions{display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0}
 .vp-root .vp-landscape-action{display:none}
 .vp-root .vp-chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:.5rem}
 .vp-root .vp-chapter{min-height:48px;background:var(--color-secondary);color:var(--color-secondary-foreground);border:1px solid var(--color-border);border-radius:8px;font-variant-numeric:tabular-nums}
 .vp-root .vp-chapter[aria-current="true"]{background:var(--color-primary);color:var(--color-primary-foreground);border-color:var(--color-primary)}
-@media(orientation:landscape){.vp-root .vp-landscape-action{display:flex}.vp-root .vp-actions{justify-content:flex-end;gap:.5rem}.vp-root .vp-actions button{min-height:44px;flex-shrink:0}.vp-root .vp-actions button span{display:inline}.vp-root .vp-panel{width:min(420px,55vw);border-radius:8px;padding:1rem}.vp-root .vp-row{min-height:56px;padding:.5rem .7rem}.vp-root .vp-icon-tile{width:2.2rem;height:2.2rem;border-radius:8px}.vp-root .vp-option{min-height:52px;border-radius:8px}.vp-root .vp-speed-option{min-height:48px;border-radius:8px}.vp-root .vp-section-label{margin-top:.8rem;letter-spacing:0}.vp-root .vp-panel .anim-rise{animation:none}.vp-root .vp-quick-card{padding:.55rem .7rem}.vp-root .vp-quick-card+.vp-quick-card{margin-top:.4rem}.vp-root .vp-quick-card .range{margin-top:0}.vp-root .vp-quick-card .vp-icon-tile{width:30px;height:30px}}
+@media(orientation:landscape){.vp-root .vp-landscape-action{display:flex}.vp-root .vp-actions{justify-content:center;gap:1.4rem}.vp-root .vp-actions button{min-height:44px;flex-shrink:0}.vp-root .vp-actions button span{display:inline}.vp-root .vp-panel{width:min(420px,55vw);border-radius:8px;padding:1rem}.vp-root .vp-row{min-height:56px;padding:.5rem .7rem}.vp-root .vp-icon-tile{width:2.2rem;height:2.2rem;border-radius:8px}.vp-root .vp-option{min-height:52px;border-radius:8px}.vp-root .vp-speed-option{min-height:48px;border-radius:8px}.vp-root .vp-section-label{margin-top:.8rem;letter-spacing:0}.vp-root .vp-panel .anim-rise{animation:none}.vp-root .vp-quick-card{padding:.55rem .7rem}.vp-root .vp-quick-card+.vp-quick-card{margin-top:.4rem}.vp-root .vp-quick-card .range{margin-top:0}.vp-root .vp-quick-card .vp-icon-tile{width:30px;height:30px}}
 @media(orientation:landscape) and (max-width:740px){.vp-root .vp-actions button{gap:.3rem;padding-inline:.25rem;font-size:.75rem}.vp-root .vp-actions button svg{width:20px;height:20px}.vp-root .vp-actions .vp-secondary-action span{display:none}}
 .vp-root .vp-controls-top{padding:.5rem .75rem 0;gap:.25rem}
 .vp-root .vp-fullscreen .vp-controls-top{padding-top:calc(env(safe-area-inset-top,0px) + .5rem);padding-right:max(.75rem,env(safe-area-inset-right,0px));padding-left:max(.75rem,env(safe-area-inset-left,0px))}
@@ -255,7 +256,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [nav, setNav] = useState(false);
   const [flash, setFlash] = useState<null | { k: number; side: "l" | "r" | "c"; on?: boolean; n?: number }>(null);
   const [hud, setHud] = useState<string | null>(null);
-  const [holding, setHolding] = useState(false);
   const [levels, setLevels] = useState<{ id: number; label: string }[]>([]);
   const [level, setLevel] = useState(-1);
   const [subIdx, setSubIdx] = useState(0);
@@ -439,10 +439,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
   }, [poke]);
   const lastTap = useRef<{ t: number; side: number; timer: number }>({ t: 0, side: 0, timer: 0 });
   const holdRef = useRef(false);
+  const holdBadge = useRef<HTMLDivElement>(null);
   const endHold = (s: G) => {
     const v = video.current; if (v) setPlaybackSpeed(v, s.prev);
     window.setTimeout(() => { holdRef.current = false; }, 300);
-    requestAnimationFrame(() => requestAnimationFrame(() => setHolding(false)));
+    holdBadge.current?.removeAttribute("data-on");
   };
   const onDown = (e: RPE<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -455,7 +456,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       if (!g.current || g.current.mode || !v || v.paused) return;
       g.current.mode = "hold"; holdRef.current = true;
       setPlaybackSpeed(v, 2);
-      requestAnimationFrame(() => requestAnimationFrame(() => { setHolding(true); setHud(null); }));
+      holdBadge.current?.setAttribute("data-on", "");
     }, 450);
     g.current = st;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* */ }
@@ -548,7 +549,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const displayTime = scrubPreview ?? time;
   const pct = dur ? (displayTime / dur) * 100 : 0;
   const volLevel = muted ? 0 : volume;
-  const visible = !holding && (show || !playing || panel !== null);
+  const visible = (show || !playing || panel !== null);
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
   const curServer = servers.find((s) => s.id === source?.id)?.label ?? source?.label ?? "—";
 
@@ -594,17 +595,15 @@ export function VideoPlayer(props: VideoPlayerProps) {
           </div>
         )}
 
-        {(waiting || !source) && !props.errorMsg && !holding && (
+        {(waiting || !source) && !props.errorMsg && !holdRef.current && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true"><i /><i /><i /></div></div>
         )}
         {props.errorMsg && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-background/70 px-4 py-3 text-sm font-medium text-foreground">{props.errorMsg}</p></div>
         )}
 
-        {holding && (
-          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="flex items-center gap-2 rounded-full bg-popover px-4 py-1.5 text-sm font-semibold text-foreground"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
-        )}
-        {hud && !holding && (
+        <div ref={holdBadge} className="vp-hold-badge pointer-events-none absolute inset-x-0 top-5 flex justify-center" aria-live="polite"><span className="flex items-center gap-2 rounded-full bg-popover px-4 py-1.5 text-sm font-semibold text-foreground"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
+        {hud && (
           <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-popover px-4 py-1.5 text-sm font-semibold tabular-nums text-foreground">{hud}</span></div>
         )}
         {scrubPreview !== null && (
@@ -640,8 +639,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
           </div>
 
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
-            <div className="flex justify-between px-0.5 text-xs font-medium tabular-nums text-foreground md:text-sm"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
-            <div className="relative flex items-center">
+            <div className="flex items-center gap-3"><div className="relative flex min-w-0 flex-1 items-center">
               <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
               <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
                 onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Synthetic or canceled pointer. */ } }}
@@ -649,16 +647,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
                 onLostPointerCapture={() => { if (rangeDragging.current) finishScrub(false); }}
                 onChange={(e) => { const target = +e.target.value; previewScrub(target); if (!rangeDragging.current) finishScrub(true); }}
                 style={{ ["--p" as string]: `${pct}%` }} className="range thin relative w-full" />
-            </div>
+            </div><span className="shrink-0 text-xs font-medium tabular-nums text-foreground md:text-sm">{fmt(Math.max(0, dur - displayTime))}</span></div>
             <div className="vp-actions mt-1 text-foreground">
-              <LabelBtn label={`${speed}×`} active={panel === "speed"} onClick={() => openPanel("speed")}><I.SpeedIcon size={24} /></LabelBtn>
+              <LabelBtn label={`Velocidad (${speed}x)`} active={panel === "speed"} onClick={() => openPanel("speed")}><I.SpeedIcon size={24} /></LabelBtn>
               <LabelBtn label="Calidad" className="vp-landscape-action" active={panel === "quality"} onClick={() => openPanel("quality")}><I.QualityIcon size={24} /></LabelBtn>
-              <LabelBtn className="vp-secondary-action" label={muted || volume === 0 ? "Sonido" : "Silenciar"} hideText onClick={toggleMute}>
-                <span key={muted ? "muted" : "on"} className={`grid place-items-center ${muted ? "anim-shake" : "anim-swap"}`}><I.VolumeIcon size={24} level={volLevel} /></span>
-              </LabelBtn>
-              <LabelBtn className="vp-secondary-action" label="Subtítulos" active={panel === "subtitles"} onClick={() => openPanel("subtitles")}><I.SubtitlesIcon size={24} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label="Audio y subtítulos" active={panel === "subtitles"} onClick={() => openPanel("subtitles")}><I.SubtitlesIcon size={24} /></LabelBtn>
               <LabelBtn className="vp-secondary-action" label="Servidor" active={panel === "server"} onClick={() => openPanel("server")}><I.ServerIcon size={24} /></LabelBtn>
-              <LabelBtn className="vp-secondary-action" label="Siguiente" disabled={!props.onNext} onClick={() => props.onNext?.()}><I.NextIcon size={22} /></LabelBtn>
+              <LabelBtn className="vp-secondary-action" label="Sig. epi." disabled={!props.onNext} onClick={() => props.onNext?.()}><I.NextIcon size={22} /></LabelBtn>
             </div>
           </div>
         </div>
