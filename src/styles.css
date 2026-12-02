@@ -45,6 +45,8 @@
   --developer-pink-2: #F34B82;
   --developer-pink-3: #C72F62;
   --developer-pink-4: #F6A3C1;
+  --profile-avatar-border: oklch(0.05 0 0);
+  --profile-verified: oklch(0.76 0.12 220);
   --app-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --radius: 0.72rem;
   --background: oklch(0.05 0 0);
@@ -1296,7 +1298,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 }
 .developer-banner {
   width: 100%;
-  aspect-ratio: 642 / 260;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--surface-soft);
 }
@@ -1309,17 +1311,25 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 }
 .developer-discord-profile .developer-avatar-ring {
   position: relative;
-  margin: -2.25rem 0 0 1rem;
-  width: 5.25rem;
-  height: 5.25rem;
-  box-shadow: 0 0 0 5px var(--surface-raised);
+  margin: -2.6rem 0 0 1rem;
+  width: 6.25rem;
+  height: 6.25rem;
+  background: var(--profile-avatar-border);
+  box-shadow: 0 0 0 4px var(--profile-avatar-border);
 }
 .developer-discord-profile .developer-copy {
   margin: 0.8rem 1rem 0;
   gap: 0.55rem;
 }
 .developer-discord-profile .developer-copy > strong { font-size: 1.2rem; }
-.developer-discord-profile .developer-copy .developer-name-anim { font-size: inherit; }
+.developer-discord-profile .developer-copy .developer-name-anim { font-size: inherit; color: var(--foreground); }
+.developer-discord-profile .developer-copy .developer-verified { width: 1.15rem; height: 1.15rem; color: var(--profile-verified); flex-shrink: 0; }
+.developer-verified-check { color: var(--profile-avatar-border); }
+.developer-profile-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: min(100%,24rem); margin: .55rem 0 .6rem; text-align: center; }
+.developer-profile-stats > div + div { border-left: 1px solid var(--border); }
+.developer-profile-stats dd { margin: 0; font-size: 1.15rem; line-height: 1.4; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.developer-profile-stats dt { font-size: .76rem; line-height: 1.5; color: var(--muted-foreground); }
+.developer-discord-profile .developer-copy .developer-bio { max-width: 40rem; font-size: .88rem; line-height: 1.85; color: var(--foreground); overflow-wrap: anywhere; }
 .developer-discord-profile .developer-desc-clean { gap: 0.3rem; line-height: 1.55; }
 .developer-discord-profile .music-chip { margin-top: 0.25rem; }
 .settings-group + .code-art { margin-top: 1rem; }

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BatteryLow, Thermometer, Activity, Gauge, Smartphone as Phone2, Wind, X as XIcon, BadgeCheck, Brush, CalendarDays, Cpu, Layers, Rocket, Terminal, User, Check, ChevronRight, Code, Globe, Instagram, Languages, MapPin, Pause, Play, Sparkles, Heart, Smartphone, Moon, Zap, Bell, Shield } from "@/components/app-icons";
 import { SetArt } from "@/components/settings-art";
-import profileCover from "@/assets/profile-cover.jpg.asset.json";
+import profileCover from "@/assets/profile-cover-premium.png.asset.json";
 import profileAvatar from "@/assets/profile-avatar.mp4.asset.json";
 import profileAvatarPoster from "@/assets/profile-avatar-poster.jpg.asset.json";
 import profileAudio from "@/assets/profile-audio.mp3.asset.json";
@@ -392,8 +392,13 @@ function SettingsPage() {
               <a href="https://www.instagram.com/nryukx" target="_blank" rel="noopener noreferrer" aria-label="Instagram · @nryukx" title="Instagram · @nryukx"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C8.74 0 8.33.014 7.05.072 2.7.27.27 2.7.072 7.05.014 8.33 0 8.74 0 12s.014 3.67.072 4.95C.27 21.3 2.7 23.73 7.05 23.928 8.33 23.986 8.74 24 12 24s3.67-.014 4.95-.072c4.35-.198 6.78-2.628 6.978-6.978C23.986 15.67 24 15.26 24 12s-.014-3.67-.072-4.95C23.73 2.7 21.3.27 16.95.072 15.67.014 15.26 0 12 0Zm0 2.162c3.2 0 3.58.012 4.85.07 3.26.149 4.77 1.659 4.918 4.918.058 1.27.07 1.65.07 4.85s-.012 3.58-.07 4.85c-.149 3.26-1.659 4.77-4.918 4.918-1.27.058-1.65.07-4.85.07s-3.58-.012-4.85-.07c-3.26-.149-4.77-1.659-4.918-4.918-.058-1.27-.07-1.65-.07-4.85s.012-3.58.07-4.85c.149-3.26 1.659-4.77 4.918-4.918 1.27-.058 1.65-.07 4.85-.07Zm0 3.676a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.406-11.845a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z" /></svg></a>
             </div>
             <div className="developer-copy">
-              <strong><span className="developer-name-anim">Sam Takumi</span> <BadgeCheck aria-label="Verified" /></strong>
-              <span className="developer-desc developer-desc-clean"><span>Programmer by passion, creator by ambition.</span><span>Building apps to watch anime for free.</span><span>I don’t follow trends. I code the future.</span></span>
+              <strong><span className="developer-name-anim">Sam Takumi</span><svg className="developer-verified" viewBox="0 0 24 24" role="img" aria-label="Verified"><path fill="currentColor" d="m12 1 2.8 2.2 3.5.3 1.3 3.3 2.8 2.2-.9 3.4.9 3.4-2.8 2.2-1.3 3.3-3.5.3L12 23l-2.8-2.2-3.5-.3-1.3-3.3-2.8-2.2.9-3.4-.9-3.4 2.8-2.2 1.3-3.3 3.5-.3Z"/><path className="developer-verified-check" d="m7.5 12 3 3 6-6" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"/></svg></strong>
+              <dl className="developer-profile-stats" data-no-translate translate="no" aria-label="Profile statistics">
+                <div><dd>120</dd><dt>Siguiendo</dt></div>
+                <div><dd>27.000</dd><dt>Seguidores</dt></div>
+                <div><dd>5 M</dd><dt>Likes</dt></div>
+              </dl>
+              <span className="developer-desc developer-desc-clean developer-bio" lang="zh-Hans" data-no-translate translate="no">在幻想与情感交织的世界里，有时最伟大的魔法并不属于另一个世界，而是遇见一个愿意接受真实自己的那个人。</span>
               <DeveloperTools />
               <MusicChip />
             </div>
