@@ -17,7 +17,7 @@ export const getNativeStream = createServerFn({ method: "POST" })
     let body: any = null;
     let status = 0;
     try {
-      const res = await fetch(`https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`, { headers: { Accept: "application/json" } });
+      const res = await fetch(`https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
       status = res.status;
       body = await res.json().catch(() => null);
     } catch {

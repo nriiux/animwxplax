@@ -29,7 +29,7 @@ export const getAnimes = createServerFn({ method: "POST" })
     if (c && Date.now() - c.at < 10 * 60_000) return c.v;
     let body: { streams?: Stream[] } | null = null;
     try {
-      const r = await fetch(`${BASE}/stream/series/anilist:${data.anilistId}:${data.episode}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
+      const r = await fetch(`${BASE}/stream/series/anilist:${data.anilistId}:${data.episode}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
       body = r.ok ? await r.json() : null;
     } catch { body = null; }
     if (!body) return { ok: false, message: "AnimeAV1 no respondió." };
@@ -49,6 +49,6 @@ export const getAnimes = createServerFn({ method: "POST" })
     // Direct MP4 first (fastest start, seekable), then HLS.
     out.sort((a, b) => (a.type === b.type ? 0 : a.type === "mp4" ? -1 : 1));
     const v: AnimesResult = out.length ? { ok: true, sources: out } : { ok: false, message: "AnimeAV1 no tiene este episodio." };
-    epCache.set(key, { at: Date.now(), v });
+    if (v.ok) epCache.set(key, { at: Date.now(), v });
     return v;
   });

@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add bounded multi-title provider search and safe season-aware matching (28 tests passed); Attack on Titan 1 played in the mobile browser, and TioAnime resolved the Japanese title. LatamAnime currently returns an external upstream 401/502.
 - [x] Use uploaded Anime artwork as the verified 1200×630 social sharing image, replace the green-screen app icon with transparent 64/180/512px versions, and set the exact Chinese site description; browser metadata and image loading passed.
 - [x] Remove landscape chapter shortcut and verify Ultra Smooth cover visibility (83 images loaded and visible; repeat navigation passed).
 - [x] Use the confirmed uploaded video for the animated profile, uploaded image for its banner, social icons and uploaded Audio (play/pause verified).
@@ -11,5 +12,5 @@
 - [x] Remove Desu/ani.pm and remember the last working server across episodes with automatic fallback.
 - [x] Prefer real anime banners for latest episodes and refine the weekly emission agenda.
 - [x] Replace landscape bottom navigation with accessible side navigation; verify phone/desktop layouts and controlled player flows (28 unit tests and browser checks).
-- [ ] Verify real episode streaming on iPhone (tested providers returned no sources for mofusand 48 and ONE PIECE 1; controlled MP4 flow passed).
+- [ ] Verify real episode streaming on physical iPhone (Attack on Titan 1 played in mobile Chromium; physical device access is unavailable).
 - [ ] Verify published changes after the owner publishes (waiting for publication).

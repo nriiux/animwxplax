@@ -10,7 +10,7 @@ export const nativeQuery = (slug: string, anilistId: number, episode: number) =>
   queryKey: ["animex", "native", slug, anilistId, episode],
   queryFn: () => getNativeStream({ data: { slug, anilistId, episode } }),
   staleTime: 4 * 60_000,
-  retry: 1,
+  retry: false,
 });
 
 export const tioQuery = (title: string, anilistId: number, episode: number) => queryOptions({
