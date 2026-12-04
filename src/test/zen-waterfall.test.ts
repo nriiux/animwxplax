@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { chooseSource, WATERFALL_ORDER, type WTier } from "@/lib/zen-waterfall";
+import { chooseSource, WATERFALL_ORDER, PROVIDER_PRIORITY_GRACE_MS, type WTier } from "@/lib/zen-waterfall";
 
 const tier = (key: WTier["key"], state: WTier["state"], ids: string[] = []): WTier => ({ key, name: key, state, sources: ids.map((id) => ({ id, lang: "sub" })) });
 const base = { pick: null, failed: new Set<string>(), slow: false, preferred: "" };
 
 describe("server waterfall", () => {
+  it("bounds priority waiting to four seconds", () => {
+    expect(PROVIDER_PRIORITY_GRACE_MS).toBe(4_000);
+  });
+  it("starts a ready backup after the grace period even if AnimES is still pending", () => {
+    expect(chooseSource([tier("animes", "pending"), tier("animex", "ready", ["zen:sub"]), tier("tio", "pending")], { ...base, slow: true }).current?.id).toBe("zen:sub");
+  });
+  it("keeps a loading state when every concurrently queried provider is pending", () => {
+    const result = chooseSource([tier("animes", "pending"), tier("animex", "pending"), tier("tio", "pending"), tier("latam", "pending")], { ...base, slow: true });
+    expect(result.current).toBeNull();
+    expect(result.waiting?.key).toBe("animes");
+  });
+  it("keeps an already selected working backup when a higher-priority answer arrives", () => {
+    expect(chooseSource([tier("animes", "ready", ["animes:a"]), tier("animex", "ready", ["zen:sub"])], { ...base, pick: "zen:sub", slow: true }).current?.id).toBe("zen:sub");
+  });
   it("prioritizes AnimES even when AnimeX answers first", () => {
     expect(WATERFALL_ORDER).toEqual(["animes", "animex", "tio", "latam"]);
     expect(chooseSource([tier("animex", "ready", ["zen:sub"]), tier("animes", "ready", ["animes:a"])], base).current?.id).toBe("animes:a");

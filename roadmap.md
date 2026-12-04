@@ -1,4 +1,7 @@
 # Tasks
+- [ ] Match reference player controls, orange loading ring without poster, synopsis and expandable episode list.
+- [ ] Resolve all active providers concurrently with bounded fallback and prepare optional Vercel deployment.
+- [ ] Verify real playback, mobile/desktop layouts and player interactions; save changes.
 - [x] Add bounded multi-title provider search and safe season-aware matching (28 tests passed); Attack on Titan 1 played in the mobile browser, and TioAnime resolved the Japanese title. LatamAnime currently returns an external upstream 401/502.
 - [x] Use uploaded Anime artwork as the verified 1200×630 social sharing image, replace the green-screen app icon with transparent 64/180/512px versions, and set the exact Chinese site description; browser metadata and image loading passed.
 - [x] Remove landscape chapter shortcut and verify Ultra Smooth cover visibility (83 images loaded and visible; repeat navigation passed).

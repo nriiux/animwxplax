@@ -6,7 +6,7 @@ import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-play
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.vp-root .vp-stage{background:var(--color-background)}
+.vp-root .vp-stage{background:var(--player-background)}
 .vp-root .vp-video{object-position:center}
 .vp-root .vp-rotate-hint{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:80px;height:80px;pointer-events:none;color:var(--color-foreground)}
 .vp-root .vp-rotate-phone{animation:vp-phone-turn 2.8s cubic-bezier(.22,.61,.36,1) infinite;transform-origin:center;will-change:transform}
@@ -15,7 +15,7 @@ const PLAYER_CSS = `
 .vp-root .vp-hold-badge{opacity:0;transform:translateZ(0);transition:opacity .15s linear}.vp-root .vp-hold-badge[data-on]{opacity:1}
 .vp-root .vp-actions{display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0}
 .vp-root .vp-landscape-action{display:none}
-.vp-root .vp-chapters{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:.5rem}
+.vp-root .vp-chapters{display:grid;grid-template-columns:1fr;gap:.5rem}
 .vp-root .vp-chapter{min-height:48px;background:var(--color-secondary);color:var(--color-secondary-foreground);border:1px solid var(--color-border);border-radius:8px;font-variant-numeric:tabular-nums}
 .vp-root .vp-chapter[aria-current="true"]{background:var(--color-primary);color:var(--color-primary-foreground);border-color:var(--color-primary)}
 @media(orientation:landscape){.vp-root .vp-landscape-action{display:flex}.vp-root .vp-actions{justify-content:center;gap:1.4rem}.vp-root .vp-actions button{min-height:44px;flex-shrink:0}.vp-root .vp-actions button span{display:inline}.vp-root .vp-panel{width:min(420px,55vw);border-radius:8px;padding:1rem}.vp-root .vp-row{min-height:56px;padding:.5rem .7rem}.vp-root .vp-icon-tile{width:2.2rem;height:2.2rem;border-radius:8px}.vp-root .vp-option{min-height:52px;border-radius:8px}.vp-root .vp-speed-option{min-height:48px;border-radius:8px}.vp-root .vp-section-label{margin-top:.8rem;letter-spacing:0}.vp-root .vp-panel .anim-rise{animation:none}.vp-root .vp-quick-card{padding:.55rem .7rem}.vp-root .vp-quick-card+.vp-quick-card{margin-top:.4rem}.vp-root .vp-quick-card .range{margin-top:0}.vp-root .vp-quick-card .vp-icon-tile{width:30px;height:30px}}
@@ -87,10 +87,16 @@ const PLAYER_CSS = `
 .vp-root .anim-spin{animation:vp-spin .75s cubic-bezier(.4,0,.2,1)}
 .vp-root .anim-shake{animation:vp-shake .4s ease-in-out}
 .vp-root .anim-glow{animation:vp-glow .65s ease-out}
-.vp-root .vp-loader{display:flex;align-items:center;justify-content:center;gap:7px;width:48px;height:24px}
-.vp-root .vp-loader i{display:block;width:6px;height:6px;border-radius:50%;background:var(--color-foreground);animation:vp-dot 1.2s ease-in-out infinite}
-.vp-root .vp-loader i:nth-child(2){animation-delay:.15s}.vp-root .vp-loader i:nth-child(3){animation-delay:.3s}
-@keyframes vp-dot{0%,70%,100%{opacity:.35;transform:translateY(0)}35%{opacity:1;transform:translateY(-3px)}}
+.vp-root .vp-loader{width:38px;height:38px;border:3.5px solid var(--player-accent-dim);border-top-color:var(--player-accent);border-right-color:var(--player-accent);border-bottom-color:var(--player-accent);border-radius:50%;animation:vp-loader .85s linear infinite}
+.vp-root .vp-stage:not(.vp-fullscreen) .vp-panel{position:fixed;inset:auto 0 0;margin-inline:auto;width:min(100%,480px);max-height:80dvh;z-index:10002}
+.vp-root .vp-stage:not(.vp-fullscreen) .vp-panel-backdrop{position:fixed;z-index:10001}
+.vp-root .vp-timeline{display:flex;justify-content:space-between;margin-bottom:2px;font-size:.75rem;font-variant-numeric:tabular-nums}
+.vp-root .vp-controls-bottom{padding:0 .75rem .15rem}
+.vp-root .range.thin::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--player-accent) var(--p,0%),var(--player-track) var(--p,0%))}
+.vp-root .range.thin::-webkit-slider-thumb{background:var(--player-accent);box-shadow:var(--player-thumb-shadow);width:13px;height:13px;margin-top:-4.5px}
+.vp-root .range.thin::-moz-range-progress,.vp-root .range.thin::-moz-range-thumb{background:var(--player-accent)}
+.vp-root .vp-controls-top{justify-content:flex-end;gap:.35rem}
+.vp-root .vp-back{margin-right:auto}
 @media(min-width:768px){
 .vp-root .anim-sheet{animation:vp-sheet-left .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-right .26s cubic-bezier(.5,0,.75,0) forwards}
@@ -102,10 +108,6 @@ const PLAYER_CSS = `
 .vp-root .range::-moz-range-track{height:4px;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 22%,transparent)}
 .vp-root .range::-moz-range-progress{height:4px;border-radius:99px;background:var(--color-foreground)}
 .vp-root .range::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:99px;background:var(--color-foreground)}
-.vp-root .range.thin::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--color-foreground) var(--p,0%),color-mix(in oklab,var(--color-foreground) 25%,transparent) var(--p,0%))}
-.vp-root .range.thin::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6.5px;background:var(--color-foreground);transition:transform .18s cubic-bezier(.2,.9,.3,1),box-shadow .18s}
-.vp-root .range.thin:hover::-webkit-slider-thumb,.vp-root .range.thin:active::-webkit-slider-thumb{transform:scale(1.35);box-shadow:0 0 0 6px color-mix(in oklab,var(--color-foreground) 18%,transparent)}
-.vp-root .range.thin::-moz-range-track{height:3px}.vp-root .range.thin::-moz-range-progress{height:3px;background:var(--color-foreground)}
 @media (orientation:portrait){
 .vp-root .vp-fullscreen .vp-video{inset:0;width:100%;height:100%;object-fit:contain;object-position:center 42%}
 .vp-root .vp-fullscreen .vp-center-controls{top:42%;gap:3.5rem}
@@ -165,9 +167,9 @@ const I = {
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const fmt = (s: number) => {
-  if (!isFinite(s) || s < 0) return "0:00";
+  if (!isFinite(s) || s < 0) return "00:00";
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60);
-  return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(x).padStart(2, "0")}`;
+  return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(x).padStart(2, "0")}`;
 };
 let fsCarry = 0;
 const LANDSCAPE_PHONE = "(orientation: landscape) and (max-height: 520px)";
@@ -185,7 +187,7 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
-  startAt?: number; title?: string | undefined;
+  startAt?: number; title?: string | undefined; onBack?: () => void;
   onPickServer: (id: string) => void; autoServer?: boolean; onFail: (at: number) => void; onNext?: (() => void) | undefined;
   episodes?: { number: number; title?: string | null }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
@@ -193,7 +195,7 @@ export type VideoPlayerProps = {
 };
 
 export function VideoPlayer(props: VideoPlayerProps) {
-  const { source, servers, poster, startAt = 0, onProgress, onNearEnd, onEnded } = props;
+  const { source, servers, startAt = 0, onProgress, onNearEnd, onEnded } = props;
   const prefs = usePrefs();
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -211,7 +213,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const scrubRef = useRef<number | null>(null);
   const rangeDragging = useRef(false);
   const [dur, setDur] = useState(0);
-  const [buffered, setBuffered] = useState(0);
   const [volume, setVolumeS] = useState(1);
   const [muted, setMuted] = useState(false);
   const [bright, setBright] = useState(1);
@@ -549,7 +550,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const displayTime = scrubPreview ?? time;
   const pct = dur ? (displayTime / dur) * 100 : 0;
   const volLevel = muted ? 0 : volume;
-  const visible = !rotationHint && (show || !playing || panel !== null);
+  const visible = !rotationHint && (show || !playing || waiting || panel !== null);
+  const loading = (waiting || !source) && !props.errorMsg && !holdRef.current;
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
   const curServer = servers.find((s) => s.id === source?.id)?.label ?? source?.label ?? "—";
 
@@ -560,13 +562,12 @@ export function VideoPlayer(props: VideoPlayerProps) {
         className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"
-          className="vp-video absolute inset-0 h-full w-full object-contain" poster={poster || undefined}
+          className="vp-video absolute inset-0 h-full w-full object-contain"
           style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
           onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
           onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
-          onProgress={(e) => { const b = e.currentTarget.buffered; if (b.length) setBuffered(b.end(b.length - 1)); }}
           onError={() => source && failRef.current(video.current?.currentTime || startAt)}
           onEnded={handleEnded}
           onTimeUpdate={(e) => {
@@ -595,9 +596,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
           </div>
         )}
 
-        {(waiting || !source) && !props.errorMsg && !holdRef.current && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true"><i /><i /><i /></div></div>
-        )}
         {props.errorMsg && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-background/70 px-4 py-3 text-sm font-medium text-foreground">{props.errorMsg}</p></div>
         )}
@@ -624,43 +622,38 @@ export function VideoPlayer(props: VideoPlayerProps) {
           <div className="vp-bottom-shade absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background/80 to-transparent" />
 
           <div className={`vp-controls-top absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
-            <p className="m-0 min-w-0 flex-1 truncate text-sm font-semibold leading-5 text-foreground drop-shadow md:text-lg" title={props.title}>{props.title ?? ""}</p>
+            <Btn label="Volver" onClick={() => { if (immersive) void toggleFs(); else props.onBack?.(); }} className="vp-back h-10 w-10 shrink-0"><svg {...base(26)}><path d="m4 8 8 8 8-8" /></svg></Btn>
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
+            <Btn label="AirPlay" onClick={() => { const el = video.current as (HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void }) | null; if (el?.webkitShowPlaybackTargetPicker) el.webkitShowPlaybackTargetPicker(); else showHud("AirPlay no disponible"); }} className="h-10 w-10 shrink-0"><svg {...base(25)}><path d="M3 16V4h18v12M6 20l6-6 6 6Z" /></svg></Btn>
+            <Btn label="Transmitir" onClick={() => { const remote = (video.current as (HTMLVideoElement & { remote?: { prompt: () => Promise<void> } }) | null)?.remote; if (remote) void remote.prompt().catch(() => showHud("Transmisión no disponible")); else showHud("Transmisión no disponible"); }} className="h-10 w-10 shrink-0"><svg {...base(25)}><path d="M3 8V4h18v16h-8M3 13a7 7 0 0 1 7 7M3 17a3 3 0 0 1 3 3M3 20h.01" /></svg></Btn>
             <Btn label="Ajustes" onClick={() => (panel ? closePanel() : openPanel("settings"))} className="h-10 w-10 shrink-0"><span className={`grid place-items-center ${panel === "settings" ? "anim-spin" : ""}`}><I.GearIcon size={22} /></span></Btn>
             <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{immersive ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
           </div>
 
-          <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible && !waiting ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
+          <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
             <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={-1} size={34} /></Btn>
-            <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="vp-play-toggle h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
-              <span className="grid place-items-center">{playing ? <I.PauseIcon size={44} /> : <I.PlayIcon size={46} className="translate-x-[3px]" />}</span>
-            </Btn>
+            {loading ? <div className="grid h-16 w-16 place-items-center md:h-20 md:w-20" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true" /></div> : <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="vp-play-toggle h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
+              <span className="grid place-items-center">{playing ? <I.PauseIcon size={38} /> : <I.PlayIcon size={40} />}</span>
+            </Btn>}
             <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={1} size={34} /></Btn>
           </div>
 
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3"><div className="relative flex min-w-0 flex-1 items-center">
-              <div className="pointer-events-none absolute inset-x-0 h-[3px] rounded-full" style={{ background: `linear-gradient(to right, rgba(255,255,255,.45) ${dur ? (buffered / dur) * 100 : 0}%, transparent 0)` }} />
+            <div className="vp-timeline"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
+            <div className="relative flex w-full items-center">
               <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
-                onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Synthetic or canceled pointer. */ } }}
+                onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Canceled pointer. */ } }}
                 onPointerUp={() => finishScrub(true)} onPointerCancel={() => finishScrub(false)}
                 onLostPointerCapture={() => { if (rangeDragging.current) finishScrub(false); }}
                 onChange={(e) => { const target = +e.target.value; previewScrub(target); if (!rangeDragging.current) finishScrub(true); }}
                 style={{ ["--p" as string]: `${pct}%` }} className="range thin relative w-full" />
-            </div><span className="shrink-0 text-xs font-medium tabular-nums text-foreground md:text-sm">{fmt(Math.max(0, dur - displayTime))}</span></div>
-            <div className="vp-actions mt-1 text-foreground">
-              <LabelBtn label={`Velocidad (${speed}x)`} active={panel === "speed"} onClick={() => openPanel("speed")}><I.SpeedIcon size={24} /></LabelBtn>
-              <LabelBtn label="Calidad" className="vp-landscape-action" active={panel === "quality"} onClick={() => openPanel("quality")}><I.QualityIcon size={24} /></LabelBtn>
-              <LabelBtn className="vp-secondary-action" label="Audio y subtítulos" active={panel === "subtitles"} onClick={() => openPanel("subtitles")}><I.SubtitlesIcon size={24} /></LabelBtn>
-              <LabelBtn className="vp-secondary-action" label="Servidor" active={panel === "server"} onClick={() => openPanel("server")}><I.ServerIcon size={24} /></LabelBtn>
-              <LabelBtn className="vp-secondary-action" label="Sig. epi." disabled={!props.onNext} onClick={() => props.onNext?.()}><I.NextIcon size={22} /></LabelBtn>
             </div>
           </div>
         </div>
 
         {panel && (
           <>
-            <div className={`${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-background/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
+            <div className={`vp-panel-backdrop ${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-background/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
             <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] bg-popover p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <div className="vp-sheet-handle" aria-hidden="true" />
@@ -675,6 +668,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
                     <Row i={1} icon={<I.FontIcon size={21} />} label="Estilo de subtítulos" value={`${font.label} · ${big ? "Grande" : "Mediano"}`} onClick={() => openPanel("font")} />
                     <Row i={2} icon={<I.QualityIcon size={21} />} label="Calidad de video" value={qualityLabel} onClick={() => openPanel("quality")} />
                     <Row i={3} icon={<I.SpeedIcon size={21} />} label="Velocidad" value={`${speed}×${speed === 1 ? " · Normal" : ""}`} onClick={() => openPanel("speed")} />
+                    {props.episodes?.length ? <Row i={5} icon={<I.NextIcon size={21} />} label="Capítulos" value={`${props.episode ?? 1} / ${props.episodes.length}`} onClick={() => openPanel("chapters")} /> : null}
                     <Row i={4} icon={<I.ServerIcon size={21} />} label="Servidor" value={curServer} onClick={() => openPanel("server")} />
                   </div>
                   <SectionLabel>Automatización</SectionLabel>
@@ -729,7 +723,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
                 </>)}
                 {panel === "chapters" && (<>
                   <Header t="Capítulos" back={() => openPanel("settings", -1)} close={closePanel} />
-                  <div className="vp-chapters">{props.episodes?.map((ep) => <Button variant="player" className="vp-chapter" key={ep.number} aria-current={ep.number === props.episode ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} title={ep.title ?? `Capítulo ${ep.number}`} onClick={() => { if (ep.number !== props.episode) props.onEpisode?.(ep.number); closePanel(); }}>{ep.number}</Button>)}</div>
+                  <div className="vp-chapters">{props.episodes?.map((ep) => <Button variant="player" className="vp-chapter" key={ep.number} aria-current={ep.number === props.episode ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} title={ep.title ?? `Capítulo ${ep.number}`} onClick={() => { if (ep.number !== props.episode) props.onEpisode?.(ep.number); closePanel(); }}>{ep.number}. {ep.title || `Episodio ${ep.number}`}</Button>)}</div>
                 </>)}
                 {panel === "server" && (<>
                   <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu elección se recuerda"} back={() => openPanel("settings", -1)} close={closePanel} />

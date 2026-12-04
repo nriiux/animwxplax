@@ -23,6 +23,9 @@
 - The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
 - Playback menus exclude retired providers using a shared identity guard; remembered provider identities restore after hydration, never storing expiring stream URLs, so chapter changes reuse the last server safely.
 - The default direct player uses the centrally ordered AnimES/AnimeAV1 → AnimeX → TioAnime → LatamAnime waterfall, preserving manual selection; the iframe player remains a web preference because direct video supports custom controls and gestures.
+- Resolve active player providers concurrently, allowing ready backups after a bounded priority grace period; keep a playing source stable so late answers never interrupt playback.
+- Episode presentation and local personal reactions live in EpisodeDetails; show only supplied metadata and disable unsupported downloads to avoid invented ratings, totals or offline availability.
+- Keep Nitro platform auto-detection and use an explicit Vercel build command outside Lovable; this preserves both deployment targets without static-only rewrites that break server functions.
 - Apply top safe-area spacing inside the player only in immersive fullscreen; the normal page already handles it, so controls must not double-count the iPhone inset.
 - Player scrubbing previews a target while dragging and seeks only on pointer release; shared timing and seek calculations live in player-controls so gesture rules are testable without media decoding.
 - Player controls stay visible for the same 3 seconds in portrait and landscape, a light tap hides them immediately during playback, and compatibility mouse events after a touch must not re-show them.

@@ -14,8 +14,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ZenServer, type ZenSource } from "@/components/zen-player";
 import { VideoPlayer } from "@/components/video-player";
 import { animesQuery, latamQuery, nativeQuery, tioQuery } from "@/lib/zen-queries";
+import { Download } from "lucide-react";
+import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
-import { chooseSource, tierOf, TIO_ID, type WTier } from "@/lib/zen-waterfall";
+import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, type WTier } from "@/lib/zen-waterfall";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   loader: ({ context, params }) => {
     if (typeof window === "undefined") return;
     void context.queryClient.prefetchQuery(animeQuery(params.slug));
-    void context.queryClient.prefetchQuery(streamQuery(params.slug, Number(params.anilistId), Number(params.episode)));
+    if (readPrefs().player === "web") void context.queryClient.prefetchQuery(streamQuery(params.slug, Number(params.anilistId), Number(params.episode)));
   },
   component: EpisodePage,
 });
@@ -44,9 +46,10 @@ function EpisodePage() {
   const { slug, anilistId: idStr, episode: epStr } = Route.useParams();
   const anilistId = Number(idStr), episode = Number(epStr);
   const router = useRouter();
+  const [allEpisodes, setAllEpisodes] = useState(false);
   const prefs = usePrefs();
   const anime = useQuery(animeQuery(slug));
-  const stream = useQuery(streamQuery(slug, anilistId, episode));
+  const stream = useQuery({ ...streamQuery(slug, anilistId, episode), enabled: prefs.player === "web" });
 
   const epList = useMemo(() => [...(anime.data?.episodes ?? [])].sort((a, b) => a.number - b.number), [anime.data]);
   const idx = epList.findIndex((e) => e.number === episode);
@@ -82,25 +85,20 @@ function EpisodePage() {
           : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} primaryMissing={noSources || (stream.isSuccess && !stream.data.embeds.length)} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} titlePending={anime.isPending} preferred={prefs.server} />}
       </div>
 
-      <div className="ax-player-info">
-        <small>Episodio {episode}{epList.length ? ` de ${epList.length}` : ""}</small>
-        <h1>{anime.data?.title ?? " "}</h1>
-        {epInfo?.title && <p>{epInfo.title}</p>}
-      </div>
-
+      <EpisodeDetails anime={anime.data} episode={episode} info={epInfo} slug={slug} />
       {epList.length > 1 && (
-        <section className="ax-section ax-player-eps">
+        <section className="ax-section ax-player-eps episode-list">
           {next && <>
             <h2 className="ax-eprow-head">Siguiente episodio</h2>
-            <EpRow e={next} art={anime.data?.banner || anime.data?.cover || ""} onPick={go} />
+            <div className="episode-next"><EpRow e={next} art={anime.data?.banner || anime.data?.cover || ""} onPick={go} /><Button variant="ghost" disabled aria-label="Descarga no disponible" title="Este servidor no ofrece descargas"><Download /></Button></div>
           </>}
-          <h2 className="ax-eprow-head">Todos los episodios</h2>
-          <div className="ax-eprows">
+          <Button variant="ghost" className="episode-all" aria-expanded={allEpisodes} aria-controls="all-episodes" onClick={() => setAllEpisodes(!allEpisodes)}>{allEpisodes ? "Ocultar episodios" : "Todos Los Episodios"}</Button>
+          {allEpisodes && <div id="all-episodes" className="ax-eprows">
             {epList.map((e) => <EpRow key={e.number} e={e} art={anime.data?.banner || anime.data?.cover || ""} on={e.number === episode} onPick={go} />)}
-          </div>
+          </div>}
         </section>
       )}
-      <SeasonList slug={slug} />
+      {allEpisodes && <SeasonList slug={slug} />}
     </div>
   );
 }
@@ -109,7 +107,7 @@ function EpRow({ e, art, on, onPick }: { e: { number: number; title?: string | n
   const img = e.image || art;
   const lang = [e.hasDub && "Dob", (e.hasSub ?? true) && "Sub"].filter(Boolean).join(" | ");
   return (
-    <button type="button" className="ax-eprow" data-on={on} aria-current={on ? "true" : undefined} onClick={() => onPick(e.number)}>
+    <Button variant="ghost" type="button" className="ax-eprow" data-on={on} aria-current={on ? "true" : undefined} onClick={() => onPick(e.number)}>
       <span className="ax-eprow-art">
         {img && <img src={img} alt="" loading="lazy" decoding="async" />}
         <span className="ax-eprow-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
@@ -119,7 +117,7 @@ function EpRow({ e, art, on, onPick }: { e: { number: number; title?: string | n
         <strong>{e.number}. {e.title || `Episodio ${e.number}`}</strong>
         <small>{lang}</small>
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -226,7 +224,6 @@ function NativeVideo({ source, poster, onProgress, onEnded }: { source: NativeSo
         controls
         playsInline
         autoPlay
-        poster={poster || undefined}
         crossOrigin="anonymous"
         onError={() => setFailed(true)}
         onEnded={onEnded}
@@ -260,6 +257,8 @@ function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
  * mid-playback is skipped automatically, resuming at the same second.
  */
 function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onEpisode, preferred, onEnded, onNext }: { slug: string; anilistId: number; episode: number; title: string; cover: string; nextEp: number | undefined; episodes: { number: number; title?: string | null }[]; onEpisode: (episode: number) => void; preferred: string; onEnded: () => void; onNext?: (() => void) | undefined }) {
+  const router = useRouter();
+  const goBack = () => router.navigate({ to: "/anime/$slug", params: { slug } });
   const qc = useQueryClient();
   const [pick, setPick] = useState<string | null>(null);
   // Server the user fixed manually; it carries over to the next episodes ("" = automatic cascade).
@@ -274,9 +273,9 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
-  // AnimeX taking more than 8 s to answer also moves on to the backups.
+  // Resolve all tiers together; after 4 seconds, ready backups may start.
   const [slow, setSlow] = useState(false);
-  useEffect(() => { if (!native.isPending) return; const t = window.setTimeout(() => setSlow(true), 8_000); return () => window.clearTimeout(t); }, [native.isPending]);
+  useEffect(() => { const t = window.setTimeout(() => setSlow(true), PROVIDER_PRIORITY_GRACE_MS); return () => window.clearTimeout(t); }, []);
 
   const nativeSrcs = useMemo<ZenSource[]>(() => native.data?.ok
     ? native.data.sources.map((s) => ({ id: `${s.provider}:${s.language}`, label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "Latino" : "Sub"}`, type: s.type, src: s.src, lang: s.language === "dub" ? "dub" : "sub", subtitles: s.subtitles }))
@@ -287,9 +286,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   const nativeState = stateOf(native, nativeSrcs, true);
   // TioAnime/LatamAnime look titles up from AniList themselves, so they still run when the AnimeX detail fails.
-  // A tier is queried when the user picks it or every tier before it is out (AnimeX also counts as out while slow).
-  const nativeGone = nativeState === "out" || (nativeState === "pending" && slow);
-  const pickTier = pick ? tierOf(pick) : null;
+  // Each active provider is queried immediately, independently of other responses.
+
 
   // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
   const wantAnimes = true;
@@ -297,13 +295,13 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? sortAnimes(animes.data.sources).map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
   const animesState = stateOf(animes, animesSrcs, wantAnimes);
 
-  const wantTio = pickTier === "tio" || (animesState === "out" && nativeGone);
+  const wantTio = true;
   const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: wantTio });
   const tioSrcs = useMemo<ZenSource[]>(() => tio.data?.ok ? [{ id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true }] : [], [tio.data]);
   const tioState = stateOf(tio, tioSrcs, wantTio);
 
 
-  const wantLat = pickTier === "latam" || (nativeGone && tioState === "out" && animesState === "out");
+  const wantLat = true;
   const lat = useQuery({ ...latamQuery(title, anilistId, episode), enabled: wantLat });
   const latSrcs = useMemo<ZenSource[]>(() => lat.data?.ok ? lat.data.sources.map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [lat.data]);
   const latState = stateOf(lat, latSrcs, wantLat);
@@ -375,7 +373,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   return (
     <div className="ax-frame ax-frame-zen">
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`}
-        source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} poster={cover} startAt={at}
+        source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
         onPickServer={onPick} autoServer={!sticky} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
