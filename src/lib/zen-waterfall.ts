@@ -10,10 +10,16 @@ export const tierOf = (id: string): TierKey => id === TIO_ID ? "tio" : id.starts
 
 /**
  * Walks the tiers in order: waits on a loading tier, skips tiers that are out (and AnimeX while it is slow),
- * and honours a manual pick unless that server is out, in which case it falls through to the next one.
+ * Manual selections stay locked; only automatic selections may fall through to another source.
  */
-export function chooseSource<S extends WSource>(tiers: WTier<S>[], opts: { pick: string | null; failed: Set<string>; slow: boolean; preferred: string }) {
+export function chooseSource<S extends WSource>(tiers: WTier<S>[], opts: { pick: string | null; failed: Set<string>; slow: boolean; preferred: string; manualPick?: string }) {
   const alive = (t: WTier<S>) => t.sources.filter((s) => !opts.failed.has(s.id));
+  if (opts.manualPick) {
+    const selected = tiers.find((t) => t.key === tierOf(opts.manualPick ?? ""));
+    const current = selected ? alive(selected).find((s) => s.id === opts.manualPick)
+      ?? (opts.manualPick.endsWith(":auto") ? alive(selected)[0] : null) ?? null : null;
+    return { current, waiting: selected && !current && (selected.state === "pending" || selected.state === "idle") ? selected : null };
+  }
   const firstOf = (t: WTier<S>) => {
     const ok = alive(t);
     return (t.key === "animex" ? ok.find((s) => s.id.startsWith(opts.preferred + ":")) : undefined) ?? ok.find((s) => s.lang === "sub") ?? ok[0] ?? null;

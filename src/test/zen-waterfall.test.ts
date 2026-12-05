@@ -5,6 +5,30 @@ const tier = (key: WTier["key"], state: WTier["state"], ids: string[] = []): WTi
 const base = { pick: null, failed: new Set<string>(), slow: false, preferred: "" };
 
 describe("server waterfall", () => {
+  it("waits for the manually chosen server even after the priority grace period", () => {
+    const result = chooseSource([tier("tio", "pending"), tier("animes", "ready", ["animes:a"])], { ...base, slow: true, manualPick: "tioanime" });
+    expect(result.current).toBeNull();
+    expect(result.waiting?.key).toBe("tio");
+  });
+  it("never switches away from a failed manually selected source, including sibling streams", () => {
+    const result = chooseSource([tier("animes", "ready", ["animes:a", "animes:b"]), tier("tio", "ready", ["tioanime"])], { ...base, manualPick: "animes:a", failed: new Set(["animes:a"]) });
+    expect(result.current).toBeNull();
+    expect(result.waiting).toBeNull();
+  });
+  it("keeps unavailable manual selections instead of choosing a ready backup", () => {
+    const result = chooseSource([tier("tio", "out"), tier("animes", "ready", ["animes:a"])], { ...base, manualPick: "tioanime" });
+    expect(result.current).toBeNull();
+    expect(result.waiting).toBeNull();
+  });
+  it("retries the exact selected source when its failure is cleared", () => {
+    expect(chooseSource([tier("animes", "ready", ["animes:a", "animes:b"])], { ...base, manualPick: "animes:b" }).current?.id).toBe("animes:b");
+  });
+  it("resolves a manually selected provider placeholder only within that provider", () => {
+    expect(chooseSource([tier("animes", "ready", ["animes:a"]), tier("tio", "ready", ["tioanime"])], { ...base, manualPick: "animes:auto" }).current?.id).toBe("animes:a");
+  });
+  it("restores automatic fallback when the manual selection is cleared", () => {
+    expect(chooseSource([tier("tio", "out"), tier("animes", "ready", ["animes:a"])], { ...base, manualPick: "" }).current?.id).toBe("animes:a");
+  });
   it("bounds priority waiting to four seconds", () => {
     expect(PROVIDER_PRIORITY_GRACE_MS).toBe(4_000);
   });

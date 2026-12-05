@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Keep manually selected playback servers locked during loading/failure and across chapters; verify automatic mode remains available.
+- [ ] Refine the player settings icons and verify phone/desktop menus.
 - [x] Repair cross-request media signing and allow slow parallel providers to finish; verified Attack on Titan episodes 1 and 2 playing. TLS validation remains enabled; external hosts may still fail.
 - [x] Smooth temporary x2 activation/restoration without seeks or reloads; 36 tests passed and real playback stayed running at 2x and restored 1x on release.
 - [x] Match reference player controls, orange loading ring without poster, synopsis and expandable episode list.

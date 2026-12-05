@@ -312,23 +312,28 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     { key: "animes", name: "AnimeAV1", sources: animesSrcs, state: animesState },
     { key: "latam", name: "LatamAnime", sources: latSrcs, state: latState },
   ];
-  const result = chooseSource(tiers, { pick, failed, slow, preferred });
+  const result = chooseSource(tiers, { pick, failed, slow, preferred, manualPick: sticky });
   const current = restored ? result.current : null;
   const waiting = result.waiting;
   // Lock in whatever started playing, so a slow AnimeX answer arriving later does not interrupt the backup.
   useEffect(() => { if (current) { if (current.id !== pick) setPick(current.id); setPref("lastServer", current.id); } }, [current?.id, pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Selecting a provider while it loads locks its first resolved source thereafter.
+  useEffect(() => {
+    if (sticky.endsWith(":auto") && current) { setSticky(current.id); setPref("serverPick", current.id); }
+  }, [sticky, current]);
   // Keep the same object while id/src are unchanged so re-renders never reload the video.
   const stableRef = useRef<ZenSource | null>(null);
   if (!current || !stableRef.current || stableRef.current.id !== current.id || stableRef.current.src !== current.src) stableRef.current = current;
   const source = stableRef.current;
 
-  const placeholder = (t: Tier, id: string): ZenServer[] => alive(t.sources).length ? alive(t.sources).map((s) => ({ id: s.id, label: s.label, lang: s.lang })) : [{ id, label: t.name, lang: "sub", pending: t.state === "pending" }];
+  const placeholder = (t: Tier, id: string): ZenServer[] => t.sources.length ? t.sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })) : [{ id, label: t.name, lang: "sub", pending: t.state === "pending" }];
   const servers: ZenServer[] = [
     ...nativeSrcs.map((s) => ({ id: s.id, label: s.label, lang: s.lang })),
-    ...placeholder(tiers[1]!, TIO).map((s) => ({ ...s, label: s.id === TIO ? "TioAnime (YourUpload)" : s.label })),
-    ...placeholder(tiers[2]!, "animes:auto"),
-    ...placeholder(tiers[3]!, "latam:sub"),
+    ...tiers.filter((t) => t.key === "tio").flatMap((t) => placeholder(t, TIO)).map((s) => ({ ...s, label: s.id === TIO ? "TioAnime (YourUpload)" : s.label })),
+    ...tiers.filter((t) => t.key === "animes").flatMap((t) => placeholder(t, "animes:auto")),
+    ...tiers.filter((t) => t.key === "latam").flatMap((t) => placeholder(t, "latam:sub")),
   ];
+  if (sticky && !servers.some((s) => s.id === sticky)) servers.push({ id: sticky, label: sticky.replace(/[:_-]/g, " "), lang: "sub", pending: !!waiting });
   // Exact opening timestamps from AniSkip (community data, keyed by AniList id + episode).
   const skipQ = useQuery({
     queryKey: ["aniskip", anilistId, episode],
@@ -346,7 +351,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     },
   });
   const allOut = !source && tiers.every((t) => t.state === "out");
-  const errorMsg = allOut ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
+  const manualUnavailable = restored && !!sticky && !source && !waiting;
+  const errorMsg = manualUnavailable ? "El servidor elegido no pudo reproducir este episodio. Puedes reintentarlo desde Servidor o elegir otro." : allOut ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
 
   // Playback error or stall: mark the source as failed and let the waterfall pick the next one at the same second.
@@ -355,17 +361,20 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     if (!source) return;
     const id = source.id;
     setFailed((f) => new Set(f).add(id));
-    setPick(null);
+    if (!sticky) setPick(null);
   };
   const onPick = (id: string) => {
     if (!isAvailableServer(id)) return;
     if (id === "auto") { setSticky(""); setPref("serverPick", ""); setPref("lastServer", ""); setFailed(new Set()); setPick(null); return; }
-    if (!id.endsWith(":auto")) { setSticky(id); setPref("serverPick", id); }
-    if (id === source?.id) return;
+    setSticky(id); setPref("serverPick", id);
     const el = document.querySelector<HTMLVideoElement>(".vp-video");
     setAt(el?.currentTime ?? 0);
     setFailed((f) => { const n = new Set(f); n.delete(id); return n; });
     setPick(id);
+    const selectedTier = tiers.find((t) => t.sources.some((s) => s.id === id))?.key
+      ?? (id === TIO ? "tio" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex");
+    const query = selectedTier === "animes" ? animes : selectedTier === "tio" ? tio : selectedTier === "latam" ? lat : native;
+    if (query.isError || query.data?.ok === false) void query.refetch();
   };
   const warmNext = () => { if (nextEp) { void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
 
@@ -375,7 +384,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`}
         source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
-        onPickServer={onPick} autoServer={!sticky} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
+        onPickServer={onPick} autoServer={!sticky} selectedServer={sticky || source?.id || ""} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />
     </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { Button } from "@/components/ui/button";
+import { Settings, Captions, MonitorPlay, Gauge, Server, Type, ListVideo } from "lucide-react";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
@@ -30,7 +31,7 @@ const PLAYER_CSS = `
 .vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,var(--color-popover) 78%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in oklab,var(--color-foreground) 48%,transparent)}
 .vp-root .vp-settings-group{overflow:hidden;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1.15rem;background:color-mix(in oklab,var(--color-foreground) 3.5%,transparent)}
-.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:.85rem;background:color-mix(in oklab,var(--color-foreground) 7.5%,transparent);color:color-mix(in oklab,var(--color-foreground) 90%,transparent)}
+.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:8px;border:1px solid color-mix(in oklab,var(--player-accent) 18%,transparent);background:color-mix(in oklab,var(--player-accent) 10%,transparent);color:var(--player-accent)}
 .vp-root .vp-row{min-height:4.25rem;padding:.65rem .8rem;border-radius:0;transition:background-color .2s,transform .18s}
 .vp-root .vp-row+.vp-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
 .vp-root .vp-row:hover{background:color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
@@ -149,12 +150,13 @@ const I = {
   ExpandIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M14.5 4h5.5v5.5" /><path d="M20 4l-6 6" /><path d="M9.5 20H4v-5.5" /><path d="M4 20l6-6" /></svg>),
   CollapseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20 10h-6V4" /><path d="M14 10l6-6" /><path d="M4 14h6v6" /><path d="M10 14l-6 6" /></svg>),
   PipIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20.5 11V7.5a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 7.5v8A2.5 2.5 0 0 0 6 18h3" /><rect x="12" y="13" width="9.5" height="7" rx="1.8" fill="currentColor" stroke="none" /><path d="M7 8.5l3.2 3.2M7 11.7V8.5h3.2" strokeWidth={1.6} /></svg>),
-  GearIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={1.75}><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /><circle cx="12" cy="12" r="3" /></svg>),
-  SubtitlesIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="2.75" y="4.5" width="18.5" height="15" rx="3" /><path d="M10 9.7a2.7 2.7 0 1 0 0 4.6M17.5 9.7a2.7 2.7 0 1 0 0 4.6" strokeWidth={1.9} /></svg>),
-  QualityIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="2.75" y="4.5" width="18.5" height="15" rx="3" /><path d="M7 14.8V9.2m0 2.8h3m0-2.8v5.6M14 9.2v5.6h1.3a2.3 2.3 0 0 0 2.3-2.3v-1a2.3 2.3 0 0 0-2.3-2.3H14Z" strokeWidth={1.65} /></svg>),
-  SpeedIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M4.25 17.25a8.5 8.5 0 1 1 15.5 0" /><path d="m12 13 4.1-4.1" /><circle cx="12" cy="13" r="1.35" fill="currentColor" stroke="none" /><path d="M5 20h14" strokeWidth={1.6} /></svg>),
-  ServerIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="3.5" width="18" height="6" rx="2" /><rect x="3" y="14.5" width="18" height="6" rx="2" /><path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6" /><path d="M9 9.5v5M15 9.5v5" strokeWidth={1.4} /></svg>),
-  FontIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="m3.5 18 5-12h1l5 12M5.3 14h6.4M15 18l2.2-5h.6l2.2 5M16 16.5h3" /></svg>),
+  GearIcon: ({ size = 22, ...p }: P) => <Settings size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  SubtitlesIcon: ({ size = 22, ...p }: P) => <Captions size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  QualityIcon: ({ size = 22, ...p }: P) => <MonitorPlay size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  SpeedIcon: ({ size = 22, ...p }: P) => <Gauge size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  ServerIcon: ({ size = 22, ...p }: P) => <Server size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  FontIcon: ({ size = 22, ...p }: P) => <Type size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  ChaptersIcon: ({ size = 22, ...p }: P) => <ListVideo size={size} strokeWidth={1.8} aria-hidden {...p} />,
   NextIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} stroke="none" fill="currentColor"><path d="M4.5 6.1c0-.95 1.04-1.53 1.84-1.03l9.2 5.9a1.22 1.22 0 0 1 0 2.06l-9.2 5.9c-.8.5-1.84-.08-1.84-1.03V6.1Z" /><rect x="17" y="4.6" width="2.8" height="14.8" rx="1.2" /></svg>),
   CloseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="M6 6l12 12M18 6 6 18" /></svg>),
   ChevronRightIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>),
@@ -189,7 +191,7 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
   startAt?: number; title?: string | undefined; onBack?: () => void;
-  onPickServer: (id: string) => void; autoServer?: boolean; onFail: (at: number) => void; onNext?: (() => void) | undefined;
+  onPickServer: (id: string) => void; autoServer?: boolean; selectedServer?: string; onFail: (at: number) => void; onNext?: (() => void) | undefined;
   episodes?: { number: number; title?: string | null }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
@@ -563,7 +565,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const visible = !rotationHint && (show || !playing || waiting || panel !== null);
   const loading = (waiting || !source) && !props.errorMsg && !holdRef.current;
   const qualityLabel = level < 0 ? "Auto" : levels.find((l) => l.id === level)?.label ?? "Auto";
-  const curServer = servers.find((s) => s.id === source?.id)?.label ?? source?.label ?? "—";
+  const curServer = servers.find((s) => s.id === (props.selectedServer || source?.id))?.label ?? source?.label ?? "—";
 
   return (
     <div className="vp-root h-full w-full" data-immersive={immersive} onContextMenu={(e) => e.preventDefault()}>
@@ -678,7 +680,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
                     <Row i={1} icon={<I.FontIcon size={21} />} label="Estilo de subtítulos" value={`${font.label} · ${big ? "Grande" : "Mediano"}`} onClick={() => openPanel("font")} />
                     <Row i={2} icon={<I.QualityIcon size={21} />} label="Calidad de video" value={qualityLabel} onClick={() => openPanel("quality")} />
                     <Row i={3} icon={<I.SpeedIcon size={21} />} label="Velocidad" value={`${speed}×${speed === 1 ? " · Normal" : ""}`} onClick={() => openPanel("speed")} />
-                    {props.episodes?.length ? <Row i={5} icon={<I.NextIcon size={21} />} label="Capítulos" value={`${props.episode ?? 1} / ${props.episodes.length}`} onClick={() => openPanel("chapters")} /> : null}
+                    {props.episodes?.length ? <Row i={5} icon={<I.ChaptersIcon size={21} />} label="Capítulos" value={`${props.episode ?? 1} / ${props.episodes.length}`} onClick={() => openPanel("chapters")} /> : null}
                     <Row i={4} icon={<I.ServerIcon size={21} />} label="Servidor" value={curServer} onClick={() => openPanel("server")} />
                   </div>
                   <SectionLabel>Automatización</SectionLabel>
@@ -736,11 +738,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
                   <div className="vp-chapters">{props.episodes?.map((ep) => <Button variant="player" className="vp-chapter" key={ep.number} aria-current={ep.number === props.episode ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} title={ep.title ?? `Capítulo ${ep.number}`} onClick={() => { if (ep.number !== props.episode) props.onEpisode?.(ep.number); closePanel(); }}>{ep.number}. {ep.title || `Episodio ${ep.number}`}</Button>)}</div>
                 </>)}
                 {panel === "server" && (<>
-                  <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu elección se recuerda"} back={() => openPanel("settings", -1)} close={closePanel} />
+                  <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu servidor permanece seleccionado"} back={() => openPanel("settings", -1)} close={closePanel} />
                   <Option label="Automático" description="Cambia de servidor solo si es necesario" icon={<I.AutoIcon size={21} />} active={!!props.autoServer} onClick={() => { props.onPickServer("auto"); closePanel(); }} i={0} />
                   <SectionLabel>Disponibles</SectionLabel>
                   {servers.map((s, j) => (
-                    <Option key={s.id} label={s.label} description={s.pending ? "Buscando este episodio…" : s.lang === "dub" ? "Audio latino" : "Subtitulado"} icon={<I.ServerIcon size={21} />} active={s.id === source?.id}
+                    <Option key={s.id} label={s.label} description={s.pending ? "Buscando este episodio…" : s.lang === "dub" ? "Audio latino" : "Subtitulado"} icon={<I.ServerIcon size={21} />} active={s.id === (props.selectedServer || source?.id)}
                       onClick={() => { props.onPickServer(s.id); closePanel(); }} i={j} />))}
                 </>)}
               </div>

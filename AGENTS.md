@@ -22,7 +22,7 @@
 - AnimeX catalog queries are persisted to localStorage (never stream links, which carry expiring tokens) and prefetched with cover preloading after hydration in src/lib/animex-warmup.ts, so returning users see posters instantly without hydration mismatches.
 - The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
 - Playback menus exclude retired providers using a shared identity guard; remembered provider identities restore after hydration, never storing expiring stream URLs, so chapter changes reuse the last server safely.
-- The default direct player uses the centrally ordered AnimES/AnimeAV1 → AnimeX → TioAnime → LatamAnime waterfall, preserving manual selection; the iframe player remains a web preference because direct video supports custom controls and gestures.
+- The direct player waterfall is automatic-only; explicit server identities stay locked through loading, errors and chapter changes until the user chooses another server or Automatic. Retain failed manual choices for retry, so a playback error cannot silently override user intent.
 - Resolve active player providers concurrently, allowing ready backups after a bounded priority grace period; keep a playing source stable so late answers never interrupt playback.
 - Episode presentation and local personal reactions live in EpisodeDetails; show only supplied metadata and disable unsupported downloads to avoid invented ratings, totals or offline availability.
 - Keep Nitro platform auto-detection and use an explicit Vercel build command outside Lovable; this preserves both deployment targets without static-only rewrites that break server functions.
