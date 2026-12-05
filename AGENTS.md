@@ -29,7 +29,8 @@
 - Apply top safe-area spacing inside the player only in immersive fullscreen; the normal page already handles it, so controls must not double-count the iPhone inset.
 - Player scrubbing previews a target while dragging and seeks only on pointer release; shared timing and seek calculations live in player-controls so gesture rules are testable without media decoding.
 - Player controls stay visible for the same 3 seconds in portrait and landscape, a light tap hides them immediately during playback, and compatibility mouse events after a touch must not re-show them.
-- Player speed changes use the shared pitch-preserving helper without pause, seek or reload, so temporary x2 restores the selected rate smoothly.
+- Player speed changes use shared pitch-preserving helpers without pause, seek or reload; temporary x2 uses a cancellable bounded transition and clears competing tap timers, so quick release restores the selected rate safely.
+- Media signing caches only resolved CryptoKeys, never pending promises; independent request lifetimes must not share asynchronous work. Keep TLS validation enabled and fall back from unavailable media hosts.
 - Mobile portrait fullscreen requests show a dismissible rotation hint; landscape uses CSS immersion without orientation locking, and exiting suppresses immersion until the next rotation, so iOS retains custom controls and navigation.
 
 - Landscape and desktop share a compact side rail with an accessible expanded menu; immersive playback hides shell navigation so controls never overlap the video.

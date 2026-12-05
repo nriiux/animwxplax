@@ -26,6 +26,19 @@ export function setPlaybackSpeed(media: PitchMedia, speed: number) {
   if (media.playbackRate !== speed) media.playbackRate = speed;
 }
 
+/** Three bounded steps soften temporary speed changes without touching the media timeline. */
+export function transitionPlaybackSpeed(media: PitchMedia, target: number) {
+  const from = media.playbackRate;
+  if (from === target) return () => {};
+  let step = 0;
+  const timer = setInterval(() => {
+    step++;
+    setPlaybackSpeed(media, from + (target - from) * step / 3);
+    if (step === 3) clearInterval(timer);
+  }, 60);
+  return () => clearInterval(timer);
+}
+
 export function fullscreenAction(immersive: boolean, mobile: boolean, landscape: boolean) {
   if (immersive) return "exit";
   return mobile && !landscape ? "prompt" : "enter";

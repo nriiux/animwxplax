@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { Button } from "@/components/ui/button";
 import { setPref, usePrefs } from "@/lib/prefs";
-import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
+import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 
 const PLAYER_CSS = `
@@ -13,6 +13,7 @@ const PLAYER_CSS = `
 @keyframes vp-phone-turn{0%,12%{transform:translateY(3px) rotate(0);opacity:.65}48%,72%{transform:translateY(-3px) rotate(-90deg);opacity:1}100%{transform:translateY(3px) rotate(0);opacity:.65}}
 .vp-root .vp-play-toggle,.vp-root .vp-play-toggle:hover,.vp-root .vp-play-toggle:active{background:transparent;transform:none;transition:none}
 .vp-root .vp-hold-badge{opacity:0;transform:translateZ(0);transition:opacity .15s linear}.vp-root .vp-hold-badge[data-on]{opacity:1}
+.vp-root .vp-stage:has(.vp-hold-badge[data-on]) .vp-controls-top{opacity:0;pointer-events:none}
 .vp-root .vp-actions{display:flex;align-items:center;justify-content:space-between;gap:.25rem;min-width:0}
 .vp-root .vp-landscape-action{display:none}
 .vp-root .vp-chapters{display:grid;grid-template-columns:1fr;gap:.5rem}
@@ -206,6 +207,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
   const [speed, setSpeedS] = useState(1);
   const speedRef = useRef(1); speedRef.current = speed;
+  const speedTransition = useRef<() => void>(() => {});
+  const holdReset = useRef(0);
+  useEffect(() => () => { speedTransition.current(); window.clearTimeout(holdReset.current); }, []);
   const [playing, setPlaying] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const [time, setTime] = useState(0);
@@ -301,7 +305,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     let freeze = 0, nudged = false;
     const onWait = () => { window.clearTimeout(freeze); if (!started) return; freeze = window.setTimeout(() => {
       if (!alive || (!el.paused && el.readyState >= 3)) return;
-      if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); el.currentTime = el.currentTime + 0.1; onWait(); return; }
+      if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); onWait(); return; }
       failRef.current(el.currentTime);
     }, 7_000); };
     const onFlow = () => { window.clearTimeout(freeze); nudged = false; };
@@ -329,6 +333,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       });
     }
     return () => {
+      speedTransition.current();
       alive = false; window.clearTimeout(stall); window.clearTimeout(freeze);
       el.removeEventListener("waiting", onWait); el.removeEventListener("playing", onFlow); el.removeEventListener("timeupdate", onFlow);
       el.removeEventListener("loadedmetadata", resume); el.removeEventListener("canplay", onCan);
@@ -419,7 +424,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
   const toggle = () => { const v = video.current; if (!v) return; if (v.paused) void v.play().catch(() => {}); else v.pause(); poke(); };
   const seek = (d: number) => { const v = video.current; if (!v) return; v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + d)); setFlash({ k: Date.now(), side: d < 0 ? "l" : "r" }); poke(); };
-  const setSpeed = (r: number) => { if (video.current) setPlaybackSpeed(video.current, r); speedRef.current = r; setSpeedS(r); };
+  const setSpeed = (r: number) => { speedTransition.current(); if (video.current) setPlaybackSpeed(video.current, r); speedRef.current = r; setSpeedS(r); };
   const setVolume = (x: number) => { const n = Math.max(0, Math.min(1, x)); const v = video.current; if (v) { v.volume = n; v.muted = n === 0; } setVolumeS(n); setMuted(n === 0); };
   const toggleMute = () => { const v = video.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); poke(); };
   const pickLevel = (id: number) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setLevel(id); };
@@ -442,8 +447,10 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const holdRef = useRef(false);
   const holdBadge = useRef<HTMLDivElement>(null);
   const endHold = (s: G) => {
-    const v = video.current; if (v) setPlaybackSpeed(v, s.prev);
-    window.setTimeout(() => { holdRef.current = false; }, 300);
+    speedTransition.current();
+    const v = video.current; if (v) speedTransition.current = transitionPlaybackSpeed(v, s.prev);
+    window.clearTimeout(holdReset.current);
+    holdReset.current = window.setTimeout(() => { holdRef.current = false; }, 300);
     holdBadge.current?.removeAttribute("data-on");
   };
   const onDown = (e: RPE<HTMLDivElement>) => {
@@ -455,8 +462,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
     st.timer = window.setTimeout(() => {
       const v = video.current;
       if (!g.current || g.current.mode || !v || v.paused) return;
+      window.clearTimeout(lastTap.current.timer);
+      window.clearTimeout(holdReset.current);
       g.current.mode = "hold"; holdRef.current = true;
-      setPlaybackSpeed(v, 2);
+      speedTransition.current();
+      speedTransition.current = transitionPlaybackSpeed(v, 2);
       holdBadge.current?.setAttribute("data-on", "");
     }, 450);
     g.current = st;

@@ -14,14 +14,15 @@ function fromB64url(s: string) {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-let keyPromise: Promise<CryptoKey> | null = null;
-function key() {
-  if (!keyPromise) {
-    const secret = process.env["ADMIN_SESSION_SECRET"];
-    if (!secret) throw new Error("Server configuration error");
-    keyPromise = crypto.subtle.importKey("raw", enc.encode(`hls-proxy:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  }
-  return keyPromise;
+let signingKey: CryptoKey | null = null;
+async function key() {
+  if (signingKey) return signingKey;
+  const secret = process.env["ADMIN_SESSION_SECRET"];
+  if (!secret) throw new Error("Server configuration error");
+  // Never share pending promises between Worker request lifetimes.
+  const resolved = await crypto.subtle.importKey("raw", enc.encode(`hls-proxy:${secret}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  signingKey = resolved;
+  return resolved;
 }
 
 async function sig(u: string, h: string) {

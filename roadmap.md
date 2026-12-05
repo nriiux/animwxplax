@@ -1,7 +1,10 @@
 # Tasks
-- [ ] Match reference player controls, orange loading ring without poster, synopsis and expandable episode list.
-- [ ] Resolve all active providers concurrently with bounded fallback and prepare optional Vercel deployment.
-- [ ] Verify real playback, mobile/desktop layouts and player interactions; save changes.
+- [x] Repair cross-request media signing and allow slow parallel providers to finish; verified Attack on Titan episodes 1 and 2 playing. TLS validation remains enabled; external hosts may still fail.
+- [x] Smooth temporary x2 activation/restoration without seeks or reloads; 36 tests passed and real playback stayed running at 2x and restored 1x on release.
+- [x] Match reference player controls, orange loading ring without poster, synopsis and expandable episode list.
+- [x] Resolve all active providers concurrently with bounded fallback and prepare optional Vercel deployment configuration.
+- [x] Verify real playback and player interactions; phone-browser episodes 1 and 2 and x2 passed without runtime exceptions.
+- [ ] Verify an actual Vercel deployment (requires access to the owner's Vercel project and deployment configuration).
 - [x] Add bounded multi-title provider search and safe season-aware matching (28 tests passed); Attack on Titan 1 played in the mobile browser, and TioAnime resolved the Japanese title. LatamAnime currently returns an external upstream 401/502.
 - [x] Use uploaded Anime artwork as the verified 1200×630 social sharing image, replace the green-screen app icon with transparent 64/180/512px versions, and set the exact Chinese site description; browser metadata and image loading passed.
 - [x] Remove landscape chapter shortcut and verify Ultra Smooth cover visibility (83 images loaded and visible; repeat navigation passed).

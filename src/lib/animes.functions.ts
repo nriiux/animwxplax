@@ -29,7 +29,8 @@ export const getAnimes = createServerFn({ method: "POST" })
     if (c && Date.now() - c.at < 10 * 60_000) return c.v;
     let body: { streams?: Stream[] } | null = null;
     try {
-      const r = await fetch(`${BASE}/stream/series/anilist:${data.anilistId}:${data.episode}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+      // This provider sometimes needs >20s; ready parallel backups still start after 4s.
+      const r = await fetch(`${BASE}/stream/series/anilist:${data.anilistId}:${data.episode}.json`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(28_000) });
       body = r.ok ? await r.json() : null;
     } catch { body = null; }
     if (!body) return { ok: false, message: "AnimeAV1 no respondió." };

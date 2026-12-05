@@ -1,7 +1,39 @@
-import { describe, expect, it } from "vitest";
-import { CONTROLS_HIDE_DELAY_MS, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
+import { describe, expect, it, vi } from "vitest";
+import { CONTROLS_HIDE_DELAY_MS, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 
 describe("controles del reproductor", () => {
+  it("suaviza x2 y restaura la velocidad sin pausa, salto o recarga", () => {
+    vi.useFakeTimers();
+    try {
+      const media = { playbackRate: 1.25, preservesPitch: true, currentTime: 42, pause: vi.fn(), load: vi.fn() };
+      transitionPlaybackSpeed(media, 2);
+      vi.advanceTimersByTime(60);
+      expect(media.playbackRate).toBe(1.5);
+      vi.advanceTimersByTime(120);
+      expect(media.playbackRate).toBe(2);
+      transitionPlaybackSpeed(media, 1.25);
+      vi.advanceTimersByTime(180);
+      expect(media.playbackRate).toBe(1.25);
+      expect(media.currentTime).toBe(42);
+      expect(media.pause).not.toHaveBeenCalled();
+      expect(media.load).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("cancela una transición x2 al soltar antes de terminar", () => {
+    vi.useFakeTimers();
+    try {
+      const media = { playbackRate: 1, preservesPitch: true };
+      const cancel = transitionPlaybackSpeed(media, 2);
+      vi.advanceTimersByTime(60);
+      cancel();
+      transitionPlaybackSpeed(media, 1);
+      vi.advanceTimersByTime(180);
+      expect(media.playbackRate).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
   it("conserva los controles 3 segundos en vertical", () => {
     expect(CONTROLS_HIDE_DELAY_MS).toBe(3000);
     expect(controlsHideDelay(false)).toBe(3000);
