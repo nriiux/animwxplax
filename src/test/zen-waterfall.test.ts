@@ -44,7 +44,7 @@ describe("server waterfall", () => {
     expect(chooseSource([tier("animes", "ready", ["animes:a"]), tier("animex", "ready", ["zen:sub"])], { ...base, pick: "zen:sub", slow: true }).current?.id).toBe("zen:sub");
   });
   it("prioritizes AnimES even when AnimeX answers first", () => {
-    expect(WATERFALL_ORDER).toEqual(["animes", "animex", "tio", "latam"]);
+    expect(WATERFALL_ORDER).toEqual(["aniflow", "animes", "animex", "tio", "latam"]);
     expect(chooseSource([tier("animex", "ready", ["zen:sub"]), tier("animes", "ready", ["animes:a"])], base).current?.id).toBe("animes:a");
   });
   it("waits for the first priority instead of prematurely using AnimeX", () => {

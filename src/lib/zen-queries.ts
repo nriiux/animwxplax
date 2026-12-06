@@ -3,6 +3,7 @@ import { getNativeStream } from "@/lib/animex.functions";
 import { getTioAnime } from "@/lib/tioanime.functions";
 import { getLatamAnime } from "@/lib/latam.functions";
 import { getAnimes } from "@/lib/animes.functions";
+import { getAniflow } from "@/lib/aniflow.functions";
 
 // Direct playable sources (AnimeX native) and the TioAnime backup, shared so the anime page
 // and the "next episode" step can warm them up before the player needs them.
@@ -31,5 +32,12 @@ export const animesQuery = (anilistId: number, episode: number) => queryOptions(
   queryKey: ["animes", anilistId, episode],
   queryFn: () => getAnimes({ data: { anilistId, episode } }),
   staleTime: 8 * 60_000,
+  retry: false,
+});
+
+export const aniflowQuery = (anilistId: number, episode: number) => queryOptions({
+  queryKey: ["aniflow", anilistId, episode],
+  queryFn: () => getAniflow({ data: { anilistId, episode } }),
+  staleTime: 4 * 60_000,
   retry: false,
 });

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ZenServer, type ZenSource } from "@/components/zen-player";
 import { VideoPlayer } from "@/components/video-player";
-import { animesQuery, latamQuery, nativeQuery, tioQuery } from "@/lib/zen-queries";
+import { aniflowQuery, animesQuery, latamQuery, nativeQuery, tioQuery } from "@/lib/zen-queries";
 import { Download } from "lucide-react";
 import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
@@ -252,7 +252,7 @@ function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
 }
 
 /**
- * Direct player host: AnimES/AnimeAV1 first, then AnimeX, TioAnime (YourUpload MP4),
+ * Direct player host: AniFlow (Spanish subs) first, then AnimES/AnimeAV1, then AnimeX, TioAnime (YourUpload MP4),
  * then LatamAnime. A server that lacks the episode or fails
  * mid-playback is skipped automatically, resuming at the same second.
  */
@@ -306,7 +306,12 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   const latSrcs = useMemo<ZenSource[]>(() => lat.data?.ok ? lat.data.sources.map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [lat.data]);
   const latState = stateOf(lat, latSrcs, wantLat);
 
+  const flow = useQuery(aniflowQuery(anilistId, episode));
+  const flowSrcs = useMemo<ZenSource[]>(() => flow.data?.ok ? flow.data.sources : [], [flow.data]);
+  const flowState = stateOf(flow, flowSrcs, true);
+
   const tiers: Tier[] = [
+    { key: "aniflow", name: "AniFlow", sources: flowSrcs, state: flowState },
     { key: "animex", name: "AnimeX", sources: nativeSrcs, state: nativeState },
     { key: "tio", name: "TioAnime", sources: tioSrcs, state: tioState },
     { key: "animes", name: "AnimeAV1", sources: animesSrcs, state: animesState },
@@ -328,6 +333,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   const placeholder = (t: Tier, id: string): ZenServer[] => t.sources.length ? t.sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })) : [{ id, label: t.name, lang: "sub", pending: t.state === "pending" }];
   const servers: ZenServer[] = [
+    ...tiers.filter((t) => t.key === "aniflow").flatMap((t) => placeholder(t, "aniflow:auto")),
     ...nativeSrcs.map((s) => ({ id: s.id, label: s.label, lang: s.lang })),
     ...tiers.filter((t) => t.key === "tio").flatMap((t) => placeholder(t, TIO)).map((s) => ({ ...s, label: s.id === TIO ? "TioAnime (YourUpload)" : s.label })),
     ...tiers.filter((t) => t.key === "animes").flatMap((t) => placeholder(t, "animes:auto")),
@@ -372,11 +378,11 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     setFailed((f) => { const n = new Set(f); n.delete(id); return n; });
     setPick(id);
     const selectedTier = tiers.find((t) => t.sources.some((s) => s.id === id))?.key
-      ?? (id === TIO ? "tio" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex");
-    const query = selectedTier === "animes" ? animes : selectedTier === "tio" ? tio : selectedTier === "latam" ? lat : native;
+      ?? (id === TIO ? "tio" : id.startsWith("aniflow:") ? "aniflow" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex");
+    const query = selectedTier === "aniflow" ? flow : selectedTier === "animes" ? animes : selectedTier === "tio" ? tio : selectedTier === "latam" ? lat : native;
     if (query.isError || query.data?.ok === false) void query.refetch();
   };
-  const warmNext = () => { if (nextEp) { void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
+  const warmNext = () => { if (nextEp) { void qc.prefetchQuery(aniflowQuery(anilistId, nextEp)); void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
 
 
   return (

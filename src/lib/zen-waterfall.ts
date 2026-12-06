@@ -1,12 +1,12 @@
 // Pure server-waterfall logic for ZenPlayer, kept separate so the fallback order is testable.
-export type TierKey = "animex" | "tio" | "animes" | "latam";
+export type TierKey = "aniflow" | "animex" | "tio" | "animes" | "latam";
 export type WSource = { id: string; lang: "sub" | "dub" };
 export type WTier<S extends WSource = WSource> = { key: TierKey; name: string; sources: S[]; state: "idle" | "pending" | "ready" | "out" };
 
 export const TIO_ID = "tioanime";
 export const PROVIDER_PRIORITY_GRACE_MS = 4_000;
-export const WATERFALL_ORDER: readonly TierKey[] = ["animes", "animex", "tio", "latam"];
-export const tierOf = (id: string): TierKey => id === TIO_ID ? "tio" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex";
+export const WATERFALL_ORDER: readonly TierKey[] = ["aniflow", "animes", "animex", "tio", "latam"];
+export const tierOf = (id: string): TierKey => id === TIO_ID ? "tio" : id.startsWith("aniflow:") ? "aniflow" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex";
 
 /**
  * Walks the tiers in order: waits on a loading tier, skips tiers that are out (and AnimeX while it is slow),
