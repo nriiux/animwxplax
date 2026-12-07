@@ -134,6 +134,13 @@ const PLAYER_CSS = `
 .vp-root .vp-chapter{min-height:52px!important;border:0!important;border-radius:14px!important;background:color-mix(in oklab,var(--color-foreground) 12%,transparent)!important;color:var(--color-foreground)!important;font-size:1.05rem;font-weight:600;justify-content:center}
 .vp-root .vp-chapter[aria-current="true"]{background:var(--color-foreground)!important;color:var(--color-background)!important}
 .vp-root .vp-panel{border:0!important;box-shadow:none!important;background:linear-gradient(to bottom,color-mix(in oklab,var(--color-background) 25%,transparent),color-mix(in oklab,var(--color-background) 82%,transparent) 40%)!important;backdrop-filter:blur(26px) saturate(140%)}
+.vp-root .vp-row{min-height:3.4rem!important;padding:.6rem .4rem!important}
+.vp-root .vp-row+.vp-row{border-top:0!important}
+.vp-root .vp-section-label{display:none}
+.vp-root .vp-option{border:0!important;background:transparent!important;gap:.9rem;align-items:flex-start;padding:.75rem .4rem!important}
+.vp-root .vp-radio{flex:0 0 auto;width:1.25rem;height:1.25rem;margin-top:.15rem;border-radius:99px;border:2px solid var(--color-foreground);box-sizing:border-box}
+.vp-root .vp-radio[data-on="true"]{border-color:var(--color-foreground);background:radial-gradient(circle,var(--color-foreground) 0 38%,transparent 42%)}
+.vp-root .vp-panel-header h3{text-align:center}
 .vp-root .vp-panel-header{background:transparent!important;backdrop-filter:none!important}
 .vp-root .vp-panel-backdrop{background:transparent!important}
 @media(orientation:landscape),(min-width:768px){.vp-root .vp-panel{inset:0 0 0 auto!important;border-radius:0!important;width:min(460px,58vw)!important;max-height:none!important;padding-left:3.5rem!important;background:linear-gradient(to right,transparent,color-mix(in oklab,var(--color-background) 78%,transparent) 22%,color-mix(in oklab,var(--color-background) 92%,transparent))!important;-webkit-mask-image:linear-gradient(to right,transparent,#000 16%);mask-image:linear-gradient(to right,transparent,#000 16%)}}
@@ -690,9 +697,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
               <div className="vp-sheet-handle" aria-hidden="true" />
               <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
                 {panel === "settings" && (<>
-                  <Header t="Ajustes" subtitle="Personaliza tu reproducción" close={closePanel} />
-                  <QuickSlider icon={<I.VolumeIcon size={21} level={volLevel} />} label="Volumen" value={volLevel} display={`${Math.round(volLevel * 100)}%`} min={0} max={1} step={0.01} onChange={setVolume} onIconClick={toggleMute} />
-                  <QuickSlider icon={<I.SunIcon size={21} />} label="Brillo" value={bright} display={`${Math.round(bright * 100)}%`} min={0.2} max={1.5} step={0.01} onChange={setBright} onIconClick={() => setBright(1)} />
+                  <Header t="Opciones de reproducción" close={closePanel} />
                   <SectionLabel>Reproducción</SectionLabel>
                   <div className="vp-settings-group">
                     <Row i={0} icon={<I.SubtitlesIcon size={21} />} label="Subtítulos" value={subLabel} onClick={() => openPanel("subtitles")} />
@@ -819,11 +824,8 @@ function SectionLabel({ children }: { children: ReactNode }) {
 function Row({ icon, label, value, onClick, i = 0 }: { icon: ReactNode; label: string; value?: string; onClick: () => void; i?: number }) {
   return (
     <Button variant="player" type="button" onClick={onClick} style={{ ["--i" as string]: String(i) }} className="vp-row press anim-rise flex w-full items-center gap-3 text-left text-foreground">
-      <span className="vp-icon-tile">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold">{label}</span>
-        {value && <span className="mt-1 block truncate text-[13px] font-medium text-muted-foreground">{value}</span>}
-      </span>
+      <span className="min-w-0 flex-1 truncate text-[16px] font-normal">{label}</span>
+      {value && <span className="max-w-[45%] truncate text-[13px] text-muted-foreground">{value}</span>}
       <I.ChevronRightIcon size={17} className="shrink-0 text-muted-foreground" />
     </Button>
   );
@@ -831,20 +833,18 @@ function Row({ icon, label, value, onClick, i = 0 }: { icon: ReactNode; label: s
 function Option({ label, description, icon, active, onClick, i = 0, style }: { label: string; description?: string; icon?: ReactNode; active: boolean; onClick: () => void; i?: number; style?: CSSProperties }) {
   return (
     <Button variant="player" type="button" aria-pressed={active} onClick={onClick} style={{ ...style, ["--i" as string]: String(i) }} className={`vp-option press anim-rise flex w-full items-center text-left text-foreground ${active ? "is-active" : ""}`}>
-      {icon && <span className="vp-icon-tile mr-3">{icon}</span>}
+      <span className="vp-radio" data-on={active} aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold">{label}</span>
-        {description && <span className="mt-0.5 block truncate text-xs font-medium text-muted-foreground">{description}</span>}
+        <span className="block truncate text-[16px] font-normal">{label}</span>
+        {description && <span className="mt-0.5 block text-[13px] text-muted-foreground">{description}</span>}
       </span>
-      <span className={`vp-option-check ${active ? "anim-check" : ""}`}>{active && <I.CheckIcon size={15} />}</span>
     </Button>
   );
 }
 function SwitchRow({ icon, label, description, checked, onChange }: { icon: ReactNode; label: string; description: string; checked: boolean; onChange: () => void }) {
   return (
     <Button variant="player" type="button" role="switch" aria-checked={checked} onClick={onChange} className="vp-switch-row press">
-      <span className="vp-icon-tile">{icon}</span>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold">{label}</span><span className="mt-1 block text-xs font-medium text-muted-foreground">{description}</span></span>
+      <span className="min-w-0 flex-1"><span className="block text-[16px] font-normal">{label}</span><span className="mt-0.5 block text-[13px] text-muted-foreground">{description}</span></span>
       <span className="vp-switch" data-on={checked} aria-hidden="true" />
     </Button>
   );
