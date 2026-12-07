@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { Button } from "@/components/ui/button";
-import { Settings, Captions, MonitorPlay, Gauge, Server, Type, ListVideo } from "lucide-react";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
@@ -31,7 +30,7 @@ const PLAYER_CSS = `
 .vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,var(--color-popover) 78%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in oklab,var(--color-foreground) 48%,transparent)}
 .vp-root .vp-settings-group{overflow:hidden;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1.15rem;background:color-mix(in oklab,var(--color-foreground) 3.5%,transparent)}
-.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:8px;border:1px solid color-mix(in oklab,var(--player-accent) 18%,transparent);background:color-mix(in oklab,var(--player-accent) 10%,transparent);color:var(--player-accent)}
+.vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:10px;border:1px solid color-mix(in oklab,var(--color-foreground) 10%,transparent);background:color-mix(in oklab,var(--color-foreground) 7%,transparent);color:var(--color-foreground)}
 .vp-root .vp-row{min-height:4.25rem;padding:.65rem .8rem;border-radius:0;transition:background-color .2s,transform .18s}
 .vp-root .vp-row+.vp-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
 .vp-root .vp-row:hover{background:color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
@@ -162,13 +161,13 @@ const I = {
   ExpandIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M14.5 4h5.5v5.5" /><path d="M20 4l-6 6" /><path d="M9.5 20H4v-5.5" /><path d="M4 20l6-6" /></svg>),
   CollapseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20 10h-6V4" /><path d="M14 10l6-6" /><path d="M4 14h6v6" /><path d="M10 14l-6 6" /></svg>),
   PipIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p}><path d="M20.5 11V7.5a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 7.5v8A2.5 2.5 0 0 0 6 18h3" /><rect x="12" y="13" width="9.5" height="7" rx="1.8" fill="currentColor" stroke="none" /><path d="M7 8.5l3.2 3.2M7 11.7V8.5h3.2" strokeWidth={1.6} /></svg>),
-  GearIcon: ({ size = 22, ...p }: P) => <Settings size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  SubtitlesIcon: ({ size = 22, ...p }: P) => <Captions size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  QualityIcon: ({ size = 22, ...p }: P) => <MonitorPlay size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  SpeedIcon: ({ size = 22, ...p }: P) => <Gauge size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  ServerIcon: ({ size = 22, ...p }: P) => <Server size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  FontIcon: ({ size = 22, ...p }: P) => <Type size={size} strokeWidth={1.8} aria-hidden {...p} />,
-  ChaptersIcon: ({ size = 22, ...p }: P) => <ListVideo size={size} strokeWidth={1.8} aria-hidden {...p} />,
+  GearIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>),
+  SubtitlesIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><path d="M3 4h18v13H9l-4 3v-3H3Z" /><path d="M7 9h4M13 9h4M7 13h10" /></svg>),
+  QualityIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><rect x="2" y="4" width="20" height="14" rx="2" /><path d="m10 9 4 3-4 3V9Z" /></svg>),
+  SpeedIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><path d="M4.5 18a9 9 0 1 1 15 0" /><path d="m12 14 3.5-4" /><circle cx="12" cy="14" r="1.2" /></svg>),
+  ServerIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="4" width="18" height="6" rx="2" /><rect x="3" y="14" width="18" height="6" rx="2" /><circle cx="7" cy="7" r="1" fill="currentColor" stroke="none" /><circle cx="7" cy="17" r="1" fill="currentColor" stroke="none" /></svg>),
+  FontIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><path d="M4 20 9.5 4h1L16 20" /><path d="M6.5 14h7" /><path d="M17 20v-7" /><path d="M17 13h2.5a2 2 0 0 1 0 4H17" /></svg>),
+  ChaptersIcon: ({ size = 22, ...p }: P) => (<svg {...base(size)} {...p}><rect x="3" y="9" width="14" height="11" rx="1.5" /><path d="M7 6h13v10M10 3h11v9" /></svg>),
   NextIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} stroke="none" fill="currentColor"><path d="M4.5 6.1c0-.95 1.04-1.53 1.84-1.03l9.2 5.9a1.22 1.22 0 0 1 0 2.06l-9.2 5.9c-.8.5-1.84-.08-1.84-1.03V6.1Z" /><rect x="17" y="4.6" width="2.8" height="14.8" rx="1.2" /></svg>),
   CloseIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="M6 6l12 12M18 6 6 18" /></svg>),
   ChevronRightIcon: ({ size, ...p }: P) => (<svg {...base(size)} {...p} strokeWidth={2}><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>),
