@@ -40,3 +40,5 @@
 - Ultra Smooth enhances controls only, never global image opacity or page-section transforms, so artwork remains visible and fixed playback overlays retain viewport positioning.
 - Title-based playback providers share Unicode-aware alias matching with sequel guards and bounded two-request search batches; cache only confirmed identities by AniList ID, so translated titles work without selecting another season or retaining temporary misses. ID-based providers retain their authoritative ID lookup.
 - AniFlow is the first playback tier and keeps only SUB streams with Spanish subtitles (inlined server-side as data URLs because subtitle hosts reject browser origins); its English dubs are discarded so Latino dub comes from other tiers.
+
+- Scope intro CSS/keyframes to the splash; finish automatically and restore session state after hydration to avoid blocking navigation.

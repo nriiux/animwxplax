@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./components/netflix-intro.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -39,6 +40,35 @@
 }
 
 :root {
+  --intro-background: #000000;
+  --intro-color-1: rgba(228, 9, 19, 0.5);
+  --intro-color-2: rgba(0, 0, 0, 0.4);
+  --intro-brush: #e40913;
+  --intro-color-4: rgba(0, 0, 0, 0);
+  --intro-color-5: rgba(228, 9, 19, 0.75);
+  --intro-color-6: #ff0100;
+  --intro-color-7: #ffde01;
+  --intro-color-8: #ff00cc;
+  --intro-color-9: #04fd8f;
+  --intro-color-10: #ff9600;
+  --intro-color-11: #0084ff;
+  --intro-color-12: #f84006;
+  --intro-color-13: #ffc601;
+  --intro-color-14: #ff4800;
+  --intro-color-15: #fd0100;
+  --intro-color-16: #01ffff;
+  --intro-color-17: #0078fe;
+  --intro-color-18: #0080ff;
+  --intro-color-19: #ffae01;
+  --intro-color-20: #ff00bf;
+  --intro-color-21: #a601f4;
+  --intro-color-22: #f30b34;
+  --intro-color-23: #a201ff;
+  --intro-color-24: #ec0014;
+  --intro-color-25: #ff0036;
+  --intro-color-26: #06f98c;
+  --intro-color-27: rgba(228, 9, 19, 0);
+
   --airing-success: oklch(0.72 0.19 148);
   --airing-success-soft: oklch(0.72 0.19 148 / 12%);
   --developer-pink-1: #E83B73;
@@ -703,29 +733,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .home-poster strong { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; font-size: 1rem; font-weight: 700; text-align: center; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 640px) { .home-poster { flex-basis: 10rem; } }
 
-/* Splash */
-.splash{--ice:#A9DDF5;--ice-light:#D8F0FB;--ice-deep:#1E4A63;position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;background:linear-gradient(180deg,var(--ice-light),var(--ice) 70%);overflow:hidden;opacity:1}
-.splash.splash-out{animation:sp-out 1.2s ease forwards!important;pointer-events:none}
-@keyframes sp-out{from{opacity:1;filter:blur(0)}to{opacity:0;filter:blur(6px)}}
-.splash-glow{position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 28%,rgba(255,255,255,.85),transparent 70%);animation:sp-fade 2.4s ease .2s both}
-.splash-girl{position:absolute;left:50%;top:0;height:80dvh;width:auto;max-width:none;transform:translateX(-50%);animation:sp-fade 2s ease .4s both}
-.splash-fade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 38%,color-mix(in oklab,var(--ice) 80%,transparent) 60%,var(--ice) 76%)}
-.splash-brand{position:absolute;left:0;right:0;bottom:0;padding:0 1.5rem calc(env(safe-area-inset-bottom) + 2rem);display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ice-deep)}
-.splash-kicker{font-size:.72rem;font-weight:600;letter-spacing:.42em;text-transform:uppercase;opacity:.7;animation:sp-fade 1.4s ease 1.4s both}
-.splash-title{margin-top:.35rem;font-size:3.6rem;line-height:1;font-weight:300;letter-spacing:-.02em;color:var(--ice-deep);animation:sp-fade 1.6s ease 1.8s both}
-.splash-title span{font-weight:800}
-.splash-tag{margin:.7rem auto 0;max-width:22rem;font-size:.86rem;line-height:1.45;opacity:.8;animation:sp-fade 1.4s ease 2.4s both}
-.splash-ig{position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 1rem);right:1.1rem;width:2.6rem;height:2.6rem;display:grid;place-items:center;border-radius:999px;background:rgb(255 255 255 / .45);backdrop-filter:blur(12px);color:var(--ice-deep);border:1px solid rgb(255 255 255 / .6);animation:sp-fade 1.4s ease 1s both}
-.splash-ig svg{width:1.2rem;height:1.2rem}
-.splash-feats{display:flex;gap:.75rem;margin-top:1.4rem;animation:sp-fade 1.4s ease 2.9s both}
-.splash-feats div{display:flex;flex-direction:column;align-items:center;gap:.45rem;width:5.2rem;padding:.85rem 0;border-radius:1.1rem;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(14px)}
-.splash-feats svg{width:1.45rem;height:1.45rem;color:var(--ice-deep)}
-.splash-feats small{font-size:.7rem;font-weight:600;color:var(--ice-deep);opacity:.8}
-.splash-enter{margin-top:1.5rem;width:100%;max-width:20rem;height:3.4rem;display:flex;align-items:center;justify-content:space-between;padding:0 .4rem 0 1.6rem;border-radius:999px;background:var(--ice-deep);color:#fff;font-weight:600;font-size:1.02rem;box-shadow:0 12px 28px -10px rgba(30,74,99,.55);animation:sp-fade 1.4s ease 3.4s both;transition:transform .2s ease}
-.splash-enter:active{transform:scale(.97)}
-.splash-enter svg{width:2.6rem;height:2.6rem;padding:.65rem;border-radius:50%;background:var(--ice);color:var(--ice-deep)}
-@keyframes sp-fade{from{opacity:0}to{opacity:1}}
-
 /* ===== Ultra Smooth mode (GPU-friendly: transform/opacity only) ===== */
 html.ultra-smooth { --us-ease: cubic-bezier(.22,1,.36,1); --us-spring: cubic-bezier(.34,1.32,.64,1); scroll-behavior: smooth; }
 html.ultra-smooth body { -webkit-font-smoothing: antialiased; }
@@ -982,33 +989,8 @@ html.ultra-smooth.us-lite * { backdrop-filter: none !important; -webkit-backdrop
 .player-nav svg { padding: 0; background: none; box-shadow: none; color: currentColor; width: 1.15rem; height: 1.15rem; }
 .player-nav a:active { transform: scale(.97); box-shadow: none; }
 
-/* Smoother welcome */
-.splash { will-change: opacity; }
-.splash.splash-out { animation: sp-out .9s cubic-bezier(.4,0,.2,1) forwards !important; }
-@keyframes sp-out { from { opacity: 1 } to { opacity: 0 } }
-.splash-glow, .splash-girl, .splash-kicker, .splash-title, .splash-tag, .splash-feats { animation-timing-function: cubic-bezier(.22,1,.36,1) !important; will-change: opacity; }
-.splash-girl { animation-duration: 1.6s !important; animation-delay: .1s !important; }
-.splash-kicker { animation-delay: .6s !important; } .splash-title { animation-delay: .8s !important; } .splash-tag { animation-delay: 1.1s !important; } .splash-feats { animation-delay: 1.35s !important; }
 .player-nav + .player-title { margin: 1rem 0 0.4rem; }
 .player-nav + .player-title h1 { font-size: 1.05rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* Welcome v3: faster, smoother */
-.splash.splash-out { animation: sp-out .5s cubic-bezier(.4,0,.2,1) forwards !important; }
-.splash-glow, .splash-girl, .splash-kicker, .splash-title, .splash-tag, .splash-feats, .splash-enter, .splash-ig, .splash-legal { animation-duration: .7s !important; }
-.splash-girl { animation-delay: 0s !important; } .splash-ig { animation-delay: .1s !important; }
-.splash-kicker { animation-delay: .15s !important; } .splash-title { animation-delay: .25s !important; } .splash-tag { animation-delay: .35s !important; }
-.splash-feats { animation-delay: .45s !important; } .splash-enter { animation-delay: .55s !important; }
-.splash-title { font-size: 3.2rem; }
-.splash-feats div { border-radius: 1rem; width: 4.8rem; padding: .75rem 0; }
-.splash-enter { height: 3.2rem; margin-top: 1.2rem; }
-.splash-legal { margin-top: .8rem; font-size: .72rem; color: var(--ice-deep); opacity: .75; animation: sp-fade .7s ease .65s both; }
-.splash-legal button { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; color: inherit; }
-.splash-terms { position: absolute; inset: 0; z-index: 10; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 3.6rem) 1.5rem calc(env(safe-area-inset-bottom) + 2rem); background: color-mix(in oklab, var(--ice-light) 92%, transparent); backdrop-filter: blur(20px); color: var(--ice-deep); animation: sp-fade .3s ease both; }
-.splash-terms h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: 1rem; }
-.splash-terms ol { display: grid; gap: .85rem; font-size: .88rem; line-height: 1.5; padding-left: 1.1rem; list-style: decimal; }
-.splash-terms-x { position: absolute; top: calc(env(safe-area-inset-top) + 1rem); right: 1.1rem; width: 2.5rem; height: 2.5rem; display: grid; place-items: center; border-radius: 999px; background: rgb(255 255 255 / .6); }
-.splash-terms-x svg { width: 1.2rem; height: 1.2rem; }
-.splash-terms .splash-enter { animation: none; margin: 1.6rem auto 0; }
-
 /* Prev / Next v3 */
 .player-nav { grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem; }
 .player-nav a, .player-nav span { height: 2.9rem; padding: 0 1rem; border-radius: 999px; font-size: .9rem; font-weight: 650; background: color-mix(in oklab, var(--foreground) 9%, transparent); border: 1px solid color-mix(in oklab, var(--foreground) 12%, transparent); transition: transform .15s ease, background .2s ease; }
