@@ -1,4 +1,5 @@
 # Tasks
+- [x] Remove player settings group boxes and preserve server menu after manual/automatic selection; landscape browser and 2 interaction tests passed.
 - [x] Reduce the initial intro letter by 20% and prevent touch skipping; 2 tests plus mobile/desktop tap and automatic finish checks passed.
 - [x] Replace welcome screen with the original repository animation; mobile, landscape and desktop animation/automatic exit, session skipping and reduced motion verified without browser errors.
 - [ ] Keep manually selected playback servers locked during loading/failure and across chapters; verify automatic mode remains available.

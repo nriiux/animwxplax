@@ -29,7 +29,7 @@ const PLAYER_CSS = `
 .vp-root .vp-sheet-handle{width:38px;height:4px;margin:-.35rem auto .7rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 25%,transparent)}
 .vp-root .vp-panel-header{position:sticky;top:-1rem;z-index:3;margin:-.25rem -.25rem .75rem;padding:.25rem .25rem .75rem;background:linear-gradient(to bottom,var(--color-popover) 78%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .vp-root .vp-section-label{margin:1.15rem .35rem .45rem;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:color-mix(in oklab,var(--color-foreground) 48%,transparent)}
-.vp-root .vp-settings-group{overflow:hidden;border:1px solid color-mix(in oklab,var(--color-foreground) 7.5%,transparent);border-radius:1.15rem;background:color-mix(in oklab,var(--color-foreground) 3.5%,transparent)}
+.vp-root .vp-settings-group{border:0;border-radius:0;background:transparent}
 .vp-root .vp-icon-tile{display:grid;place-items:center;flex:0 0 auto;width:2.5rem;height:2.5rem;border-radius:10px;border:1px solid color-mix(in oklab,var(--color-foreground) 10%,transparent);background:color-mix(in oklab,var(--color-foreground) 7%,transparent);color:var(--color-foreground)}
 .vp-root .vp-row{min-height:4.25rem;padding:.65rem .8rem;border-radius:0;transition:background-color .2s,transform .18s}
 .vp-root .vp-row+.vp-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
@@ -42,7 +42,7 @@ const PLAYER_CSS = `
 .vp-root .vp-quick-card+.vp-quick-card{margin-top:.55rem}
 .vp-root .vp-value-pill{min-width:3.25rem;padding:.3rem .55rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 7%,transparent);font-size:.75rem;font-weight:650;text-align:center;font-variant-numeric:tabular-nums;color:color-mix(in oklab,var(--color-foreground) 82%,transparent)}
 .vp-root .vp-switch-row{display:flex;align-items:center;width:100%;min-height:4.35rem;gap:.75rem;padding:.65rem .8rem;text-align:left;color:var(--color-foreground)}
-.vp-root .vp-switch-row+.vp-switch-row{border-top:1px solid color-mix(in oklab,var(--color-foreground) 6.5%,transparent)}
+.vp-root .vp-switch-row+.vp-switch-row{border-top:0}
 .vp-root .vp-switch{position:relative;flex:0 0 auto;width:2.85rem;height:1.7rem;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 16%,transparent);transition:background-color .22s}
 .vp-root .vp-switch::after{content:'';position:absolute;top:.18rem;left:.18rem;width:1.34rem;height:1.34rem;border-radius:99px;background:var(--color-foreground);box-shadow:0 2px 5px color-mix(in oklab,var(--color-background) 30%,transparent);transition:transform .24s cubic-bezier(.2,.9,.3,1)}
 .vp-root .vp-switch[data-on="true"]{background:var(--color-foreground)}
@@ -763,11 +763,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
                 </>)}
                 {panel === "server" && (<>
                   <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu servidor permanece seleccionado"} back={() => openPanel("settings", -1)} close={closePanel} />
-                  <Option label="Automático" description="Cambia de servidor solo si es necesario" icon={<I.AutoIcon size={21} />} active={!!props.autoServer} onClick={() => { props.onPickServer("auto"); closePanel(); }} i={0} />
+                  <Option label="Automático" description="Cambia de servidor solo si es necesario" icon={<I.AutoIcon size={21} />} active={!!props.autoServer} onClick={() => props.onPickServer("auto")} i={0} />
                   <SectionLabel>Disponibles</SectionLabel>
                   {servers.map((s, j) => (
                     <Option key={s.id} label={s.label} description={s.pending ? "Buscando este episodio…" : s.lang === "dub" ? "Audio latino" : "Subtitulado"} icon={<I.ServerIcon size={21} />} active={s.id === (props.selectedServer || source?.id)}
-                      onClick={() => { props.onPickServer(s.id); closePanel(); }} i={j} />))}
+                      onClick={() => props.onPickServer(s.id)} i={j} />))}
                 </>)}
               </div>
             </div>
