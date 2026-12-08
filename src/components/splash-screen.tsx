@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 
 const SEEN_KEY = "anivell:splash-seen";
 const FILAMENTS = Array.from({ length: 31 }, (_, i) => 31 - i);
@@ -32,12 +31,10 @@ export function SplashScreen() {
 
   if (phase === "gone") return null;
   return (
-    <Button
-      type="button"
-      variant="player"
+    <div
       className={`netflix-splash ${phase === "hide" ? "intro-out" : ""}`}
-      aria-label="Saltar introducción"
-      onClick={close}
+      role="status"
+      aria-label="Introducción de AniVell"
     >
       <div className="netflix-intro" data-letter="N" aria-hidden="true">
         {[1, 2, 3, 4].map((helper) => (
@@ -53,6 +50,6 @@ export function SplashScreen() {
           </div>
         ))}
       </div>
-    </Button>
+    </div>
   );
 }

@@ -993,8 +993,8 @@
 }
 
 .netflix-splash { position: fixed; inset: 0; z-index: 9999; height: 100dvh; padding: 0; border: 0; border-radius: 0; opacity: 1; isolation: isolate; }
-.netflix-splash .netflix-intro { width: min(300px, 80vw, 70dvh); height: min(300px, 80vw, 70dvh); }
-.netflix-splash.intro-out { opacity: 0; pointer-events: none; transition: opacity 450ms ease; }
+.netflix-splash .netflix-intro { width: min(240px, 64vw, 56dvh); height: min(240px, 64vw, 56dvh); }
+.netflix-splash.intro-out { opacity: 0; transition: opacity 450ms ease; }
 @media (prefers-reduced-motion: reduce) {
  .netflix-splash .netflix-intro, .netflix-splash .netflix-intro * { animation: none !important; }
  .netflix-splash.intro-out { transition: none; }

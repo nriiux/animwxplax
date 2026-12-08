@@ -1,5 +1,6 @@
 # Tasks
-- [x] Replace welcome screen with the original repository animation; mobile, landscape and desktop animation/automatic exit, session skipping, tap skip and reduced motion verified without browser errors.
+- [x] Reduce the initial intro letter by 20% and prevent touch skipping; 2 tests plus mobile/desktop tap and automatic finish checks passed.
+- [x] Replace welcome screen with the original repository animation; mobile, landscape and desktop animation/automatic exit, session skipping and reduced motion verified without browser errors.
 - [ ] Keep manually selected playback servers locked during loading/failure and across chapters; verify automatic mode remains available.
 - [ ] Refine the player settings icons and verify phone/desktop menus.
 - [x] Repair cross-request media signing and allow slow parallel providers to finish; verified Attack on Titan episodes 1 and 2 playing. TLS validation remains enabled; external hosts may still fail.
