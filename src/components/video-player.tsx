@@ -144,6 +144,7 @@ const PLAYER_CSS = `
 .vp-root .vp-panel-header{background:transparent!important;backdrop-filter:none!important}
 .vp-root .vp-panel-backdrop{background:transparent!important}
 @media(orientation:landscape),(min-width:768px){.vp-root .vp-panel{inset:0 0 0 auto!important;border-radius:0!important;width:min(460px,58vw)!important;max-height:none!important;padding-left:3.5rem!important;background:linear-gradient(to right,transparent,color-mix(in oklab,var(--color-background) 78%,transparent) 22%,color-mix(in oklab,var(--color-background) 92%,transparent))!important;-webkit-mask-image:linear-gradient(to right,transparent,#000 16%);mask-image:linear-gradient(to right,transparent,#000 16%)}}
+.vp-root .vp-panel.vp-panel{background:color-mix(in oklab,var(--color-foreground) 13%,var(--color-background))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;-webkit-mask-image:none!important;mask-image:none!important}
 `;
 
 /* ===================== ÍCONOS ===================== */
