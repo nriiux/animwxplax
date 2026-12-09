@@ -321,13 +321,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
     el.addEventListener("loadedmetadata", resume, { once: true });
     const onCan = () => { started = true; };
     el.addEventListener("canplay", onCan);
-    const stall = window.setTimeout(() => { if (alive && !started) failRef.current(el.currentTime || startAt); }, 15_000);
+    const stall = window.setTimeout(() => { if (alive && !started) failRef.current(el.currentTime || startAt); }, 25_000);
     let freeze = 0, nudged = false;
     const onWait = () => { window.clearTimeout(freeze); if (!started) return; freeze = window.setTimeout(() => {
       if (!alive || (!el.paused && el.readyState >= 3)) return;
       if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); onWait(); return; }
       failRef.current(el.currentTime);
-    }, 7_000); };
+    }, 12_000); };
     const onFlow = () => { window.clearTimeout(freeze); nudged = false; };
     el.addEventListener("waiting", onWait); el.addEventListener("playing", onFlow); el.addEventListener("timeupdate", onFlow);
     el.preload = "auto";
@@ -341,8 +341,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
         let mediaRetry = 0, netRetry = 0;
         h.on(Hls.Events.ERROR, (_e: unknown, d: any) => {
           if (!d.fatal) return;
-          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 3) return h.recoverMediaError();
-          if (d.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry++ < 3) return h.startLoad(el.currentTime);
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 5) return h.recoverMediaError();
+          if (d.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry++ < 6) return h.startLoad(el.currentTime);
           failRef.current(el.currentTime || startAt);
         });
         h.on(Hls.Events.MANIFEST_PARSED, () => {

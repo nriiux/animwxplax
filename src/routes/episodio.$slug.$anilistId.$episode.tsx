@@ -357,8 +357,17 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     },
   });
   const allOut = !source && tiers.every((t) => t.state === "out");
+  // Before giving up, run one more full round: forget failed sources and re-query providers that errored,
+  // so a temporary network blip never leaves the episode without video.
+  const retryRound = useRef(0);
+  useEffect(() => {
+    if (!allOut || sticky || retryRound.current >= 2) return;
+    retryRound.current += 1;
+    setFailed(new Set()); setPick(null);
+    for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
+  }, [allOut, sticky]); // eslint-disable-line react-hooks/exhaustive-deps
   const manualUnavailable = restored && !!sticky && !source && !waiting;
-  const errorMsg = manualUnavailable ? "El servidor elegido no pudo reproducir este episodio. Puedes reintentarlo desde Servidor o elegir otro." : allOut ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
+  const errorMsg = manualUnavailable ? "El servidor elegido no pudo reproducir este episodio. Puedes reintentarlo desde Servidor o elegir otro." : allOut && retryRound.current >= 2 ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
 
   // Playback error or stall: mark the source as failed and let the waterfall pick the next one at the same second.
