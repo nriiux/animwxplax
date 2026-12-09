@@ -77,3 +77,16 @@ describe("bounded progressive provider search", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+describe("TioAnime title variants", () => {
+  it("matches compact spellings", () => {
+    expect(titleScore("Dandadan", ["DAN DA DAN"])).toBe(1);
+    expect(titleVariants(["DAN DA DAN"])).toContain("dandadan");
+  });
+  it("accepts a sequel listing with an appended arc name", () => {
+    expect(titleScore("Ore dake Level Up na Ken Season 2: Arise from the Shadow", ["Ore dake Level Up na Ken Season 2"])).toBeGreaterThan(0.9);
+    expect(titleScore("Shingeki no Kyojin: Lost Girls", ["Shingeki no Kyojin"])).toBe(0);
+  });
+  it("searches the title without its trailing subtitle", () => {
+    expect(titleVariants(["Bleach: Sennen Kessen-hen - Soukoku-tan"])).toContain("Bleach: Sennen Kessen-hen");
+  });
+});

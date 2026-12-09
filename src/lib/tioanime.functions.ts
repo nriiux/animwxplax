@@ -24,7 +24,9 @@ export const getTioAnime = createServerFn({ method: "POST" })
     let slug = cached && started - cached.at < 6 * 60 * 60_000 ? cached.slug : null;
     if (!slug) {
       const searchDeadline = started + SEARCH_BUDGET_MS;
-      const titles = await animeAliases(data.anilistId, data.title, searchDeadline);
+      const all = await animeAliases(data.anilistId, data.title, searchDeadline);
+      // TioAnime lists Rōmaji names; AniList returns Rōmaji first among aliases, so search it before the display title.
+      const titles = [...new Set([...all.slice(1), all[0] ?? ""].filter(Boolean))];
       const found = await searchAnime<{ title: string; slug: string }>(titles, searchDeadline, async (query) => {
         const res = await providerJson(`${BASE}/api/search?q=${encodeURIComponent(query)}`, searchDeadline);
         return (Array.isArray(res?.data) ? res.data : []).filter((item: any) => typeof item?.slug === "string");

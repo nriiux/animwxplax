@@ -34,7 +34,11 @@ export function titleVariants(titles: readonly string[]): string[] {
     const season = marker(title, "season");
     const clean = base.replace(/\b(?:season|temporada)\s*\d+|\d+(?:st|nd|rd|th)\s+season|\bs\d+\b/gi, "").trim();
     if (season) variants.push(`${clean} Season ${season}`, `${clean} S${season}`, `${clean} ${season === 2 ? "2nd" : season === 3 ? "3rd" : `${season}th`} Season`);
-    variants.push(base, clean, normTitle(title));
+    // Drop only the trailing arc/subtitle segment, then try a compact spelling (DAN DA DAN -> Dandadan).
+    const trimmed = title.replace(/\s+[–—-]\s+[^–—-]+$|\s*[:|]\s*[^:|]+$/, "").trim();
+    const compact = normTitle(base).replace(/ /g, "");
+    variants.push(base, clean, trimmed, normTitle(title));
+    if (compact.length >= 5 && /\b\p{L}{1,3} \p{L}{1,3}\b/u.test(normTitle(base))) variants.push(compact);
   }
   // Interleave original names with their broad query, keeping synonyms reachable.
   const ordered = originals.flatMap((t) => [t, baseTitle(t)]).concat(variants);
@@ -43,7 +47,7 @@ export function titleVariants(titles: readonly string[]): string[] {
     const key = t.toLowerCase().trim();
     if (!key || seen.has(key)) return false;
     seen.add(key); return true;
-  }).slice(0, 12);
+  }).slice(0, 14);
 }
 
 export function titleScore(candidate: string, aliases: readonly string[]): number {
@@ -57,7 +61,9 @@ export function titleScore(candidate: string, aliases: readonly string[]): numbe
   }
   return Math.max(0, ...aliases.map((alias) => {
     const target = normTitle(alias);
-    if (normalized === target) return 1;
+    if (normalized === target || normalized.replace(/ /g, "") === target.replace(/ /g, "")) return 1;
+    // A sequel listing may append its arc name after the confirmed sequel title.
+    if (marker(alias, "season") !== null && (marker(alias, "season") ?? 0) > 1 && normalized.startsWith(`${target} `)) return 0.97;
     // Never fuzzy-match a movie/OVA to the TV series.
     if (/\b(movie|ova|special)\b/.test(normalized) !== /\b(movie|ova|special)\b/.test(target)) return 0;
     const a = normalized.split(" "), b = target.split(" ");
