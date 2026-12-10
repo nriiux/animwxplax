@@ -37,6 +37,7 @@ const SORTS = [
 ] as const;
 
 const timeFmt = (s: number) => new Date(s * 1000).toLocaleTimeString("es-HN", { hour: "numeric", minute: "2-digit" });
+const compactTimeFmt = (s: number) => new Date(s * 1000).toLocaleTimeString("es-HN", { hour: "2-digit", minute: "2-digit", hour12: false });
 const localDay = (s: number) => new Date(s * 1000).toLocaleDateString("en-US", { weekday: "long" });
 const monthFmt = (d: Date) => d.toLocaleDateString("es-HN", { month: "short" }).replace(".", "");
 
@@ -137,12 +138,17 @@ function WeeklySchedule() {
       {spot && now != null && (
         <Link to="/anime/$slug" params={{ slug: spot.slug }} className="em-spot">
           <span className="em-spot-bg" aria-hidden="true"><Cover src={spot.cover} alt="" /></span>
-          <span className="em-spot-img"><Cover src={spot.cover} alt="" /></span>
-          <span className="em-spot-copy">
-            <span className="em-spot-kicker">Próximo estreno</span>
-            <strong>{spot.title}</strong>
-            <span className="em-spot-meta">Episodio {spot.episode} · {DAY_ES[localDay(spot.airingAt)]} {timeFmt(spot.airingAt)}</span>
+          <span className="em-spot-top">
+            <span className="em-spot-kicker"><i aria-hidden="true" />Próximo estreno</span>
             <span className="em-spot-count">{untilLabel(spot.airingAt, now)}</span>
+          </span>
+          <span className="em-spot-copy">
+            <span className="em-spot-text">
+              <span className="em-spot-episode">Episodio {spot.episode}</span>
+              <strong>{spot.title}</strong>
+              <span className="em-spot-meta"><CalendarDays aria-hidden="true" />{DAY_ES[localDay(spot.airingAt)]}<span aria-hidden="true">·</span>{timeFmt(spot.airingAt)}</span>
+            </span>
+            <span className="em-spot-action" aria-hidden="true"><ChevronRight /></span>
           </span>
         </Link>
       )}
@@ -165,7 +171,10 @@ function WeeklySchedule() {
         {nextId && <span className="em-next-summary">Próximo · {timeFmt(nextId.airingAt)}</span>}
       </div>
       <div className="em-day-title">
-        <strong>{DAY_ES[day]}{dayDate ? ` ${dayDate.getDate()} de ${dayDate.toLocaleDateString("es-HN", { month: "long" })}` : ""}</strong>
+        <div>
+          <strong>{DAY_ES[day]}</strong>
+          {dayDate && <small>{dayDate.getDate()} de {dayDate.toLocaleDateString("es-HN", { month: "long" })}</small>}
+        </div>
         {!q.isPending && !q.isError && <span>{items.length} {items.length === 1 ? "episodio" : "episodios"}</span>}
       </div>
 
@@ -183,7 +192,10 @@ function WeeklySchedule() {
                 const isNext = nextId === it;
                 return (
                   <Link key={`${it.anilistId}-${it.episode}`} to="/anime/$slug" params={{ slug: it.slug }} className="em-card" data-aired={aired} data-next={isNext}>
-                    <time className="em-time">{it.airingAt ? timeFmt(it.airingAt) : it.airingTime}</time>
+                    <span className="em-time-wrap">
+                      <time className="em-time">{it.airingAt ? compactTimeFmt(it.airingAt) : it.airingTime}</time>
+                      <span className="em-timeline-dot" aria-hidden="true" />
+                    </span>
                     <span className="em-img"><Cover src={it.cover} alt="" /></span>
                     <span className="em-copy">
                       <strong>{it.title}</strong>
@@ -216,6 +228,7 @@ function AiringNow() {
     <section className="ax-section em-now">
       <div className="em-head">
         <div>
+          <span className="em-section-kicker">Temporada actual</span>
           <h2 className="home-row-title">En emisión actual</h2>
           <p className="em-sub">Series que estrenan capítulos esta temporada</p>
         </div>
