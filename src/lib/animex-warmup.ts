@@ -26,7 +26,8 @@ export function preloadImages(urls: (string | null | undefined)[]) {
 
 function coversOf(data: unknown): string[] {
   if (!Array.isArray(data)) return [];
-  return (data as (MediaItem & LatestEpisode)[]).map((m) => m.banner || m.hdCover || m.thumbnail || m.cover).filter(Boolean);
+  // Portrait covers first: the home rows show them, the wide banner only the desktop hero.
+  return (data as (MediaItem & LatestEpisode)[]).flatMap((m) => [m.hdCover || m.cover, m.banner]).filter((u): u is string => Boolean(u));
 }
 
 let started = false;

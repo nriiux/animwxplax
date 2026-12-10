@@ -104,14 +104,15 @@ function LatestRow() {
           {q.data.map((e) => (
             <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card">
               <span className="ax-ep-thumb">
-                <Cover src={latestEpisodeImage(e)} fallback={e.thumbnail || e.hdCover || e.cover} alt="" />
+                <Cover src={latestEpisodeImage(e)} fallback={e.cover || e.thumbnail} alt="" />
                 <span className="ax-ep-badges">
                   {e.hasSub && <b>SUB</b>}
                   {e.hasDub && <b>DUB</b>}
                 </span>
+                <span className="ax-ep-num">EP {e.episode}</span>
               </span>
               <strong>{e.animeTitle}</strong>
-              <small>Episodio {e.episode}{e.timeAgo ? ` · ${e.timeAgo}` : ""}</small>
+              <small>{e.timeAgo || `Episodio ${e.episode}`}</small>
             </Link>
           ))}
         </div>

@@ -1344,7 +1344,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .ax-skel { border-radius: 0.8rem; background: linear-gradient(100deg, var(--color-surface-soft) 30%, var(--color-surface-raised) 50%, var(--color-surface-soft) 70%); background-size: 300% 100%; animation: ax-shimmer 1.4s ease-in-out infinite; }
 @keyframes ax-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .ax-skel-poster { flex: 0 0 7.6rem; aspect-ratio: 2 / 3; }
-.ax-skel-wide { flex: 0 0 15rem; aspect-ratio: 16 / 9; }
+.ax-skel-wide { flex: 0 0 10.8rem; aspect-ratio: 2 / 3; }
 .ax-skel-cell { aspect-ratio: 2 / 3; }
 .ax-skel-line { height: 0.8rem; margin-top: 0.5rem; width: 80%; border-radius: 999px; }
 .ax-skel-hero { position: absolute; inset: 0; border-radius: 0; }
@@ -1375,10 +1375,11 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 520px), (orientation: landscape) { .ax-grid, .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 @media (min-width: 1024px) { .ax-grid, .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.4rem 1rem; } }
 
-/* Latest episode cards */
-.ax-ep-card { flex: 0 0 15rem; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; color: inherit; text-decoration: none; scroll-snap-align: start; }
-.ax-ep-thumb { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.8rem; background: var(--color-surface-raised); border: 1px solid var(--color-divider); }
-.ax-ep-thumb img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; }
+/* Latest episode cards: vertical covers, bigger than the other rows */
+.ax-ep-card { flex: 0 0 10.8rem; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; color: inherit; text-decoration: none; scroll-snap-align: start; }
+.ax-ep-thumb { position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 0.95rem; background: var(--color-surface-raised); border: 1px solid var(--color-divider); }
+.ax-ep-thumb img { position: relative; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; display: block; transition: transform .35s ease; }
+.ax-ep-card:active .ax-ep-thumb img { transform: scale(0.97); }
 /* Portrait-only covers: sharp poster centered over a blurred copy, instead of a stretched crop. */
 .ax-ep-blur { position: absolute; inset: -12%; background-size: cover; background-position: center; filter: blur(18px) saturate(1.2) brightness(0.6); transform: scale(1.1); }
 .ax-ep-blur + img { object-fit: contain; padding: 0.35rem 0; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.55)); }
@@ -1387,6 +1388,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .ax-ep-play svg { width: 0.9rem; height: 0.9rem; margin-left: 2px; }
 .ax-ep-badges { position: absolute; z-index: 1; top: 0.45rem; right: 0.45rem; display: flex; gap: 0.25rem; }
 .ax-ep-badges b { padding: 0.12rem 0.38rem; border-radius: 0.35rem; font-size: 0.6rem; font-weight: 800; background: color-mix(in oklab, var(--color-background) 72%, transparent); }
+.ax-ep-num { position: absolute; z-index: 1; left: 0.5rem; bottom: 0.5rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.02em; background: color-mix(in oklab, var(--color-background) 72%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .ax-ep-card strong { font-size: 0.86rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ax-ep-card small { font-size: 0.72rem; color: var(--color-muted-foreground); }
 
@@ -1528,7 +1530,7 @@ svg.lucide { stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   .ax-detail-head { padding-top: 13rem; }
   .ax-detail-main { grid-template-columns: 10rem minmax(0, 1fr); padding-inline: 2rem; }
   .ax-poster, .ax-skel-poster { flex-basis: 10rem; }
-  .ax-ep-card, .ax-skel-wide { flex-basis: 19rem; }
+  .ax-ep-card, .ax-skel-wide { flex-basis: 14rem; }
   /* Compact floating navigation that doesn't cover content */
   .bottom-nav { left: 50%; right: auto; bottom: 0.9rem; width: min(calc(100% - 2rem), 34rem); transform: translateX(-50%); padding: 0.3rem 0.4rem; border: 1px solid var(--color-divider); border-radius: 1.2rem; box-shadow: 0 1rem 3rem oklch(0 0 0 / 45%); }
   .nav-item { min-height: 2.9rem; }

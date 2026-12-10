@@ -56,9 +56,9 @@ export type LatestEpisode = {
   banner?: string | null; hdCover?: string | null;
 };
 
-/** Latest episodes use the anime's landscape banner whenever it is available. */
+/** Latest episodes show the anime's vertical cover (portrait poster) first. */
 export function latestEpisodeImage(episode: Pick<LatestEpisode, "banner" | "thumbnail" | "hdCover" | "cover">): string {
-  return episode.banner || episode.thumbnail || episode.hdCover || episode.cover;
+  return episode.hdCover || episode.cover || episode.thumbnail || episode.banner || "";
 }
 
 /** "7 hours ago" -> "hace 7 h"; unknown formats pass through. */
@@ -216,7 +216,7 @@ export const latestQuery = queryOptions({
   queryKey: ["animex", "latest", "hd"],
   queryFn: async ({ signal }) => {
     const list = await animexGet<LatestEpisode[]>("/api/list/latest-episodes", signal);
-    // AnimeX sends tiny portrait covers; swap in the AniList wide banner (or HD cover) so 16:9 cards stay sharp.
+    // AnimeX sends tiny portrait covers; swap in the AniList HD cover (and the wide banner for the desktop hero).
     const info = await aniListInfo(list.map((e) => e.anilistId));
     return list.map((e) => {
       const a = info.get(e.anilistId);
