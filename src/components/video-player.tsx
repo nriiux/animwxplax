@@ -130,23 +130,28 @@ const PLAYER_CSS = `
 .vp-root .vp-bar button{display:flex;align-items:center;gap:.4rem;flex-shrink:0;min-height:40px;padding:0 .35rem;font-size:.82rem;font-weight:600;color:var(--color-foreground);background:transparent;border:0}
 .vp-root .vp-bar button:active{opacity:.6}.vp-root .vp-bar button[aria-pressed="true"]{color:var(--player-accent)}
 @media(orientation:portrait) and (max-width:600px){.vp-root .vp-bar button span{display:none}}
-.vp-root .vp-chapters{display:flex;flex-direction:column;gap:1.5rem}
+.vp-root .vp-chapters{display:flex;flex-direction:column;gap:.75rem;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.25rem 0 .75rem}
+.vp-root .vp-chapters::-webkit-scrollbar{display:none}
 .vp-root .vp-chapter-entry{min-width:0}
-.vp-root .vp-chapter{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr) 28px;align-items:center;gap:1rem;width:100%;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--color-muted-foreground);text-align:left;white-space:normal}
+.vp-root .vp-chapter{display:grid;grid-template-columns:88px minmax(0,1fr) 18px;align-items:center;gap:.6rem;width:100%;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--color-muted-foreground);text-align:left;white-space:normal}
 .vp-root .vp-chapter:hover{background:transparent;color:var(--color-foreground)}
 .vp-root .vp-chapter[aria-current="true"]{background:transparent;color:var(--color-foreground);border:0}
 .vp-root .vp-chapter-art{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:var(--color-secondary)}
 .vp-root .vp-chapter-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vp-root .vp-chapter-play{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in oklab,var(--player-background) 65%,transparent);color:var(--color-foreground);border:1px solid color-mix(in oklab,var(--color-foreground) 65%,transparent)}
+.vp-root .vp-chapter-play{position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:color-mix(in oklab,var(--player-background) 65%,transparent);color:var(--color-foreground);border:1px solid color-mix(in oklab,var(--color-foreground) 65%,transparent)}
 .vp-root .vp-chapter[aria-current="true"] .vp-chapter-art::after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--player-accent)}
-.vp-root .vp-chapter-info{min-width:0;display:flex;flex-direction:column;gap:.45rem}
-.vp-root .vp-chapter-info strong{font-size:1rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.vp-root .vp-chapter-info small{font-size:.8rem;font-weight:400;color:var(--color-muted-foreground);line-height:1.4}
-.vp-root .vp-chapter-description{margin:.7rem 0 0;font-size:.9rem;line-height:1.6;color:var(--color-muted-foreground);overflow-wrap:anywhere}
-.vp-root .vp-panel.vp-chapters-panel{padding-left:1.25rem!important;padding-right:1.25rem!important}
-.vp-root .vp-chapters-panel .vp-panel-header{position:sticky;top:0;margin:0 0 1rem;padding:.5rem 0;background:color-mix(in oklab,var(--color-foreground) 13%,var(--color-background))!important}
-.vp-root .vp-chapters-panel .vp-panel-header h3{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:1.1rem;letter-spacing:0}
-@media(orientation:landscape),(min-width:768px){.vp-root .vp-panel.vp-chapters-panel{width:min(600px,56vw)!important}}
+.vp-root .vp-chapter-info{min-width:0;display:flex;flex-direction:column;gap:.25rem}
+.vp-root .vp-chapter-info strong{font-size:.8125rem;font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vp-root .vp-chapter-info small{font-size:.6875rem;font-weight:400;color:var(--color-muted-foreground);line-height:1.4}
+.vp-root .vp-chapter-description{margin:.4rem 0 0;font-size:.75rem;line-height:1.5;color:var(--color-muted-foreground);overflow-wrap:anywhere}
+.vp-root .vp-panel.vp-chapters-panel{display:flex;flex-direction:column;height:72%;max-height:72%!important;overflow:hidden;padding:.75rem!important}
+.vp-root .vp-chapters-content{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.vp-root .vp-chapters-panel .vp-sheet-handle{flex-shrink:0}
+.vp-root .vp-chapters-panel .vp-panel-header button{width:32px;height:32px}
+.vp-root .vp-chapter>svg{width:16px;height:16px}
+.vp-root .vp-chapters-panel .vp-panel-header{position:relative;top:auto;flex-shrink:0;margin:0 0 .5rem;padding:0 0 .5rem;background:color-mix(in oklab,var(--color-foreground) 13%,var(--color-background))!important}
+.vp-root .vp-chapters-panel .vp-panel-header h3{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.875rem;line-height:1.35;letter-spacing:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(orientation:landscape),(min-width:768px){.vp-root .vp-panel.vp-chapters-panel{width:min(330px,38vw)!important;height:100%;max-height:100%!important}}
 .vp-root .vp-panel{border:0!important;box-shadow:none!important;background:linear-gradient(to bottom,color-mix(in oklab,var(--color-background) 25%,transparent),color-mix(in oklab,var(--color-background) 82%,transparent) 40%)!important;backdrop-filter:blur(26px) saturate(140%)}
 .vp-root .vp-row{min-height:3.4rem!important;padding:.6rem .4rem!important}
 .vp-root .vp-row+.vp-row{border-top:0!important}
@@ -710,7 +715,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panel === "chapters" ? "vp-chapters-panel" : ""} ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <div className="vp-sheet-handle" aria-hidden="true" />
-              <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
+              <div key={panel} className={`${panel === "chapters" ? "vp-chapters-content" : ""} ${nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : ""}`}>
                 {panel === "settings" && (<>
                   <Header t="Opciones de reproducción" close={closePanel} />
                   <SectionLabel>Reproducción</SectionLabel>

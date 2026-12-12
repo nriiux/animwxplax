@@ -1,0 +1,1 @@
+- Keep the chapter drawer header outside its independently scrolling list, so episodes cannot overlap the title or close control.

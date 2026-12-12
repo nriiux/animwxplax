@@ -1,4 +1,5 @@
 # Tasks
+- [x] Compact the chapter drawer and isolate scrolling below its header; portrait/landscape scrolling, visible header and chapter 2 navigation verified; 4 interaction tests passed.
 - [x] Match the in-player episode list to the reference with thumbnails, numbered titles and supplied descriptions; 14 tests passed and portrait/landscape chapter 2 navigation verified with 12 loaded thumbnails and no runtime errors. Current AnimeX entries do not supply individual descriptions.
 - [x] Remove player settings group boxes and preserve server menu after manual/automatic selection; landscape browser and 2 interaction tests passed.
 - [x] Reduce the initial intro letter by 20% and prevent touch skipping; 2 tests plus mobile/desktop tap and automatic finish checks passed.
