@@ -396,7 +396,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   return (
     <div className="ax-frame ax-frame-zen">
-      <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`}
+      <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`} seriesTitle={title} poster={cover}
         source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
         loadingMsg={loadingMsg} errorMsg={errorMsg}
         onPickServer={onPick} autoServer={!sticky} selectedServer={sticky || source?.id || ""} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}

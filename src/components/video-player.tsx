@@ -130,9 +130,23 @@ const PLAYER_CSS = `
 .vp-root .vp-bar button{display:flex;align-items:center;gap:.4rem;flex-shrink:0;min-height:40px;padding:0 .35rem;font-size:.82rem;font-weight:600;color:var(--color-foreground);background:transparent;border:0}
 .vp-root .vp-bar button:active{opacity:.6}.vp-root .vp-bar button[aria-pressed="true"]{color:var(--player-accent)}
 @media(orientation:portrait) and (max-width:600px){.vp-root .vp-bar button span{display:none}}
-.vp-root .vp-chapters{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:.6rem!important}
-.vp-root .vp-chapter{min-height:52px!important;border:0!important;border-radius:14px!important;background:color-mix(in oklab,var(--color-foreground) 12%,transparent)!important;color:var(--color-foreground)!important;font-size:1.05rem;font-weight:600;justify-content:center}
-.vp-root .vp-chapter[aria-current="true"]{background:var(--color-foreground)!important;color:var(--color-background)!important}
+.vp-root .vp-chapters{display:flex;flex-direction:column;gap:1.5rem}
+.vp-root .vp-chapter-entry{min-width:0}
+.vp-root .vp-chapter{display:grid;grid-template-columns:minmax(100px,36%) minmax(0,1fr) 28px;align-items:center;gap:1rem;width:100%;height:auto;min-height:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--color-muted-foreground);text-align:left;white-space:normal}
+.vp-root .vp-chapter:hover{background:transparent;color:var(--color-foreground)}
+.vp-root .vp-chapter[aria-current="true"]{background:transparent;color:var(--color-foreground);border:0}
+.vp-root .vp-chapter-art{position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:var(--color-secondary)}
+.vp-root .vp-chapter-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vp-root .vp-chapter-play{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:color-mix(in oklab,var(--player-background) 65%,transparent);color:var(--color-foreground);border:1px solid color-mix(in oklab,var(--color-foreground) 65%,transparent)}
+.vp-root .vp-chapter[aria-current="true"] .vp-chapter-art::after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--player-accent)}
+.vp-root .vp-chapter-info{min-width:0;display:flex;flex-direction:column;gap:.45rem}
+.vp-root .vp-chapter-info strong{font-size:1rem;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.vp-root .vp-chapter-info small{font-size:.8rem;font-weight:400;color:var(--color-muted-foreground);line-height:1.4}
+.vp-root .vp-chapter-description{margin:.7rem 0 0;font-size:.9rem;line-height:1.6;color:var(--color-muted-foreground);overflow-wrap:anywhere}
+.vp-root .vp-panel.vp-chapters-panel{padding-left:1.25rem!important;padding-right:1.25rem!important}
+.vp-root .vp-chapters-panel .vp-panel-header{position:sticky;top:0;margin:0 0 1rem;padding:.5rem 0;background:color-mix(in oklab,var(--color-foreground) 13%,var(--color-background))!important}
+.vp-root .vp-chapters-panel .vp-panel-header h3{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:1.1rem;letter-spacing:0}
+@media(orientation:landscape),(min-width:768px){.vp-root .vp-panel.vp-chapters-panel{width:min(600px,56vw)!important}}
 .vp-root .vp-panel{border:0!important;box-shadow:none!important;background:linear-gradient(to bottom,color-mix(in oklab,var(--color-background) 25%,transparent),color-mix(in oklab,var(--color-background) 82%,transparent) 40%)!important;backdrop-filter:blur(26px) saturate(140%)}
 .vp-root .vp-row{min-height:3.4rem!important;padding:.6rem .4rem!important}
 .vp-root .vp-row+.vp-row{border-top:0!important}
@@ -209,9 +223,9 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
-  startAt?: number; title?: string | undefined; onBack?: () => void;
+  startAt?: number; title?: string | undefined; seriesTitle?: string; onBack?: () => void;
   onPickServer: (id: string) => void; autoServer?: boolean; selectedServer?: string; onFail: (at: number) => void; onNext?: (() => void) | undefined;
-  episodes?: { number: number; title?: string | null }[]; episode?: number; onEpisode?: (episode: number) => void;
+  episodes?: { number: number; title?: string | null; image?: string | null; description?: string | null; synopsis?: string | null; duration?: number | null; hasSub?: boolean; hasDub?: boolean }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
   onProgress: (t: number, d: number) => void; onNearEnd: () => void; onEnded: () => void;
 };
@@ -683,7 +697,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <div className="vp-bar">
               <button type="button" onClick={() => { setCropFill((v) => !v); showHud(cropFill ? "Ajustar a pantalla" : "Recortado"); }} aria-pressed={cropFill}><svg {...base(22)}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg><span>Recortar</span></button>
               <button type="button" onClick={() => openPanel("speed")}><svg {...base(22)}><path d="M4.5 18a9 9 0 1 1 15 0" /><path d="m12 14 3.5-4" /><circle cx="12" cy="14" r="1.2" /></svg><span>Velocidad ({speed}x)</span></button>
-              {props.episodes?.length ? <button type="button" onClick={() => openPanel("chapters")}><svg {...base(22)}><rect x="3" y="9" width="14" height="11" rx="1.5" /><path d="M7 6h13v10M10 3h11v9" /></svg><span>Episodios</span></button> : null}
+              {props.episodes?.length ? <Button variant="player" type="button" aria-label="Episodios" onClick={() => openPanel("chapters")}><svg {...base(22)}><rect x="3" y="9" width="14" height="11" rx="1.5" /><path d="M7 6h13v10M10 3h11v9" /></svg><span>Episodios</span></Button> : null}
               <button type="button" onClick={() => openPanel("subtitles")}><svg {...base(22)}><path d="M3 4h18v13H9l-4 3v-3H3Z" /><path d="M7 9h4M13 9h4M7 13h10" /></svg><span>Audio y subtítulos</span></button>
               {props.onNext ? <button type="button" onClick={() => props.onNext?.()}><svg {...base(22)}><path d="M5 4v16l12-8Z" /><path d="M20 4v16" /></svg><span>Sig. epi.</span></button> : null}
             </div>
@@ -693,7 +707,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {panel && (
           <>
             <div className={`vp-panel-backdrop ${panelOut ? "anim-fade-out" : "anim-fade"} absolute inset-0 z-40 bg-background/60`} onPointerDown={(e) => e.stopPropagation()} onClick={closePanel} />
-            <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
+            <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Ajustes del reproductor" className={`vp-panel ${panel === "chapters" ? "vp-chapters-panel" : ""} ${panelOut ? "anim-sheet-out" : "anim-sheet"} absolute inset-x-0 bottom-0 z-50 max-h-[88%] overflow-y-auto rounded-t-[1.75rem] p-4 pb-6 backdrop-blur-xl md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[390px] md:rounded-3xl md:p-5`}
               onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <div className="vp-sheet-handle" aria-hidden="true" />
               <div key={panel} className={nav ? (panelDir === 1 ? "anim-push" : "anim-push-back") : undefined}>
@@ -759,8 +773,25 @@ export function VideoPlayer(props: VideoPlayerProps) {
                   <p className="mt-4 px-2 text-center text-xs leading-5 text-muted-foreground">También puedes mantener presionado el video para reproducir temporalmente a 2×.</p>
                 </>)}
                 {panel === "chapters" && (<>
-                  <Header t="Episodios" back={() => openPanel("settings", -1)} close={closePanel} />
-                  <div className="vp-chapters">{props.episodes?.map((ep) => <Button variant="player" className="vp-chapter" key={ep.number} aria-current={ep.number === props.episode ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} title={ep.title ?? `Capítulo ${ep.number}`} onClick={() => { if (ep.number !== props.episode) props.onEpisode?.(ep.number); closePanel(); }}>{ep.number}</Button>)}</div>
+                  <Header t={props.seriesTitle || "Episodios"} close={closePanel} />
+                  <div className="vp-chapters">{[...(props.episodes ?? [])].sort((a, b) => a.number - b.number).map((ep) => {
+                    const active = ep.number === props.episode;
+                    const image = ep.image || props.poster;
+                    const description = (ep.description || ep.synopsis)?.replace(/<[^>]*>/g, "").trim();
+                    const minutes = ep.duration && ep.duration > 0 ? ep.duration : active && Number.isFinite(dur) && dur > 0 ? Math.round(dur / 60) : null;
+                    const language = [ep.hasSub && "Sub", ep.hasDub && "Dob"].filter(Boolean).join(" · ");
+                    return <div className="vp-chapter-entry" key={ep.number}>
+                      <Button variant="player" className="vp-chapter" aria-current={active ? "true" : undefined} aria-label={`Capítulo ${ep.number}`} onClick={() => { if (!active) props.onEpisode?.(ep.number); closePanel(); }}>
+                        <span className="vp-chapter-art">
+                          {image && <img src={image} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />}
+                          {!active && <span className="vp-chapter-play" aria-hidden="true"><I.PlayIcon size={22} /></span>}
+                        </span>
+                        <span className="vp-chapter-info"><strong>{ep.number}. {ep.title || `Episodio ${ep.number}`}</strong><small>{[minutes ? `${minutes} min` : null, language || null, active ? "Viendo" : null].filter(Boolean).join(" · ")}</small></span>
+                        <I.PlayIcon size={20} />
+                      </Button>
+                      {description && <p className="vp-chapter-description">{description}</p>}
+                    </div>;
+                  })}</div>
                 </>)}
                 {panel === "server" && (<>
                   <Header t="Servidor" subtitle={props.autoServer ? "Selección automática activada" : "Tu servidor permanece seleccionado"} back={() => openPanel("settings", -1)} close={closePanel} />

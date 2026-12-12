@@ -27,3 +27,30 @@ describe("selección de servidor en ajustes", () => {
     expect(screen.getByRole("heading", { name: "Servidor" })).toBeInTheDocument();
   });
 });
+
+describe("selección de capítulos en el reproductor", () => {
+  it("cambia al capítulo seleccionado mediante el callback existente", () => {
+    vi.useFakeTimers();
+    const onEpisode = vi.fn();
+    render(<VideoPlayer source={null} servers={[]} episode={1}
+      episodes={[{ number: 1 }, { number: 2 }]}
+      onEpisode={onEpisode} onPickServer={() => {}} onFail={() => {}}
+      onProgress={() => {}} onNearEnd={() => {}} onEnded={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Episodios$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Capítulo 2" }));
+    expect(onEpisode).toHaveBeenCalledExactlyOnceWith(2);
+    act(() => vi.advanceTimersByTime(350));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("no reinicia el capítulo actual al seleccionarlo otra vez", () => {
+    const onEpisode = vi.fn();
+    render(<VideoPlayer source={null} servers={[]} episode={1}
+      episodes={[{ number: 1 }, { number: 2 }]}
+      onEpisode={onEpisode} onPickServer={() => {}} onFail={() => {}}
+      onProgress={() => {}} onNearEnd={() => {}} onEnded={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Episodios$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Capítulo 1" }));
+    expect(onEpisode).not.toHaveBeenCalled();
+  });
+});
