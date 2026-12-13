@@ -18,6 +18,7 @@ import { Download } from "lucide-react";
 import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
 import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, tierOf, type WTier } from "@/lib/zen-waterfall";
+import { PROVIDER_RESCUE_TIMEOUT_MS } from "@/lib/playback-recovery";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -272,6 +273,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   }, []);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
+  const [embedRescue, setEmbedRescue] = useState(false);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
   // Resolve all tiers together; after 4 seconds, ready backups may start.
   const [slow, setSlow] = useState(false);
@@ -357,21 +359,18 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     },
   });
   const allOut = !source && tiers.every((t) => t.state === "out");
-  // Before giving up, run one more full round: forget failed sources and re-query providers that errored,
-  // so a temporary network blip never leaves the episode without video.
-  const retryRound = useRef(0);
+  // Never replay known-broken URLs. A pending provider cannot block rescue forever.
   useEffect(() => {
-    if (!allOut || sticky || retryRound.current >= 2) return;
-    retryRound.current += 1;
-    setFailed(new Set()); setPick(null);
-    for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
-  }, [allOut, sticky]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!restored || source || embedRescue) return;
+    if (allOut) { setEmbedRescue(true); return; }
+    const timer = window.setTimeout(() => setEmbedRescue(true), PROVIDER_RESCUE_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [restored, source, allOut, embedRescue]);
   // A confirmed failed manual choice returns to automatic mode without a blocking warning.
   useEffect(() => {
     if (!restored || !sticky || waiting || source?.id === sticky || (sticky.endsWith(":auto") && source && tierOf(source.id) === tierOf(sticky))) return;
     setSticky(""); setPick(null); setPref("serverPick", "");
   }, [restored, sticky, waiting, source]);
-  const errorMsg = allOut && retryRound.current >= 2 ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
 
   // Playback error or stall: mark the source as failed and let the waterfall pick the next one at the same second.
@@ -385,6 +384,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   };
   const onPick = (id: string) => {
     if (!isAvailableServer(id)) return;
+    setEmbedRescue(false);
     if (id === "auto") { setSticky(""); setPref("serverPick", ""); setPref("lastServer", ""); setFailed(new Set()); setPick(null); return; }
     setSticky(id); setPref("serverPick", id);
     const el = document.querySelector<HTMLVideoElement>(".vp-video");
@@ -402,8 +402,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   return (
     <div className="ax-frame ax-frame-zen">
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`} seriesTitle={title} poster={cover}
-        source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
-        loadingMsg={loadingMsg} errorMsg={errorMsg}
+        source={embedRescue ? null : source} embedSrc={embedRescue ? embedUrl(slug, anilistId, episode) : null} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
+        loadingMsg={loadingMsg}
         onPickServer={onPick} autoServer={!sticky} selectedServer={sticky || source?.id || ""} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />

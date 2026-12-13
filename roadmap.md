@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Add silent bounded server recovery and automatic AnimeX embed rescue; verify actual playback and simulated failures.
 - [x] AnimeX is the automatic default with Spanish-subtitle preference and other-language fallback; 36 tests passed, real Solo Leveling 1 playback advanced, and unavailable saved manual selection recovered without blocking warnings.
 - [x] Compact the chapter drawer and isolate scrolling below its header; portrait/landscape scrolling, visible header and chapter 2 navigation verified; 4 interaction tests passed.
 - [x] Match the in-player episode list to the reference with thumbnails, numbered titles and supplied descriptions; 14 tests passed and portrait/landscape chapter 2 navigation verified with 12 loaded thumbnails and no runtime errors. Current AnimeX entries do not supply individual descriptions.

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
+import { STARTUP_TIMEOUT_MS, BUFFER_TIMEOUT_MS, playbackFailure } from "@/lib/playback-recovery";
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -228,7 +229,7 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
-  startAt?: number; title?: string | undefined; seriesTitle?: string; onBack?: () => void;
+  startAt?: number; embedSrc?: string | null; title?: string | undefined; seriesTitle?: string; onBack?: () => void;
   onPickServer: (id: string) => void; autoServer?: boolean; selectedServer?: string; onFail: (at: number) => void; onNext?: (() => void) | undefined;
   episodes?: { number: number; title?: string | null; image?: string | null; description?: string | null; synopsis?: string | null; duration?: number | null; hasSub?: boolean; hasDub?: boolean }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
@@ -243,6 +244,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const hlsRef = useRef<any>(null);
   const hideT = useRef(0), hudT = useRef(0);
   const failRef = useRef(props.onFail); failRef.current = props.onFail;
+  const mediaFailure = useRef<ReturnType<typeof playbackFailure> | null>(null);
   const nearSent = useRef(false), lastSave = useRef(0);
 
   const [speed, setSpeedS] = useState(1);
@@ -336,18 +338,20 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setWaiting(true); setLevels([]); setLevel(-1); setSubIdx(source.subtitles.length ? 0 : -1); setCue("");
     nearSent.current = false;
     let alive = true, started = false;
+    const failure = playbackFailure((at) => failRef.current(at), () => el.currentTime, startAt);
+    mediaFailure.current = failure;
     setPlaybackSpeed(el, speedRef.current);
     const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; setPlaybackSpeed(el, speedRef.current); };
     el.addEventListener("loadedmetadata", resume, { once: true });
-    const onCan = () => { started = true; };
+    const onCan = () => { started = true; window.clearTimeout(stall); };
     el.addEventListener("canplay", onCan);
-    const stall = window.setTimeout(() => { if (alive && !started) failRef.current(el.currentTime || startAt); }, 25_000);
+    const stall = window.setTimeout(() => { if (alive && !started) failure.fail(); }, STARTUP_TIMEOUT_MS);
     let freeze = 0, nudged = false;
     const onWait = () => { window.clearTimeout(freeze); if (!started) return; freeze = window.setTimeout(() => {
-      if (!alive || (!el.paused && el.readyState >= 3)) return;
+      if (!alive || el.paused || el.readyState >= 3 || el.seeking || document.hidden) return;
       if (!nudged) { nudged = true; hlsRef.current?.startLoad(el.currentTime); onWait(); return; }
-      failRef.current(el.currentTime);
-    }, 12_000); };
+      failure.fail();
+    }, BUFFER_TIMEOUT_MS); };
     const onFlow = () => { window.clearTimeout(freeze); nudged = false; };
     el.addEventListener("waiting", onWait); el.addEventListener("playing", onFlow); el.addEventListener("timeupdate", onFlow);
     el.preload = "auto";
@@ -356,24 +360,26 @@ export function VideoPlayer(props: VideoPlayerProps) {
     } else {
       void import("hls.js").then(({ default: Hls }) => {
         if (!alive) return;
-        if (!Hls.isSupported()) { failRef.current(startAt); return; }
+        if (!Hls.isSupported()) { failure.fail(); return; }
         const h = new Hls({ startFragPrefetch: true, capLevelToPlayerSize: true, maxBufferLength: 45, maxMaxBufferLength: 120, backBufferLength: 30, maxBufferHole: 0.5, nudgeMaxRetry: 8, fragLoadingMaxRetry: 8, levelLoadingMaxRetry: 6, manifestLoadingMaxRetry: 4 });
         let mediaRetry = 0, netRetry = 0;
         h.on(Hls.Events.ERROR, (_e: unknown, d: any) => {
           if (!d.fatal) return;
-          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 5) return h.recoverMediaError();
-          if (d.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry++ < 6) return h.startLoad(el.currentTime);
-          failRef.current(el.currentTime || startAt);
+          if (d.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetry++ < 1) return h.recoverMediaError();
+          if (d.type === Hls.ErrorTypes.NETWORK_ERROR && netRetry++ < 1) return h.startLoad(el.currentTime);
+          failure.fail();
         });
         h.on(Hls.Events.MANIFEST_PARSED, () => {
           setLevels(h.levels.map((l: any, i: number) => ({ id: i, label: l.height ? `${l.height}p` : `${Math.round((l.bitrate || 0) / 1000)}k` })).reverse());
           void el.play().catch(() => {});
         });
         h.loadSource(source.src); h.attachMedia(el); hlsRef.current = h;
-      });
+      }).catch(() => { if (alive) failure.fail(); });
     }
     return () => {
       speedTransition.current();
+      failure.cancel();
+      if (mediaFailure.current === failure) mediaFailure.current = null;
       alive = false; window.clearTimeout(stall); window.clearTimeout(freeze);
       el.removeEventListener("waiting", onWait); el.removeEventListener("playing", onFlow); el.removeEventListener("timeupdate", onFlow);
       el.removeEventListener("loadedmetadata", resume); el.removeEventListener("canplay", onCan);
@@ -594,7 +600,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
   const subs = source?.subtitles ?? [];
   const subLabel = source?.burned ? "Español · Integrados" : subIdx < 0 ? "Desactivados" : subs[subIdx]?.label ?? "Desactivados";
-  const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? SUB_FONTS[0]!;
+  const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? { css: "sans-serif" };
   const big = prefs.subSize === "lg";
   const subStyle = subtitleStyle(prefs, font.css);
   const displayTime = scrubPreview ?? time;
@@ -613,13 +619,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
         className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"
-          className={`vp-video absolute inset-0 h-full w-full ${cropFill ? "object-cover" : "object-contain"}`}
+          className={`vp-video absolute inset-0 h-full w-full ${props.embedSrc ? "hidden" : ""} ${cropFill ? "object-cover" : "object-contain"}`}
           style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
           onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
           onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
-          onError={() => source && failRef.current(video.current?.currentTime || startAt)}
+          onError={() => mediaFailure.current?.fail()}
           onEnded={handleEnded}
           onTimeUpdate={(e) => {
             const el = e.currentTarget; setTime(el.currentTime);
@@ -628,6 +634,18 @@ export function VideoPlayer(props: VideoPlayerProps) {
           }}>
           {subs.map((s) => <track key={s.src} kind="subtitles" label={s.label} srcLang="es" src={s.src} />)}
         </video>
+
+        {props.embedSrc && <>
+          <iframe src={props.embedSrc} title="Reproductor alternativo" className="absolute inset-x-0 bottom-0 h-[calc(100%-44px)] w-full border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="no-referrer" />
+          <div className="absolute inset-x-0 top-0 flex h-11 items-center justify-between bg-background px-2">
+            <Btn label="Volver" onClick={() => { if (immersive) void toggleFs(); else props.onBack?.(); }} className="h-10 w-10"><I.ChevronLeftIcon /></Btn>
+            {props.episodes?.length ? <Btn label="Episodios" onClick={() => openPanel("chapters")} className="h-10 w-10"><I.ChaptersIcon /></Btn> : null}
+            <Btn label="Servidor" onClick={() => openPanel("server")} className="h-10 w-10"><I.ServerIcon /></Btn>
+            <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10"><I.ExpandIcon /></Btn>
+          </div>
+        </>}
+
+        {!props.embedSrc && <>
 
         {/* capa de gestos */}
         <div className="absolute inset-0 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
@@ -708,6 +726,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
             </div>
           </div>
         </div>
+
+        </>}
 
         {panel && (
           <>

@@ -42,3 +42,4 @@
 - Use the shared waterfall for automatic provider priority and subtitle preference; preserve working sources until failure, so late responses never interrupt playback. AniFlow subtitles remain inlined because its subtitle hosts reject browser origins.
 
 - Scope intro CSS/keyframes to the splash; finish automatically and restore session state after hydration to avoid blocking navigation.
+- Keep playback recovery timing and one-shot failures shared, so stale events cannot reject replacement sources.
