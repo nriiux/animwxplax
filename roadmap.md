@@ -1,10 +1,11 @@
 # Tasks
+- [x] AnimeX is the automatic default with Spanish-subtitle preference and other-language fallback; 36 tests passed, real Solo Leveling 1 playback advanced, and unavailable saved manual selection recovered without blocking warnings.
 - [x] Compact the chapter drawer and isolate scrolling below its header; portrait/landscape scrolling, visible header and chapter 2 navigation verified; 4 interaction tests passed.
 - [x] Match the in-player episode list to the reference with thumbnails, numbered titles and supplied descriptions; 14 tests passed and portrait/landscape chapter 2 navigation verified with 12 loaded thumbnails and no runtime errors. Current AnimeX entries do not supply individual descriptions.
 - [x] Remove player settings group boxes and preserve server menu after manual/automatic selection; landscape browser and 2 interaction tests passed.
 - [x] Reduce the initial intro letter by 20% and prevent touch skipping; 2 tests plus mobile/desktop tap and automatic finish checks passed.
 - [x] Replace welcome screen with the original repository animation; mobile, landscape and desktop animation/automatic exit, session skipping and reduced motion verified without browser errors.
-- [ ] Keep manually selected playback servers locked during loading/failure and across chapters; verify automatic mode remains available.
+- [x] Manual choices stay locked while loading; superseded failure policy now recovers automatically, verified through tests and real playback.
 - [ ] Refine the player settings icons and verify phone/desktop menus.
 - [x] Repair cross-request media signing and allow slow parallel providers to finish; verified Attack on Titan episodes 1 and 2 playing. TLS validation remains enabled; external hosts may still fail.
 - [x] Smooth temporary x2 activation/restoration without seeks or reloads; 36 tests passed and real playback stayed running at 2x and restored 1x on release.

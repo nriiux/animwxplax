@@ -17,7 +17,7 @@ import { aniflowQuery, animesQuery, latamQuery, nativeQuery, tioQuery } from "@/
 import { Download } from "lucide-react";
 import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
-import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, type WTier } from "@/lib/zen-waterfall";
+import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, tierOf, type WTier } from "@/lib/zen-waterfall";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -252,7 +252,7 @@ function sortAnimes<T extends { label: string; lang: string }>(list: T[]): T[] {
 }
 
 /**
- * Direct player host: AniFlow (Spanish subs) first, then AnimES/AnimeAV1, then AnimeX, TioAnime (YourUpload MP4),
+ * Direct player host: AnimeX first, then AniFlow, AnimeAV1 and TioAnime (YourUpload MP4),
  * then LatamAnime. A server that lacks the episode or fails
  * mid-playback is skipped automatically, resuming at the same second.
  */
@@ -267,7 +267,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   useEffect(() => {
     const prefs = readPrefs();
     setSticky(isAvailableServer(prefs.serverPick) ? prefs.serverPick : "");
-    setPick(rememberedServer(prefs.serverPick, prefs.lastServer));
+    setPick(rememberedServer(prefs.serverPick, ""));
     setRestored(true);
   }, []);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
@@ -333,8 +333,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   const placeholder = (t: Tier, id: string): ZenServer[] => t.sources.length ? t.sources.map((s) => ({ id: s.id, label: s.label, lang: s.lang })) : [{ id, label: t.name, lang: "sub", pending: t.state === "pending" }];
   const servers: ZenServer[] = [
+    ...tiers.filter((t) => t.key === "animex").flatMap((t) => placeholder(t, "animex:auto")),
     ...tiers.filter((t) => t.key === "aniflow").flatMap((t) => placeholder(t, "aniflow:auto")),
-    ...nativeSrcs.map((s) => ({ id: s.id, label: s.label, lang: s.lang })),
     ...tiers.filter((t) => t.key === "tio").flatMap((t) => placeholder(t, TIO)).map((s) => ({ ...s, label: s.id === TIO ? "TioAnime (YourUpload)" : s.label })),
     ...tiers.filter((t) => t.key === "animes").flatMap((t) => placeholder(t, "animes:auto")),
     ...tiers.filter((t) => t.key === "latam").flatMap((t) => placeholder(t, "latam:sub")),
@@ -366,8 +366,12 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     setFailed(new Set()); setPick(null);
     for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
   }, [allOut, sticky]); // eslint-disable-line react-hooks/exhaustive-deps
-  const manualUnavailable = restored && !!sticky && !source && !waiting;
-  const errorMsg = manualUnavailable ? "El servidor elegido no pudo reproducir este episodio. Puedes reintentarlo desde Servidor o elegir otro." : allOut && retryRound.current >= 2 ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
+  // A confirmed failed manual choice returns to automatic mode without a blocking warning.
+  useEffect(() => {
+    if (!restored || !sticky || waiting || source?.id === sticky || (sticky.endsWith(":auto") && source && tierOf(source.id) === tierOf(sticky))) return;
+    setSticky(""); setPick(null); setPref("serverPick", "");
+  }, [restored, sticky, waiting, source]);
+  const errorMsg = allOut && retryRound.current >= 2 ? "Este episodio no está disponible en ningún servidor por ahora. Prueba más tarde." : null;
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
 
   // Playback error or stall: mark the source as failed and let the waterfall pick the next one at the same second.
@@ -376,7 +380,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     if (!source) return;
     const id = source.id;
     setFailed((f) => new Set(f).add(id));
-    if (!sticky) setPick(null);
+    setPick(null);
+    if (sticky) { setSticky(""); setPref("serverPick", ""); }
   };
   const onPick = (id: string) => {
     if (!isAvailableServer(id)) return;
@@ -387,7 +392,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     setFailed((f) => { const n = new Set(f); n.delete(id); return n; });
     setPick(id);
     const selectedTier = tiers.find((t) => t.sources.some((s) => s.id === id))?.key
-      ?? (id === TIO ? "tio" : id.startsWith("aniflow:") ? "aniflow" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex");
+      ?? tierOf(id);
     const query = selectedTier === "aniflow" ? flow : selectedTier === "animes" ? animes : selectedTier === "tio" ? tio : selectedTier === "latam" ? lat : native;
     if (query.isError || query.data?.ok === false) void query.refetch();
   };

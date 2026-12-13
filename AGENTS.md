@@ -22,7 +22,7 @@
 - AnimeX catalog queries are persisted to localStorage (never stream links, which carry expiring tokens) and prefetched with cover preloading after hydration in src/lib/animex-warmup.ts, so returning users see posters instantly without hydration mismatches.
 - The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
 - Playback menus exclude retired providers using a shared identity guard; remembered provider identities restore after hydration, never storing expiring stream URLs, so chapter changes reuse the last server safely.
-- The direct player waterfall is automatic-only; explicit server identities stay locked through loading, errors and chapter changes until the user chooses another server or Automatic. Retain failed manual choices for retry, so a playback error cannot silently override user intent.
+- Manual playback choices remain locked while loading; confirmed failures return to automatic selection at the same timestamp, so an unavailable choice cannot block playback.
 - Resolve active player providers concurrently, allowing ready backups after a bounded priority grace period; keep a playing source stable so late answers never interrupt playback.
 - Episode presentation and local personal reactions live in EpisodeDetails; show only supplied metadata and disable unsupported downloads to avoid invented ratings, totals or offline availability.
 - Keep Nitro platform auto-detection and use an explicit Vercel build command outside Lovable; this preserves both deployment targets without static-only rewrites that break server functions.
@@ -39,6 +39,6 @@
 - Render the browser-cached home catalog behind ClientOnly with its existing skeleton, so persisted-query warmup cannot race delayed route hydration on repeat visits.
 - Ultra Smooth enhances controls only, never global image opacity or page-section transforms, so artwork remains visible and fixed playback overlays retain viewport positioning.
 - Title-based playback providers share Unicode-aware alias matching with sequel guards and bounded two-request search batches; cache only confirmed identities by AniList ID, so translated titles work without selecting another season or retaining temporary misses. ID-based providers retain their authoritative ID lookup.
-- AniFlow is the first playback tier and keeps only SUB streams with Spanish subtitles (inlined server-side as data URLs because subtitle hosts reject browser origins); its English dubs are discarded so Latino dub comes from other tiers.
+- Use the shared waterfall for automatic provider priority and subtitle preference; preserve working sources until failure, so late responses never interrupt playback. AniFlow subtitles remain inlined because its subtitle hosts reject browser origins.
 
 - Scope intro CSS/keyframes to the splash; finish automatically and restore session state after hydration to avoid blocking navigation.

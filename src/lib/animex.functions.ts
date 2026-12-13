@@ -32,13 +32,13 @@ export const getNativeStream = createServerFn({ method: "POST" })
       const type = String(e.type ?? "").toLowerCase();
       if ((type !== "hls" && type !== "mp4") || typeof e.url !== "string") continue;
       const h = encodeHeaders(e.headers);
-      const subs = (Array.isArray(e.subtitles) ? e.subtitles : []).filter((s: any) => typeof s?.url === "string" && SPANISH.test(`${s.lang ?? ""} ${s.label ?? ""}`));
+      const subs = (Array.isArray(e.subtitles) ? e.subtitles : []).filter((s: any) => typeof s?.url === "string").sort((a: any, b: any) => Number(SPANISH.test(`${b.lang ?? ""} ${b.label ?? ""}`)) - Number(SPANISH.test(`${a.lang ?? ""} ${a.label ?? ""}`)));
       sources.push({
         provider: String(e.providerId ?? e.name ?? "server"),
         language: String(e.language ?? "sub"),
         type: type as "hls" | "mp4",
         src: await proxyPath(e.url, h),
-        subtitles: await Promise.all(subs.map(async (s: any) => ({ label: String(s.label ?? "Español"), src: await proxyPath(s.url, h) }))),
+        subtitles: await Promise.all(subs.map(async (s: any) => ({ label: String(s.label ?? s.lang ?? "Subtítulos"), src: await proxyPath(s.url, h) }))),
       });
     }
     if (!sources.length) return { ok: false, reason: "no-sources", message: "No streaming sources available for this episode" };

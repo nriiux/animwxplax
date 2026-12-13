@@ -10,14 +10,14 @@ describe("server waterfall", () => {
     expect(result.current).toBeNull();
     expect(result.waiting?.key).toBe("tio");
   });
-  it("never switches away from a failed manually selected source, including sibling streams", () => {
+  it("uses a ready alternative when the manually selected source failed", () => {
     const result = chooseSource([tier("animes", "ready", ["animes:a", "animes:b"]), tier("tio", "ready", ["tioanime"])], { ...base, manualPick: "animes:a", failed: new Set(["animes:a"]) });
-    expect(result.current).toBeNull();
+    expect(result.current?.id).toBe("animes:b");
     expect(result.waiting).toBeNull();
   });
-  it("keeps unavailable manual selections instead of choosing a ready backup", () => {
+  it("recovers unavailable manual selections with a ready backup", () => {
     const result = chooseSource([tier("tio", "out"), tier("animes", "ready", ["animes:a"])], { ...base, manualPick: "tioanime" });
-    expect(result.current).toBeNull();
+    expect(result.current?.id).toBe("animes:a");
     expect(result.waiting).toBeNull();
   });
   it("retries the exact selected source when its failure is cleared", () => {
@@ -38,19 +38,19 @@ describe("server waterfall", () => {
   it("keeps a loading state when every concurrently queried provider is pending", () => {
     const result = chooseSource([tier("animes", "pending"), tier("animex", "pending"), tier("tio", "pending"), tier("latam", "pending")], { ...base, slow: true });
     expect(result.current).toBeNull();
-    expect(result.waiting?.key).toBe("animes");
+    expect(result.waiting?.key).toBe("animex");
   });
   it("keeps an already selected working backup when a higher-priority answer arrives", () => {
     expect(chooseSource([tier("animes", "ready", ["animes:a"]), tier("animex", "ready", ["zen:sub"])], { ...base, pick: "zen:sub", slow: true }).current?.id).toBe("zen:sub");
   });
-  it("prioritizes AnimES even when AnimeX answers first", () => {
-    expect(WATERFALL_ORDER).toEqual(["aniflow", "animes", "animex", "tio", "latam"]);
-    expect(chooseSource([tier("animex", "ready", ["zen:sub"]), tier("animes", "ready", ["animes:a"])], base).current?.id).toBe("animes:a");
+  it("prioritizes AnimeX over all other ready providers", () => {
+    expect(WATERFALL_ORDER).toEqual(["animex", "aniflow", "animes", "tio", "latam"]);
+    expect(chooseSource([tier("animex", "ready", ["zen:sub"]), tier("animes", "ready", ["animes:a"])], base).current?.id).toBe("zen:sub");
   });
-  it("waits for the first priority instead of prematurely using AnimeX", () => {
-    const r = chooseSource([tier("animex", "ready", ["zen:sub"]), tier("animes", "pending")], base);
+  it("waits for AnimeX before using a ready backup", () => {
+    const r = chooseSource([tier("animex", "pending"), tier("animes", "ready", ["animes:a"])], base);
     expect(r.current).toBeNull();
-    expect(r.waiting?.key).toBe("animes");
+    expect(r.waiting?.key).toBe("animex");
   });
   it("falls back to AnimeX when AnimES lacks the episode", () => {
     expect(chooseSource([tier("animes", "out"), tier("animex", "ready", ["zen:sub"])], base).current?.id).toBe("zen:sub");
@@ -64,7 +64,28 @@ describe("server waterfall", () => {
   it("preserves the manually selected server despite automatic priority", () => {
     expect(chooseSource([tier("animes", "ready", ["animes:a"]), tier("tio", "ready", ["tioanime"])], { ...base, pick: "tioanime" }).current?.id).toBe("tioanime");
   });
-  it("skips failed streams within AnimES before changing provider", () => {
-    expect(chooseSource([tier("animes", "ready", ["animes:a", "animes:b"]), tier("animex", "ready", ["zen:sub"])], { ...base, failed: new Set(["animes:a"]) }).current?.id).toBe("animes:b");
+  it("uses AnimeX ahead of other providers with failed streams", () => {
+    expect(chooseSource([tier("animes", "ready", ["animes:a", "animes:b"]), tier("animex", "ready", ["zen:sub"])], { ...base, failed: new Set(["animes:a"]) }).current?.id).toBe("zen:sub");
+  });
+  it("ignores a stale playback pick after its manual server has failed", () => {
+    const result = chooseSource([tier("animex", "ready", ["zen:sub"]), tier("tio", "ready", ["tioanime"])], { ...base, pick: "tioanime", manualPick: "tioanime", failed: new Set(["tioanime"]) });
+    expect(result.current?.id).toBe("zen:sub");
+  });
+});
+
+
+describe("AnimeX language preference", () => {
+  it("prefers Spanish subtitles over English even on a remembered preferred provider", () => {
+    const sources: WTier["sources"] = [
+      { id: "english:sub", lang: "sub", subtitles: [{ label: "English" }] },
+      { id: "spanish:sub", lang: "sub", subtitles: [{ label: "Español" }] },
+    ];
+    expect(chooseSource([{ key: "animex", name: "AnimeX", state: "ready", sources }], { ...base, preferred: "english" }).current?.id).toBe("spanish:sub");
+  });
+  it("accepts English subtitles when no Spanish source exists", () => {
+    expect(chooseSource([tier("animex", "ready", ["english:sub"])], base).current?.id).toBe("english:sub");
+  });
+  it("accepts dubbed audio when no subtitled stream exists", () => {
+    expect(chooseSource([{ key: "animex", name: "AnimeX", state: "ready", sources: [{ id: "english:dub", lang: "dub" }] }], base).current?.id).toBe("english:dub");
   });
 });
