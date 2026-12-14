@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { playbackFailure, STARTUP_TIMEOUT_MS, BUFFER_TIMEOUT_MS, PROVIDER_RESCUE_TIMEOUT_MS } from "@/lib/playback-recovery";
+import { playbackFailure, STARTUP_TIMEOUT_MS, BUFFER_TIMEOUT_MS } from "@/lib/playback-recovery";
 
 describe("silent playback recovery", () => {
   it("bounds a non-starting source to three seconds", () => {
@@ -7,9 +7,6 @@ describe("silent playback recovery", () => {
   });
   it("bounds each buffering recovery attempt", () => {
     expect(BUFFER_TIMEOUT_MS).toBe(8_000);
-  });
-  it("bounds pending-provider waiting before embed rescue", () => {
-    expect(PROVIDER_RESCUE_TIMEOUT_MS).toBe(20_000);
   });
   it("reports the exact current second only once despite competing errors", () => {
     const report = vi.fn();

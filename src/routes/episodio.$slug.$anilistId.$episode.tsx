@@ -18,7 +18,6 @@ import { Download } from "lucide-react";
 import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
 import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, tierOf, type WTier } from "@/lib/zen-waterfall";
-import { PROVIDER_RESCUE_TIMEOUT_MS } from "@/lib/playback-recovery";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -74,16 +73,8 @@ function EpisodePage() {
       </header>
 
       <div className="ax-stage">
-        {prefs.player !== "web"
-          ? <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} episodes={epList} onEpisode={go} preferred={prefs.server} onNext={next ? () => go(next.number) : undefined} onEnded={() => next && prefs.autoNext && go(next.number)} />
-          : prefs.playerMode === "native"
-          ? (stream.isPending ? <Skel className="ax-skel-video" /> :
-            noSources ? <Unavailable /> :
-            stream.isError ? <div className="ax-stage-msg"><AxError error={stream.error} onRetry={() => stream.refetch()} /></div> :
-            !stream.data.embeds.length ? <Unavailable /> :
-            <NativePlayer key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} preferred={prefs.server} onEnded={() => next && prefs.autoNext && go(next.number)} />)
-          // The web player starts loading immediately; server list arrives in parallel.
-          : <EmbedPlayer key={`${anilistId}-${episode}`} embeds={stream.data?.embeds} loadingServers={stream.isPending} primaryMissing={noSources || (stream.isSuccess && !stream.data.embeds.length)} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} titlePending={anime.isPending} preferred={prefs.server} />}
+        {/* Always the app's own player; AnimeX is only a stream source, never an embed. */}
+        <ZenHost key={`${anilistId}-${episode}`} slug={slug} anilistId={anilistId} episode={episode} title={anime.data?.title ?? ""} cover={anime.data?.cover ?? ""} nextEp={next?.number} episodes={epList} onEpisode={go} preferred={prefs.server} onNext={next ? () => go(next.number) : undefined} onEnded={() => next && prefs.autoNext && go(next.number)} />
       </div>
 
       <EpisodeDetails anime={anime.data} episode={episode} info={epInfo} slug={slug} />
@@ -273,7 +264,6 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   }, []);
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
-  const [embedRescue, setEmbedRescue] = useState(false);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
   // Resolve all tiers together; after 4 seconds, ready backups may start.
   const [slow, setSlow] = useState(false);
@@ -359,13 +349,14 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     },
   });
   const allOut = !source && tiers.every((t) => t.state === "out");
-  // Never replay known-broken URLs. A pending provider cannot block rescue forever.
+  // Every source stays inside the app's own player: when all fail, re-query providers for another round.
+  const retryRound = useRef(0);
   useEffect(() => {
-    if (!restored || source || embedRescue) return;
-    if (allOut) { setEmbedRescue(true); return; }
-    const timer = window.setTimeout(() => setEmbedRescue(true), PROVIDER_RESCUE_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
-  }, [restored, source, allOut, embedRescue]);
+    if (!allOut || sticky || retryRound.current >= 3) return;
+    retryRound.current += 1;
+    setFailed(new Set()); setPick(null);
+    for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
+  }, [allOut, sticky]); // eslint-disable-line react-hooks/exhaustive-deps
   // A confirmed failed manual choice returns to automatic mode without a blocking warning.
   useEffect(() => {
     if (!restored || !sticky || waiting || source?.id === sticky || (sticky.endsWith(":auto") && source && tierOf(source.id) === tierOf(sticky))) return;
@@ -384,7 +375,6 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   };
   const onPick = (id: string) => {
     if (!isAvailableServer(id)) return;
-    setEmbedRescue(false);
     if (id === "auto") { setSticky(""); setPref("serverPick", ""); setPref("lastServer", ""); setFailed(new Set()); setPick(null); return; }
     setSticky(id); setPref("serverPick", id);
     const el = document.querySelector<HTMLVideoElement>(".vp-video");
@@ -402,7 +392,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   return (
     <div className="ax-frame ax-frame-zen">
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`} seriesTitle={title} poster={cover}
-        source={embedRescue ? null : source} embedSrc={embedRescue ? embedUrl(slug, anilistId, episode) : null} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
+        source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
         loadingMsg={loadingMsg}
         onPickServer={onPick} autoServer={!sticky} selectedServer={sticky || source?.id || ""} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}

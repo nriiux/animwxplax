@@ -229,7 +229,7 @@ function Btn({ label, onClick, children, className = "" }: { label: string; onCl
 
 export type VideoPlayerProps = {
   source: ZenSource | null; servers: ZenServer[]; poster?: string; loadingMsg?: string | null; errorMsg?: string | null;
-  startAt?: number; embedSrc?: string | null; title?: string | undefined; seriesTitle?: string; onBack?: () => void;
+  startAt?: number; title?: string | undefined; seriesTitle?: string; onBack?: () => void;
   onPickServer: (id: string) => void; autoServer?: boolean; selectedServer?: string; onFail: (at: number) => void; onNext?: (() => void) | undefined;
   episodes?: { number: number; title?: string | null; image?: string | null; description?: string | null; synopsis?: string | null; duration?: number | null; hasSub?: boolean; hasDub?: boolean }[]; episode?: number; onEpisode?: (episode: number) => void;
   skip?: { start: number; end: number } | null | undefined;
@@ -600,7 +600,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
   const subs = source?.subtitles ?? [];
   const subLabel = source?.burned ? "Español · Integrados" : subIdx < 0 ? "Desactivados" : subs[subIdx]?.label ?? "Desactivados";
-  const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? { css: "sans-serif" };
+  const font = SUB_FONTS.find((f) => f.id === prefs.subFont) ?? { id: "sans", label: "Sans", css: "sans-serif" };
   const big = prefs.subSize === "lg";
   const subStyle = subtitleStyle(prefs, font.css);
   const displayTime = scrubPreview ?? time;
@@ -619,7 +619,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         className={`vp-stage group relative w-full overflow-hidden ${immersive ? "vp-fullscreen fixed inset-0 z-[9999] h-[100dvh] w-screen" : "h-full aspect-video"} ${visible ? "" : "cursor-none"}`}>
         <video ref={video} playsInline webkit-playsinline="true" x-webkit-airplay="deny" disablePictureInPicture={false} preload="auto"
           controlsList="nofullscreen nodownload noremoteplayback" crossOrigin="anonymous"
-          className={`vp-video absolute inset-0 h-full w-full ${props.embedSrc ? "hidden" : ""} ${cropFill ? "object-cover" : "object-contain"}`}
+          className={`vp-video absolute inset-0 h-full w-full ${cropFill ? "object-cover" : "object-contain"}`}
           style={{ filter: bright !== 1 ? `brightness(${bright})` : undefined }}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
@@ -635,17 +635,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
           {subs.map((s) => <track key={s.src} kind="subtitles" label={s.label} srcLang="es" src={s.src} />)}
         </video>
 
-        {props.embedSrc && <>
-          <iframe src={props.embedSrc} title="Reproductor alternativo" className="absolute inset-x-0 bottom-0 h-[calc(100%-44px)] w-full border-0" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="no-referrer" />
-          <div className="absolute inset-x-0 top-0 flex h-11 items-center justify-between bg-background px-2">
-            <Btn label="Volver" onClick={() => { if (immersive) void toggleFs(); else props.onBack?.(); }} className="h-10 w-10"><I.ChevronLeftIcon /></Btn>
-            {props.episodes?.length ? <Btn label="Episodios" onClick={() => openPanel("chapters")} className="h-10 w-10"><I.ChaptersIcon /></Btn> : null}
-            <Btn label="Servidor" onClick={() => openPanel("server")} className="h-10 w-10"><I.ServerIcon /></Btn>
-            <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10"><I.ExpandIcon /></Btn>
-          </div>
-        </>}
-
-        {!props.embedSrc && <>
 
         {/* capa de gestos */}
         <div className="absolute inset-0 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
@@ -726,8 +715,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
             </div>
           </div>
         </div>
-
-        </>}
 
         {panel && (
           <>
