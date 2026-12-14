@@ -34,7 +34,6 @@ export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   loader: ({ context, params }) => {
     if (typeof window === "undefined") return;
     void context.queryClient.prefetchQuery(animeQuery(params.slug));
-    if (readPrefs().player === "web") void context.queryClient.prefetchQuery(streamQuery(params.slug, Number(params.anilistId), Number(params.episode)));
   },
   component: EpisodePage,
 });
@@ -49,7 +48,7 @@ function EpisodePage() {
   const [allEpisodes, setAllEpisodes] = useState(false);
   const prefs = usePrefs();
   const anime = useQuery(animeQuery(slug));
-  const stream = useQuery({ ...streamQuery(slug, anilistId, episode), enabled: prefs.player === "web" });
+  const stream = useQuery({ ...streamQuery(slug, anilistId, episode), enabled: false });
 
   const epList = useMemo(() => [...(anime.data?.episodes ?? [])].sort((a, b) => a.number - b.number), [anime.data]);
   const idx = epList.findIndex((e) => e.number === episode);
