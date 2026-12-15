@@ -281,25 +281,27 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
 
   // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
-  const wantAnimes = true;
+  // Backups stay asleep while AnimeX (default) answers; they wake if it fails or is slow.
+  const backups = nativeState === "out" || slow || failed.size > 0;
+  const wantAnimes = backups;
   const animes = useQuery({ ...animesQuery(anilistId, episode), enabled: wantAnimes });
   const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? sortAnimes(animes.data.sources).map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
   const animesState = stateOf(animes, animesSrcs, wantAnimes);
 
-  const wantTio = true;
+  const wantTio = backups;
   const tio = useQuery({ ...tioQuery(title, anilistId, episode), enabled: wantTio });
   const tioSrcs = useMemo<ZenSource[]>(() => tio.data?.ok ? [{ id: TIO, label: "TioAnime (YourUpload)", type: "mp4", src: tio.data.src, lang: "sub", subtitles: [], burned: true }] : [], [tio.data]);
   const tioState = stateOf(tio, tioSrcs, wantTio);
 
 
-  const wantLat = true;
+  const wantLat = backups;
   const lat = useQuery({ ...latamQuery(title, anilistId, episode), enabled: wantLat });
   const latSrcs = useMemo<ZenSource[]>(() => lat.data?.ok ? lat.data.sources.map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [lat.data]);
   const latState = stateOf(lat, latSrcs, wantLat);
 
-  const flow = useQuery(aniflowQuery(anilistId, episode));
+  const flow = useQuery({ ...aniflowQuery(anilistId, episode), enabled: backups });
   const flowSrcs = useMemo<ZenSource[]>(() => flow.data?.ok ? flow.data.sources : [], [flow.data]);
-  const flowState = stateOf(flow, flowSrcs, true);
+  const flowState = stateOf(flow, flowSrcs, backups);
 
   const tiers: Tier[] = [
     { key: "aniflow", name: "AniFlow", sources: flowSrcs, state: flowState },
@@ -385,7 +387,9 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     const query = selectedTier === "aniflow" ? flow : selectedTier === "animes" ? animes : selectedTier === "tio" ? tio : selectedTier === "latam" ? lat : native;
     if (query.isError || query.data?.ok === false) void query.refetch();
   };
-  const warmNext = () => { if (nextEp) { void qc.prefetchQuery(aniflowQuery(anilistId, nextEp)); void qc.prefetchQuery(animesQuery(anilistId, nextEp)); void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
+  const warmNext = () => { if (nextEp) { void qc.prefetchQuery(nativeQuery(slug, anilistId, nextEp)); } };
+  // Prepare the next chapter as soon as this one has a source, so tapping Next is instant.
+  useEffect(() => { if (!nextEp || nativeState !== "ready") return; const t = window.setTimeout(warmNext, 1500); return () => window.clearTimeout(t); }, [nextEp, nativeState]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   return (

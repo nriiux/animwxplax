@@ -10,7 +10,8 @@ import { getAniflow } from "@/lib/aniflow.functions";
 export const nativeQuery = (slug: string, anilistId: number, episode: number) => queryOptions({
   queryKey: ["animex", "native", slug, anilistId, episode],
   queryFn: () => getNativeStream({ data: { slug, anilistId, episode } }),
-  staleTime: 4 * 60_000,
+  staleTime: 20 * 60_000,
+  gcTime: 30 * 60_000,
   retry: false,
 });
 

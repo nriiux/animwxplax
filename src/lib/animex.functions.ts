@@ -22,12 +22,19 @@ export const getNativeStream = createServerFn({ method: "POST" })
         `https://animexapi.lovable.app/api/anime/${data.anilistId}/${data.episode}`,
         `https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`,
       ];
-      for (const url of urls) {
-        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8_000) }).catch(() => null);
-        if (!res) continue;
-        status = res.status;
-        body = await res.json().catch(() => null);
-        if (res.ok && body?.success) break;
+      // Race both routes; the first successful answer wins so a slow route never adds wait time.
+      const attempt = async (url: string) => {
+        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6_000) });
+        const b = await res.json().catch(() => null);
+        if (res.ok && b?.success) return { status: res.status, body: b };
+        throw Object.assign(new Error("miss"), { status: res.status, body: b });
+      };
+      try {
+        const r = await Promise.any(urls.map(attempt));
+        status = r.status; body = r.body;
+      } catch (e: any) {
+        const last = e?.errors?.find((x: any) => x?.status) ?? null;
+        if (last) { status = last.status; body = last.body; }
       }
       if (!status) throw new Error("unreachable");
     } catch {
