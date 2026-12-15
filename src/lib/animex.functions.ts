@@ -17,9 +17,19 @@ export const getNativeStream = createServerFn({ method: "POST" })
     let body: any = null;
     let status = 0;
     try {
-      const res = await fetch(`https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
-      status = res.status;
-      body = await res.json().catch(() => null);
+      // Direct AniList-ID endpoint first (no slug guessing); legacy slug route as fallback.
+      const urls = [
+        `https://animexapi.lovable.app/api/anime/${data.anilistId}/${data.episode}`,
+        `https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`,
+      ];
+      for (const url of urls) {
+        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8_000) }).catch(() => null);
+        if (!res) continue;
+        status = res.status;
+        body = await res.json().catch(() => null);
+        if (res.ok && body?.success) break;
+      }
+      if (!status) throw new Error("unreachable");
     } catch {
       return { ok: false, reason: "error", message: "No se pudo conectar con el servidor de video." };
     }
