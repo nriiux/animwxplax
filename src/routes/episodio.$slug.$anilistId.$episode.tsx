@@ -264,9 +264,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const [at, setAt] = useState(0);
   const native = useQuery(nativeQuery(slug, anilistId, episode));
-  // Resolve all tiers together; after 4 seconds, ready backups may start.
+  // AnimeX is never abandoned while it is still answering; the grace period only orders the backups among themselves.
   const [slow, setSlow] = useState(false);
-  useEffect(() => { const t = window.setTimeout(() => setSlow(true), PROVIDER_PRIORITY_GRACE_MS); return () => window.clearTimeout(t); }, []);
 
   const nativeSrcs = useMemo<ZenSource[]>(() => native.data?.ok
     ? native.data.sources.map((s) => ({ id: `${s.provider}:${s.language}`, label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "Latino" : "Sub"}`, type: s.type, src: s.src, lang: s.language === "dub" ? "dub" : "sub", subtitles: s.subtitles }))
@@ -282,7 +281,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
   // Backups stay asleep while AnimeX (default) answers; they wake if it fails or is slow.
-  const backups = nativeState === "out" || slow || failed.size > 0;
+  const backups = nativeState === "out";
+  useEffect(() => { if (!backups) return; const t = window.setTimeout(() => setSlow(true), PROVIDER_PRIORITY_GRACE_MS); return () => window.clearTimeout(t); }, [backups]);
   const wantAnimes = backups;
   const animes = useQuery({ ...animesQuery(anilistId, episode), enabled: wantAnimes });
   const animesSrcs = useMemo<ZenSource[]>(() => animes.data?.ok ? sortAnimes(animes.data.sources).map((s) => ({ ...s, subtitles: [], burned: s.lang === "sub" })) : [], [animes.data]);
@@ -350,10 +350,12 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     },
   });
   const allOut = !source && tiers.every((t) => t.state === "out");
+  // AnimeX confirmed the chapter has no video (trailers, shorts): say so at once instead of retrying.
+  const noVideo = native.data?.ok === false && native.data.reason === "no-sources";
   // Every source stays inside the app's own player: when all fail, re-query providers for another round.
   const retryRound = useRef(0);
   useEffect(() => {
-    if (!allOut || sticky || retryRound.current >= 3) return;
+    if (!allOut || sticky || noVideo || retryRound.current >= 1) return;
     retryRound.current += 1;
     setFailed(new Set()); setPick(null);
     for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
@@ -363,6 +365,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     if (!restored || !sticky || waiting || source?.id === sticky || (sticky.endsWith(":auto") && source && tierOf(source.id) === tierOf(sticky))) return;
     setSticky(""); setPick(null); setPref("serverPick", "");
   }, [restored, sticky, waiting, source]);
+  const exhausted = allOut && !sticky && (noVideo || retryRound.current >= 1);
   const loadingMsg = !waiting || waiting.key === "animex" ? "Cargando servidores…" : `Cambiando a ${waiting.name}…`;
 
   // Playback error or stall: mark the source as failed and let the waterfall pick the next one at the same second.
@@ -396,7 +399,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     <div className="ax-frame ax-frame-zen">
       <VideoPlayer title={`${title || slug.replace(/-/g, " ")} · Ep. ${episode}`} seriesTitle={title} poster={cover}
         source={source} servers={servers.filter((s) => isAvailableServer(s.id))} episodes={episodes} episode={episode} onEpisode={onEpisode} onBack={() => void goBack()} startAt={at}
-        loadingMsg={loadingMsg}
+        loadingMsg={loadingMsg} errorMsg={!source && (exhausted || (noVideo && slow && !sticky)) ? "Este capítulo aún no tiene video disponible." : null}
         onPickServer={onPick} autoServer={!sticky} selectedServer={sticky || source?.id || ""} onFail={onFail} onEnded={onEnded} onNext={onNext} onNearEnd={warmNext} skip={skipQ.data ?? null}
         onProgress={(t, d) => title && recordProgress({ slug, anilistId, title, cover, episode, position: t, duration: d })}
       />

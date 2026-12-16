@@ -8,6 +8,7 @@ import { toggleSaved, useCollection } from "@/lib/animex-store";
 import { animeCover, animeBanner } from "@/lib/anime-images";
 import { AxError, AxRow, Cover, PosterCard, PullIndicator, Skel, SkelRow, usePullToRefresh } from "@/components/animex-ui";
 import { latestEpisodeImage, latestQuery, listQuery, STATUS_LABEL, type MediaItem } from "@/lib/animex";
+import { nativeQuery } from "@/lib/zen-queries";
 import shareImage from "@/assets/anivell-social.jpg.asset.json";
 
 const DESC = "随时畅享你最喜爱的动漫。探索精彩的动漫剧集、电影和各种类型，尽在一个平台。为每一位动漫爱好者打造流畅舒适的观影体验。尽情享受属于你的动漫世界！";
@@ -97,12 +98,20 @@ function TrendingHero() {
 
 function LatestRow() {
   const q = useQuery(latestQuery);
+  const qc = useQueryClient();
+  const warm = (e: { slug: string; anilistId: number; episode: number }) => void qc.prefetchQuery(nativeQuery(e.slug, e.anilistId, e.episode));
+  // Prepare the first visible chapters in the background so tapping one starts right away.
+  useEffect(() => {
+    if (!q.data) return;
+    const t = window.setTimeout(() => q.data.slice(0, 6).forEach(warm), 1200);
+    return () => window.clearTimeout(t);
+  }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <AxRow title="Últimos episodios">
       {q.isPending ? <SkelRow kind="wide" n={3} /> : q.isError ? <AxError error={q.error} onRetry={() => q.refetch()} /> : (
         <div className="home-row-scroll">
           {q.data.map((e) => (
-            <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card">
+            <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card" onPointerDown={() => warm(e)}>
               <span className="ax-ep-thumb">
                 <Cover src={latestEpisodeImage(e)} fallback={e.cover || e.thumbnail} alt="" />
                 <span className="ax-ep-badges">

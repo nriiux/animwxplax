@@ -23,7 +23,7 @@
 - The web player iframe loads the API's default embed immediately instead of waiting for the server list, because the AnimeX stream lookup takes several seconds.
 - Playback menus exclude retired providers using a shared identity guard; remembered provider identities restore after hydration, never storing expiring stream URLs, so chapter changes reuse the last server safely.
 - Manual playback choices remain locked while loading; confirmed failures return to automatic selection at the same timestamp, so an unavailable choice cannot block playback.
-- Resolve active player providers concurrently, allowing ready backups after a bounded priority grace period; keep a playing source stable so late answers never interrupt playback.
+- Query backup providers only after AnimeX confirms it has no playable source, and cache resolved AnimeX chapters briefly in server memory; a slow default must never be replaced by an unreliable backup, and a playing source stays stable.
 - Episode presentation and local personal reactions live in EpisodeDetails; show only supplied metadata and disable unsupported downloads to avoid invented ratings, totals or offline availability.
 - Keep Nitro platform auto-detection and use an explicit Vercel build command outside Lovable; this preserves both deployment targets without static-only rewrites that break server functions.
 - Apply top safe-area spacing inside the player only in immersive fullscreen; the normal page already handles it, so controls must not double-count the iPhone inset.

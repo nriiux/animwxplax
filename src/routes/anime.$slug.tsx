@@ -28,6 +28,7 @@ export const Route = createFileRoute("/anime/$slug")({
 });
 
 function AnimePage() {
+  const qc = useQueryClient();
   const { slug } = Route.useParams();
   const router = useRouter();
   const q = useQuery(animeQuery(slug));
@@ -103,7 +104,7 @@ function AnimePage() {
             {eps.map((e) => {
               const isLast = last?.episode === e.number;
               return (
-                <Link key={e.number} to="/episodio/$slug/$anilistId/$episode" params={{ slug, anilistId: String(a.anilistId), episode: String(e.number) }} className="ax-ep-row" data-last={isLast}>
+                <Link key={e.number} to="/episodio/$slug/$anilistId/$episode" params={{ slug, anilistId: String(a.anilistId), episode: String(e.number) }} className="ax-ep-row" data-last={isLast} onPointerDown={() => void qc.prefetchQuery(nativeQuery(slug, a.anilistId, e.number))}>
                   <span className="ax-ep-row-img"><Cover src={e.image || a.banner || a.cover} alt="" /><b>{e.number}</b></span>
                   <span className="ax-ep-row-copy">
                     <small>Episodio {e.number}{e.hasDub ? " · Doblado" : ""}</small>

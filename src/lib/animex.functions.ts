@@ -9,22 +9,40 @@ export type NativeResult = { ok: true; title: string | null; sources: NativeSour
 
 const SPANISH = /(^|[^a-z])(es|spa|spanish|español|espanol|castellano|latino)([^a-z]|$)/i;
 
+// Per-instance memory of resolved chapters, so repeat visitors skip the AnimeX lookup entirely.
+const CACHE_OK_MS = 10 * 60_000;
+const CACHE_MISS_MS = 3 * 60_000;
+const cache = new Map<string, { until: number; value: NativeResult }>();
+const remember = (key: string, value: NativeResult): NativeResult => {
+  if (value.ok || value.reason === "no-sources") {
+    if (cache.size >= 400) { const first = cache.keys().next().value; if (first !== undefined) cache.delete(first); }
+    cache.set(key, { until: Date.now() + (value.ok ? CACHE_OK_MS : CACHE_MISS_MS), value });
+  }
+  return value;
+};
+
 /** Native-player sources: AnimeX streams wrapped in the signed proxy so required Referer headers are sent. */
 export const getNativeStream = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ slug: z.string().min(1).max(200), anilistId: z.number().int().positive(), episode: z.number().positive() }).parse(d))
   .handler(async ({ data }): Promise<NativeResult> => {
+    const key = `${data.anilistId}:${data.episode}`;
+    const hit = cache.get(key);
+    if (hit && hit.until > Date.now()) return hit.value;
+    return remember(key, await resolveNative(data));
+  });
+
+async function resolveNative(data: { slug: string; anilistId: number; episode: number }): Promise<NativeResult> {
     const { encodeHeaders, proxyPath } = await import("@/lib/hls-proxy.server");
     let body: any = null;
     let status = 0;
     try {
-      // Direct AniList-ID endpoint first (no slug guessing); legacy slug route as fallback.
       const urls = [
         `https://animexapi.lovable.app/api/anime/${data.anilistId}/${data.episode}`,
         `https://animexapi.lovable.app/api/anime/${encodeURIComponent(data.slug)}/${data.anilistId}/${data.episode}`,
       ];
       // Race both routes; the first successful answer wins so a slow route never adds wait time.
       const attempt = async (url: string) => {
-        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6_000) });
+        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(9_000) });
         const b = await res.json().catch(() => null);
         if (res.ok && b?.success) return { status: res.status, body: b };
         throw Object.assign(new Error("miss"), { status: res.status, body: b });
@@ -60,4 +78,4 @@ export const getNativeStream = createServerFn({ method: "POST" })
     }
     if (!sources.length) return { ok: false, reason: "no-sources", message: "No streaming sources available for this episode" };
     return { ok: true, title: body.data?.title ?? null, sources };
-  });
+}

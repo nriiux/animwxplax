@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { nativeQuery } from "@/lib/zen-queries";
 import { Heart, Play } from "@/components/app-icons";
 import { ScreenHeader, VideoShell } from "@/components/video-shell";
 import { Cover } from "@/components/animex-ui";
@@ -23,6 +25,7 @@ const mins = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).
 const date = (t: number) => new Date(t).toLocaleDateString("es-HN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 function CollectionPage() {
+  const qc = useQueryClient();
   const { favorites, history } = useCollection();
   const [tab, setTab] = useState<"fav" | "hist">("fav");
   const hist = Object.values(history).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -57,7 +60,7 @@ function CollectionPage() {
                 <small>{date(h.updatedAt)}</small>
                 {h.duration > 0 && <span className="ax-hist-bar"><i style={{ width: `${Math.min(100, (h.position / h.duration) * 100)}%` }} /></span>}
               </Link>
-              <Link to="/episodio/$slug/$anilistId/$episode" params={{ slug: h.slug, anilistId: String(h.anilistId), episode: String(h.episode) }} className="ax-hist-play" aria-label="Continuar">
+              <Link to="/episodio/$slug/$anilistId/$episode" params={{ slug: h.slug, anilistId: String(h.anilistId), episode: String(h.episode) }} className="ax-hist-play" aria-label="Continuar" onPointerDown={() => void qc.prefetchQuery(nativeQuery(h.slug, h.anilistId, h.episode))}>
                 <Play fill="currentColor" strokeWidth={0} />
               </Link>
             </div>
