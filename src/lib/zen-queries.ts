@@ -10,7 +10,8 @@ import { getAniflow } from "@/lib/aniflow.functions";
 export const nativeQuery = (slug: string, anilistId: number, episode: number) => queryOptions({
   queryKey: ["animex", "native", slug, anilistId, episode],
   queryFn: () => getNativeStream({ data: { slug, anilistId, episode } }),
-  staleTime: 20 * 60_000,
+  // Only playable answers are kept; a "no video" answer is asked again on the next visit.
+  staleTime: (q) => (q.state.data?.ok ? 20 * 60_000 : 0),
   gcTime: 30 * 60_000,
   retry: false,
 });

@@ -11,7 +11,7 @@ const SPANISH = /(^|[^a-z])(es|spa|spanish|español|espanol|castellano|latino)([
 
 // Per-instance memory of resolved chapters, so repeat visitors skip the AnimeX lookup entirely.
 const CACHE_OK_MS = 10 * 60_000;
-const CACHE_MISS_MS = 3 * 60_000;
+const CACHE_MISS_MS = 30_000;
 const cache = new Map<string, { until: number; value: NativeResult }>();
 const remember = (key: string, value: NativeResult): NativeResult => {
   if (value.ok || value.reason === "no-sources") {
@@ -53,6 +53,12 @@ async function resolveNative(data: { slug: string; anilistId: number; episode: n
       } catch (e: any) {
         const last = e?.errors?.find((x: any) => x?.status) ?? null;
         if (last) { status = last.status; body = last.body; }
+      }
+      // AnimeX sometimes answers "no sources" for a chapter it does have: confirm once before believing it.
+      if (status === 404) {
+        await new Promise((r) => setTimeout(r, 500));
+        const again = await attempt(urls[1] ?? "").catch(() => null);
+        if (again) { status = again.status; body = again.body; }
       }
       if (!status) throw new Error("unreachable");
     } catch {
