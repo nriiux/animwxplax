@@ -8,6 +8,10 @@ export const PROVIDER_PRIORITY_GRACE_MS = 4_000;
 export const WATERFALL_ORDER: readonly TierKey[] = ["animex", "aniflow", "animes", "tio", "latam"];
 export const tierOf = (id: string): TierKey => id === TIO_ID ? "tio" : id.startsWith("aniflow:") ? "aniflow" : id.startsWith("animes:") ? "animes" : id.startsWith("latam:") ? "latam" : "animex";
 
+/** Backups stay asleep while AnimeX answers; they wake only when it has nothing playable or the viewer chose one. */
+export const backupsNeeded = (animex: WTier["state"], manualPick: string): boolean =>
+  animex === "out" || (!!manualPick && tierOf(manualPick) !== "animex");
+
 /**
  * Walks the tiers in order: waits on a loading tier, skips tiers that are out (and AnimeX while it is slow),
  * Manual selections stay locked while loading; confirmed failures fall back automatically.

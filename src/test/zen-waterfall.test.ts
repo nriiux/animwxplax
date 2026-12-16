@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chooseSource, WATERFALL_ORDER, PROVIDER_PRIORITY_GRACE_MS, type WTier } from "@/lib/zen-waterfall";
+import { backupsNeeded, chooseSource, WATERFALL_ORDER, PROVIDER_PRIORITY_GRACE_MS, type WTier } from "@/lib/zen-waterfall";
 
 const tier = (key: WTier["key"], state: WTier["state"], ids: string[] = []): WTier => ({ key, name: key, state, sources: ids.map((id) => ({ id, lang: "sub" })) });
 const base = { pick: null, failed: new Set<string>(), slow: false, preferred: "" };
@@ -87,5 +87,17 @@ describe("AnimeX language preference", () => {
   });
   it("accepts dubbed audio when no subtitled stream exists", () => {
     expect(chooseSource([{ key: "animex", name: "AnimeX", state: "ready", sources: [{ id: "english:dub", lang: "dub" }] }], base).current?.id).toBe("english:dub");
+  });
+});
+
+describe("backups behind AnimeX", () => {
+  it("never wakes backups while AnimeX is still answering or already playable", () => {
+    expect(backupsNeeded("pending", "")).toBe(false);
+    expect(backupsNeeded("ready", "")).toBe(false);
+  });
+  it("wakes backups when AnimeX has no video or the viewer chose another server", () => {
+    expect(backupsNeeded("out", "")).toBe(true);
+    expect(backupsNeeded("pending", "tioanime")).toBe(true);
+    expect(backupsNeeded("pending", "animex:auto")).toBe(false);
   });
 });

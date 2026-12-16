@@ -17,7 +17,7 @@ import { aniflowQuery, animesQuery, latamQuery, nativeQuery, tioQuery } from "@/
 import { Download } from "lucide-react";
 import { EpisodeDetails } from "@/components/episode-details";
 import { SeasonList } from "@/components/season-list";
-import { chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, tierOf, type WTier } from "@/lib/zen-waterfall";
+import { backupsNeeded, chooseSource, TIO_ID, PROVIDER_PRIORITY_GRACE_MS, tierOf, type WTier } from "@/lib/zen-waterfall";
 
 export const Route = createFileRoute("/episodio/$slug/$anilistId/$episode")({
   head: () => ({
@@ -281,7 +281,7 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
 
   // AnimeAV1 is listed from the start so its servers can be chosen manually right away.
   // Backups stay asleep while AnimeX (default) answers; they wake if it fails or is slow.
-  const backups = nativeState === "out";
+  const backups = backupsNeeded(nativeState, restored ? sticky : "");
   useEffect(() => { if (!backups) return; const t = window.setTimeout(() => setSlow(true), PROVIDER_PRIORITY_GRACE_MS); return () => window.clearTimeout(t); }, [backups]);
   const wantAnimes = backups;
   const animes = useQuery({ ...animesQuery(anilistId, episode), enabled: wantAnimes });
