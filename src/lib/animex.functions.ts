@@ -23,11 +23,12 @@ const remember = (key: string, value: NativeResult): NativeResult => {
 
 /** Native-player sources: AnimeX streams wrapped in the signed proxy so required Referer headers are sent. */
 export const getNativeStream = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ slug: z.string().min(1).max(200), anilistId: z.number().int().positive(), episode: z.number().positive() }).parse(d))
+  .inputValidator((d) => z.object({ slug: z.string().min(1).max(200), anilistId: z.number().int().positive(), episode: z.number().positive(), fresh: z.boolean().optional() }).parse(d))
   .handler(async ({ data }): Promise<NativeResult> => {
     const key = `${data.anilistId}:${data.episode}`;
     const hit = cache.get(key);
-    if (hit && hit.until > Date.now()) return hit.value;
+    // "fresh" asks AnimeX again: links whose access expired must not be served from memory.
+    if (!data.fresh && hit && hit.until > Date.now()) return hit.value;
     return remember(key, await resolveNative(data));
   });
 

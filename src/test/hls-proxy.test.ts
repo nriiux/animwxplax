@@ -21,3 +21,28 @@ describe("signed media across request lifetimes", () => {
     expect(await verifyProxy(params)).toBeNull();
   });
 });
+
+describe("upstream retries", () => {
+  it("retries a temporary upstream failure twice before giving up", async () => {
+    const { fetchUpstream } = await import("@/lib/hls-proxy.server");
+    const f = vi.fn().mockRejectedValueOnce(new Error("reset")).mockResolvedValueOnce(new Response("", { status: 502 })).mockResolvedValueOnce(new Response("ok"));
+    vi.stubGlobal("fetch", f);
+    const res = await fetchUpstream("https://example.com/seg.ts", {}, { delayMs: 1 });
+    expect(res?.status).toBe(200);
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+  it("does not retry a missing file", async () => {
+    const { fetchUpstream } = await import("@/lib/hls-proxy.server");
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 404 }));
+    vi.stubGlobal("fetch", f);
+    expect((await fetchUpstream("https://example.com/gone.ts", {}, { delayMs: 1 }))?.status).toBe(404);
+    expect(f).toHaveBeenCalledOnce();
+  });
+  it("reports an unreachable host after three attempts", async () => {
+    const { fetchUpstream } = await import("@/lib/hls-proxy.server");
+    const f = vi.fn().mockRejectedValue(new Error("down"));
+    vi.stubGlobal("fetch", f);
+    expect(await fetchUpstream("https://example.com/x.ts", {}, { delayMs: 1 })).toBeNull();
+    expect(f).toHaveBeenCalledTimes(3);
+  });
+});

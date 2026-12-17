@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/public/hls")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { verifyProxy, proxyPath } = await import("@/lib/hls-proxy.server");
+        const { verifyProxy, proxyPath, fetchUpstream } = await import("@/lib/hls-proxy.server");
         const { isPlaylist, playlistUris, rewritePlaylist } = await import("@/lib/hls-rewrite");
         const target = await verifyProxy(new URL(request.url).searchParams);
         if (!target) return new Response("Forbidden", { status: 403, headers: CORS });
@@ -14,12 +14,8 @@ export const Route = createFileRoute("/api/public/hls")({
         const headers: Record<string, string> = { ...target.headers };
         const range = request.headers.get("range");
         if (range) headers["Range"] = range;
-        let upstream: Response;
-        try {
-          upstream = await fetch(target.url, { headers, redirect: "follow" });
-        } catch {
-          return new Response("Upstream unavailable", { status: 502, headers: CORS });
-        }
+        const upstream = await fetchUpstream(target.url, { headers, redirect: "follow" });
+        if (!upstream) return new Response("Upstream unavailable", { status: 502, headers: CORS });
         if (!upstream.ok && upstream.status !== 206) return new Response("Upstream error", { status: upstream.status, headers: CORS });
 
         const type = upstream.headers.get("content-type") ?? "";

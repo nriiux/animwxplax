@@ -267,9 +267,11 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
   // AnimeX is never abandoned while it is still answering; the grace period only orders the backups among themselves.
   const [slow, setSlow] = useState(false);
 
-  const nativeSrcs = useMemo<ZenSource[]>(() => native.data?.ok
-    ? native.data.sources.map((s) => ({ id: `${s.provider}:${s.language}`, label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "Latino" : "Sub"}`, type: s.type, src: s.src, lang: s.language === "dub" ? "dub" : "sub", subtitles: s.subtitles }))
-    : [], [native.data]);
+  const refreshNative = useServerFn(getNativeStream);
+  // Each AnimeX link gets its own id, so one failing never discards a sibling with the same name.
+  const nativeSrcs = useMemo<ZenSource[]>(() => { const seen = new Map<string, number>(); return native.data?.ok
+    ? native.data.sources.map((s) => { const base = `${s.provider}:${s.language}`; const n = (seen.get(base) ?? 0) + 1; seen.set(base, n); return ({ id: n > 1 ? `${base}:${n}` : base, label: `${s.provider.toUpperCase()} · ${s.language === "dub" ? "Latino" : "Sub"}`, type: s.type, src: s.src, lang: s.language === "dub" ? "dub" : "sub", subtitles: s.subtitles }); })
+    : []; }, [native.data]);
   const alive = (list: ZenSource[]) => list.filter((s) => !failed.has(s.id));
   const stateOf = (q: { isError: boolean; isPending: boolean; data?: { ok: boolean } | undefined }, list: ZenSource[], enabled: boolean): Tier["state"] =>
     q.isError || (q.data && !q.data.ok) || (q.data?.ok && !alive(list).length) ? "out" : q.data?.ok ? "ready" : enabled ? "pending" : "idle";
@@ -359,6 +361,8 @@ function ZenHost({ slug, anilistId, episode, title, cover, nextEp, episodes, onE
     retryRound.current += 1;
     setFailed(new Set()); setPick(null);
     for (const q of [flow, animes, native, tio, lat]) if (q.isError || q.data?.ok === false) void q.refetch();
+    // Every AnimeX link failed while playing: ask for new ones instead of reusing remembered links.
+    if (native.data?.ok) void refreshNative({ data: { slug, anilistId, episode, fresh: true } }).then((v) => { if (v.ok) qc.setQueryData(nativeQuery(slug, anilistId, episode).queryKey, v); }).catch(() => {});
   }, [allOut, sticky]); // eslint-disable-line react-hooks/exhaustive-deps
   // A confirmed failed manual choice returns to automatic mode without a blocking warning.
   useEffect(() => {

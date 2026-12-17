@@ -58,3 +58,24 @@ export async function verifyProxy(params: URLSearchParams): Promise<{ url: strin
     return { url, headers: JSON.parse(new TextDecoder().decode(fromB64url(h))), h };
   } catch { return null; }
 }
+
+
+const RETRY_STATUS = new Set([408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524]);
+/** Media hosts hiccup: retry brief upstream failures so one bad answer never stops playback. */
+export async function fetchUpstream(url: string, init: RequestInit, opts: { retries?: number; delayMs?: number; timeoutMs?: number } = {}): Promise<Response | null> {
+  const { retries = 2, delayMs = 300, timeoutMs = 12_000 } = opts;
+  let last: Response | null = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, delayMs));
+    // The timer covers the wait for headers only; a long video body keeps streaming afterwards.
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...init, signal: ctl.signal });
+      clearTimeout(timer);
+      if (!RETRY_STATUS.has(res.status) || attempt === retries) return res;
+      last = res; void res.body?.cancel().catch(() => {});
+    } catch { clearTimeout(timer); }
+  }
+  return last;
+}

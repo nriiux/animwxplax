@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { setPref, usePrefs } from "@/lib/prefs";
 import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
-import { STARTUP_TIMEOUT_MS, BUFFER_TIMEOUT_MS, playbackFailure } from "@/lib/playback-recovery";
+import { BUFFER_TIMEOUT_MS, isAutoplayBlocked, playbackFailure, startupWatch } from "@/lib/playback-recovery";
 
 const PLAYER_CSS = `
 .vp-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -343,9 +343,19 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setPlaybackSpeed(el, speedRef.current);
     const resume = () => { if (startAt > 1 && Math.abs(el.currentTime - startAt) > 1) el.currentTime = startAt; setPlaybackSpeed(el, speedRef.current); };
     el.addEventListener("loadedmetadata", resume, { once: true });
-    const onCan = () => { started = true; window.clearTimeout(stall); };
-    el.addEventListener("canplay", onCan);
-    const stall = window.setTimeout(() => { if (alive && !started) failure.fail(); }, STARTUP_TIMEOUT_MS);
+    // A slow first fragment is not a dead server: only real silence replaces the source.
+    const watch = startupWatch(() => { if (alive && !started) failure.fail(); });
+    const onCan = () => { started = true; watch.done(); };
+    const onSign = () => watch.progress();
+    const onPlayTap = () => watch.release();
+    el.addEventListener("canplay", onCan); el.addEventListener("playing", onCan);
+    for (const ev of ["loadedmetadata", "loadeddata", "progress"]) el.addEventListener(ev, onSign);
+    el.addEventListener("play", onPlayTap);
+    // Autoplay refused (iPhone needs a tap): show Play instead of discarding a working server.
+    const tryPlay = () => void el.play().catch((e: unknown) => {
+      if (!alive || !isAutoplayBlocked(e)) return;
+      watch.hold(); setWaiting(false); setShow(true);
+    });
     let freeze = 0, nudged = false;
     const onWait = () => { window.clearTimeout(freeze); if (!started) return; freeze = window.setTimeout(() => {
       if (!alive || el.paused || el.readyState >= 3 || el.seeking || document.hidden) return;
@@ -356,7 +366,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     el.addEventListener("waiting", onWait); el.addEventListener("playing", onFlow); el.addEventListener("timeupdate", onFlow);
     el.preload = "auto";
     if (source.type === "mp4" || el.canPlayType("application/vnd.apple.mpegurl")) {
-      el.src = source.src; void el.play().catch(() => {});
+      el.src = source.src; tryPlay();
     } else {
       void import("hls.js").then(({ default: Hls }) => {
         if (!alive) return;
@@ -371,8 +381,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
         });
         h.on(Hls.Events.MANIFEST_PARSED, () => {
           setLevels(h.levels.map((l: any, i: number) => ({ id: i, label: l.height ? `${l.height}p` : `${Math.round((l.bitrate || 0) / 1000)}k` })).reverse());
-          void el.play().catch(() => {});
+          watch.progress(); tryPlay();
         });
+        h.on(Hls.Events.LEVEL_LOADED, onSign); h.on(Hls.Events.FRAG_LOADED, onSign);
         h.loadSource(source.src); h.attachMedia(el); hlsRef.current = h;
       }).catch(() => { if (alive) failure.fail(); });
     }
@@ -380,7 +391,9 @@ export function VideoPlayer(props: VideoPlayerProps) {
       speedTransition.current();
       failure.cancel();
       if (mediaFailure.current === failure) mediaFailure.current = null;
-      alive = false; window.clearTimeout(stall); window.clearTimeout(freeze);
+      alive = false; watch.done(); window.clearTimeout(freeze);
+      el.removeEventListener("playing", onCan); el.removeEventListener("play", onPlayTap);
+      for (const ev of ["loadedmetadata", "loadeddata", "progress"]) el.removeEventListener(ev, onSign);
       el.removeEventListener("waiting", onWait); el.removeEventListener("playing", onFlow); el.removeEventListener("timeupdate", onFlow);
       el.removeEventListener("loadedmetadata", resume); el.removeEventListener("canplay", onCan);
       hlsRef.current?.destroy(); hlsRef.current = null; el.removeAttribute("src"); el.load();
