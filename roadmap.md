@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Match reference home, explore tabs, genre tiles, ordering and recent-search screen; straighten catalog covers and verify phone/desktop.
 - [ ] Find and verify an independent new playback API, integrate direct streams into the own player, test automatic/manual recovery and real playback.
 - [x] Silent bounded server recovery always inside the app player (no embed rescue); AnimeX used only as a stream source.
 - [x] AnimeX is the automatic default with Spanish-subtitle preference and other-language fallback; 36 tests passed, real Solo Leveling 1 playback advanced, and unavailable saved manual selection recovered without blocking warnings.

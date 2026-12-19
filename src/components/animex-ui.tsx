@@ -2,6 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Film, RefreshCw } from "@/components/app-icons";
 import type { MediaItem } from "@/lib/animex";
+import { MoreHorizontal, Bookmark } from "lucide-react";
+import { toggleSaved, useCollection } from "@/lib/animex-store";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { localImage } from "@/lib/anime-images";
 
 export function errorText(e: unknown) {
@@ -47,16 +50,21 @@ export function Cover({ src, alt, fallback }: { src?: string | null | undefined;
 }
 
 export function PosterCard({ m, rank }: { m: MediaItem; rank?: number }) {
+  const saved = useCollection().favorites.some(f => f.anilistId === m.anilistId);
   return (
-    <Link to="/anime/$slug" params={{ slug: m.slug }} className="ax-poster">
+    <div className="ax-poster-wrap"><Link to="/anime/$slug" params={{ slug: m.slug }} className="ax-poster">
       <span className="ax-poster-img">
         <Cover src={m.hdCover || m.cover} fallback={m.cover} alt={m.title} />
         {typeof m.score === "number" && <span className="ax-score">{m.score}%</span>}
         {rank != null && <span className="ax-rank">{rank}</span>}
       </span>
       <strong>{m.title}</strong>
-      {(m.year || m.type) && <small>{[m.year, m.type].filter(Boolean).join(" · ")}</small>}
     </Link>
+    <div className="ax-card-meta"><small>{[m.year, m.type].filter(Boolean).join(" · ")}</small>
+      <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="ax-card-options" aria-label={`Opciones de ${m.title}`}><MoreHorizontal/></button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => toggleSaved({slug:m.slug,anilistId:m.anilistId,title:m.title,cover:m.cover})}><Bookmark/>{saved ? "Quitar de mi lista" : "Añadir a mi lista"}</DropdownMenuItem><DropdownMenuItem asChild><Link to="/anime/$slug" params={{slug:m.slug}}>Ver detalles</Link></DropdownMenuItem></DropdownMenuContent>
+      </DropdownMenu>
+    </div></div>
   );
 }
 
