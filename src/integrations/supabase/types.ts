@@ -21,6 +21,7 @@ export type Database = {
           password_hash: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: number
@@ -46,6 +47,7 @@ export type Database = {
           status: string
           trigger_kind: string
         }
+        ComputedFields: never
         Insert: {
           added?: number
           content_id?: string | null
@@ -90,15 +92,16 @@ export type Database = {
           metadata_source: string | null
           next_episode: number | null
           next_scan_at: string | null
-          related_releases: Json
+          related_releases: NonNullable<Json>
           release_status: string
           research_due_at: string
           research_error: string | null
           researched_at: string | null
-          titles: Json
+          titles: NonNullable<Json>
           total_episodes: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           airing_at?: string | null
           anilist_id?: number | null
@@ -112,12 +115,12 @@ export type Database = {
           metadata_source?: string | null
           next_episode?: number | null
           next_scan_at?: string | null
-          related_releases?: Json
+          related_releases?: NonNullable<Json>
           release_status?: string
           research_due_at?: string
           research_error?: string | null
           researched_at?: string | null
-          titles?: Json
+          titles?: NonNullable<Json>
           total_episodes?: number | null
           updated_at?: string
         }
@@ -134,12 +137,12 @@ export type Database = {
           metadata_source?: string | null
           next_episode?: number | null
           next_scan_at?: string | null
-          related_releases?: Json
+          related_releases?: NonNullable<Json>
           release_status?: string
           research_due_at?: string
           research_error?: string | null
           researched_at?: string | null
-          titles?: Json
+          titles?: NonNullable<Json>
           total_episodes?: number | null
           updated_at?: string
         }
@@ -163,6 +166,7 @@ export type Database = {
           provider: string | null
           status: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endpoint: string
@@ -196,6 +200,7 @@ export type Database = {
           priority: number
           provider_path: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           audio?: string
@@ -230,6 +235,7 @@ export type Database = {
           slugs: string[]
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_key: string
@@ -265,6 +271,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           auto_sync?: boolean
           auto_sync_days?: number[]
@@ -311,6 +318,31 @@ export type Database = {
           },
         ]
       }
+      episode_reactions: {
+        Row: {
+          device_id: string
+          episode: number
+          slug: string
+          updated_at: string
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          device_id: string
+          episode: number
+          slug: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          device_id?: string
+          episode?: number
+          slug?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: []
+      }
       episodes: {
         Row: {
           content_id: string
@@ -318,7 +350,7 @@ export type Database = {
           id: string
           last_seen_at: string
           number: number | null
-          playback_urls: Json
+          playback_urls: NonNullable<Json>
           season: number | null
           sort_order: number
           stable_key: string
@@ -326,13 +358,14 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           content_id: string
           created_at?: string
           id?: string
           last_seen_at?: string
           number?: number | null
-          playback_urls?: Json
+          playback_urls?: NonNullable<Json>
           season?: number | null
           sort_order?: number
           stable_key: string
@@ -346,7 +379,7 @@ export type Database = {
           id?: string
           last_seen_at?: string
           number?: number | null
-          playback_urls?: Json
+          playback_urls?: NonNullable<Json>
           season?: number | null
           sort_order?: number
           stable_key?: string
@@ -377,6 +410,7 @@ export type Database = {
           source_count: number
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           extension_count?: number
@@ -413,6 +447,7 @@ export type Database = {
           last_error: string | null
           p256dh: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -440,16 +475,17 @@ export type Database = {
           last_success_at: string | null
           lease_until: string | null
           next_run_at: string
-          releases: Json
+          releases: NonNullable<Json>
           scan_lease_until: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_error?: string | null
           last_success_at?: string | null
           lease_until?: string | null
           next_run_at?: string
-          releases?: Json
+          releases?: NonNullable<Json>
           scan_lease_until?: string | null
         }
         Update: {
@@ -458,7 +494,7 @@ export type Database = {
           last_success_at?: string | null
           lease_until?: string | null
           next_run_at?: string
-          releases?: Json
+          releases?: NonNullable<Json>
           scan_lease_until?: string | null
         }
         Relationships: []
@@ -476,6 +512,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           content_id?: string | null
@@ -511,13 +548,14 @@ export type Database = {
           last_error: string | null
           last_synced_at: string | null
           name: string
-          progress: Json
+          progress: NonNullable<Json>
           repo_id: string | null
           status: string
           sync_started_at: string | null
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enabled?: boolean
@@ -526,7 +564,7 @@ export type Database = {
           last_error?: string | null
           last_synced_at?: string | null
           name: string
-          progress?: Json
+          progress?: NonNullable<Json>
           repo_id?: string | null
           status?: string
           sync_started_at?: string | null
@@ -541,7 +579,7 @@ export type Database = {
           last_error?: string | null
           last_synced_at?: string | null
           name?: string
-          progress?: Json
+          progress?: NonNullable<Json>
           repo_id?: string | null
           status?: string
           sync_started_at?: string | null
@@ -564,15 +602,16 @@ export type Database = {
           id: string
           message: string | null
           source_id: string | null
-          stats: Json
+          stats: NonNullable<Json>
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           message?: string | null
           source_id?: string | null
-          stats?: Json
+          stats?: NonNullable<Json>
           status: string
         }
         Update: {
@@ -580,7 +619,7 @@ export type Database = {
           id?: string
           message?: string | null
           source_id?: string | null
-          stats?: Json
+          stats?: NonNullable<Json>
           status?: string
         }
         Relationships: [

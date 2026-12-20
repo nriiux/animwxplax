@@ -92,6 +92,12 @@ const PLAYER_CSS = `
 .vp-root .vp-loader{width:38px;height:38px;border:3.5px solid var(--player-accent-dim);border-top-color:var(--player-accent);border-right-color:var(--player-accent);border-bottom-color:var(--player-accent);border-radius:50%;animation:vp-loader .85s linear infinite}
 .vp-root .vp-stage:not(.vp-fullscreen) .vp-panel{position:fixed;inset:auto 0 0;margin-inline:auto;width:min(100%,480px);max-height:80dvh;z-index:10002}
 .vp-root .vp-stage:not(.vp-fullscreen) .vp-panel-backdrop{position:fixed;z-index:10001}
+.vp-root .vp-scrub-preview{position:absolute;z-index:5;bottom:calc(100% + 1.5rem);left:clamp(var(--vp-preview-half),var(--p,0%),calc(100% - var(--vp-preview-half)));--vp-preview-half:72px;width:144px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:.3rem;pointer-events:none}
+.vp-root .vp-scrub-preview[data-on]{display:flex}
+.vp-root .vp-scrub-preview video{display:none;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--player-background);border:2px solid var(--color-foreground);box-shadow:0 6px 20px color-mix(in oklab,var(--color-background) 70%,transparent)}
+.vp-root .vp-scrub-preview[data-frame] video{display:block}
+.vp-root .vp-scrub-preview span{padding:.1rem .5rem;border-radius:4px;background:var(--color-popover);color:var(--color-popover-foreground);font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){.vp-root .vp-scrub-preview{--vp-preview-half:96px;width:192px}}
 .vp-root .vp-timeline{display:flex;justify-content:space-between;margin-bottom:2px;font-size:.75rem;font-variant-numeric:tabular-nums}
 .vp-root .vp-controls-bottom{padding:0 .75rem .15rem}
 .vp-root .range.thin::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--player-accent) var(--p,0%),var(--player-track) var(--p,0%))}
@@ -99,6 +105,10 @@ const PLAYER_CSS = `
 .vp-root .range.thin::-moz-range-progress,.vp-root .range.thin::-moz-range-thumb{background:var(--player-accent)}
 .vp-root .vp-controls-top{justify-content:flex-end;gap:.35rem}
 .vp-root .vp-back{margin-right:auto}
+.vp-root .vp-now{display:none;min-width:0;flex:1;flex-direction:column;margin-right:auto;padding-left:.25rem;text-align:left}
+.vp-root .vp-now strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1rem;font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.vp-root .vp-now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem;color:var(--color-muted-foreground)}
+@media(orientation:landscape){.vp-root .vp-now{display:flex}.vp-root .vp-controls-top:has(.vp-now) .vp-back{margin-right:0}}
 @media(min-width:768px){
 .vp-root .anim-sheet{animation:vp-sheet-left .4s cubic-bezier(.2,.9,.3,1)}
 .vp-root .anim-sheet-out{animation:vp-sheet-right .26s cubic-bezier(.5,0,.75,0) forwards}
@@ -317,8 +327,40 @@ export function VideoPlayer(props: VideoPlayerProps) {
     }, controlsHideDelay(landscape));
   }, [landscape]);
 
+  /* --- Mini pantalla al deslizar: un segundo video, en la calidad más baja, muestra el fotograma del punto elegido. --- */
+  const preview = useRef<HTMLVideoElement>(null);
+  const previewHls = useRef<{ destroy: () => void } | null>(null);
+  const previewSrc = useRef<string | null>(null);
+  const previewWant = useRef<number | null>(null);
+  const [previewOk, setPreviewOk] = useState(false);
+  const pushPreview = () => {
+    const el = preview.current, t = previewWant.current;
+    if (!el || t === null || el.seeking || el.readyState < 1) return;
+    previewWant.current = null;
+    if (Math.abs(el.currentTime - t) > 0.25) el.currentTime = t; else setPreviewOk(true);
+  };
+  const armPreview = () => {
+    const el = preview.current;
+    if (!el || !source || previewSrc.current === source.src) return;
+    const src = source.src; previewSrc.current = src;
+    if (source.type === "mp4" || el.canPlayType("application/vnd.apple.mpegurl")) { el.src = src; el.load(); return; }
+    void import("hls.js").then(({ default: Hls }) => {
+      if (previewSrc.current !== src || !Hls.isSupported() || !preview.current) return;
+      const h = new Hls({ maxBufferLength: 4, maxMaxBufferLength: 6, backBufferLength: 0 });
+      h.on(Hls.Events.MANIFEST_PARSED, () => { h.autoLevelCapping = 0; });
+      h.on(Hls.Events.ERROR, (_e: unknown, d: any) => { if (d.fatal) { h.destroy(); if (previewHls.current === h) previewHls.current = null; setPreviewOk(false); } });
+      h.loadSource(src); h.attachMedia(preview.current); previewHls.current = h;
+    }).catch(() => { /* The time label still guides the seek. */ });
+  };
+  useEffect(() => () => {
+    previewHls.current?.destroy(); previewHls.current = null; previewSrc.current = null; previewWant.current = null;
+    const el = preview.current; if (el?.getAttribute("src")) { el.removeAttribute("src"); el.load(); }
+    setPreviewOk(false);
+  }, [source]);
+
   const previewScrub = (target: number) => {
     scrubRef.current = target; setScrubPreview(target);
+    armPreview(); previewWant.current = target; pushPreview();
     setShow(true); window.clearTimeout(hideT.current);
   };
   const finishScrub = (commit: boolean) => {
@@ -675,12 +717,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
         {hud && (
           <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-popover px-4 py-1.5 text-sm font-semibold tabular-nums text-foreground">{hud}</span></div>
         )}
-        {scrubPreview !== null && (
-          <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
-            <span className="rounded-md bg-popover px-4 py-2 text-lg font-semibold tabular-nums text-popover-foreground shadow-lg">{fmt(scrubPreview)}</span>
-          </div>
-        )}
-
         {flash && flash.side !== "c" && (
           <div key={flash.k} className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${flash.side === "l" ? "left-[12%]" : "right-[12%]"}`}>
             <div className="anim-pop grid h-20 w-20 place-items-center rounded-full bg-foreground/20 text-foreground">{flash.side === "l" ? <I.Seek dir={-1} size={30} /> : <I.Seek dir={1} size={30} />}</div>
@@ -694,6 +730,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
           <div className={`vp-controls-top absolute inset-x-0 top-0 flex items-center gap-2 px-3 pt-3 transition-all duration-300 ease-out md:px-6 md:pt-5 ${visible ? "pointer-events-auto translate-y-0" : "-translate-y-5"}`}>
             <Btn label="Volver" onClick={() => { if (immersive) void toggleFs(); else props.onBack?.(); }} className="vp-back h-10 w-10 shrink-0"><svg {...base(26)}><path d="m4 8 8 8 8-8" /></svg></Btn>
+            {immersive && props.seriesTitle ? <div className="vp-now"><strong>{props.seriesTitle}</strong>{props.episode != null ? <span>E{props.episode} - {props.episodes?.find((e) => e.number === props.episode)?.title || `Episodio ${props.episode}`}</span> : null}</div> : null}
+            {props.onNext ? <Btn label="Siguiente episodio" onClick={() => props.onNext?.()} className="h-10 w-10 shrink-0"><svg {...base(24)}><path d="M6 5v14l10-7Z" fill="currentColor" /><path d="M19 5v14" /></svg></Btn> : null}
             <Btn label="Imagen en imagen" onClick={pip} className="h-10 w-10 shrink-0"><I.PipIcon size={24} /></Btn>
             <Btn label="AirPlay" onClick={() => { const el = video.current as (HTMLVideoElement & { webkitShowPlaybackTargetPicker?: () => void }) | null; if (el?.webkitShowPlaybackTargetPicker) el.webkitShowPlaybackTargetPicker(); else showHud("AirPlay no disponible"); }} className="h-10 w-10 shrink-0"><svg {...base(25)}><path d="M3 16V4h18v12M6 20l6-6 6 6Z" /></svg></Btn>
             <Btn label="Transmitir" onClick={() => { const remote = (video.current as (HTMLVideoElement & { remote?: { prompt: () => Promise<void> } }) | null)?.remote; if (remote) void remote.prompt().catch(() => showHud("Transmisión no disponible")); else showHud("Transmisión no disponible"); }} className="h-10 w-10 shrink-0"><svg {...base(25)}><path d="M3 8V4h18v16h-8M3 13a7 7 0 0 1 7 7M3 17a3 3 0 0 1 3 3M3 20h.01" /></svg></Btn>
@@ -701,17 +739,21 @@ export function VideoPlayer(props: VideoPlayerProps) {
             <Btn label={immersive ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => void toggleFs()} className="h-10 w-10 shrink-0">{immersive ? <I.CollapseIcon size={22} /> : <I.ExpandIcon size={22} />}</Btn>
           </div>
 
-          <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-12 transition-all duration-300 ease-out md:gap-24 ${visible ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
-            <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={-1} size={34} /></Btn>
-            {loading ? <div className="grid h-16 w-16 place-items-center md:h-20 md:w-20" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true" /></div> : <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="vp-play-toggle h-16 w-16 drop-shadow-lg md:h-20 md:w-20">
-              <span className="grid place-items-center">{playing ? <I.PauseIcon size={38} /> : <I.PlayIcon size={40} />}</span>
+          <div className={`vp-center-controls absolute left-1/2 top-1/2 flex h-fit w-fit -translate-x-1/2 -translate-y-1/2 items-center gap-8 transition-all duration-300 ease-out md:gap-24 ${visible ? "pointer-events-auto scale-100 opacity-100" : "scale-90 opacity-0"}`}>
+            <Btn label="Retroceder 10 segundos" onClick={() => seek(-10)} className="h-16 w-16 drop-shadow-lg"><I.Seek dir={-1} size={48} /></Btn>
+            {loading ? <div className="grid h-20 w-20 place-items-center md:h-24 md:w-24" role="status" aria-label="Cargando video"><div className="vp-loader" aria-hidden="true" /></div> : <Btn label={playing ? "Pausar" : "Reproducir"} onClick={toggle} className="vp-play-toggle h-20 w-20 drop-shadow-lg md:h-24 md:w-24">
+              <span className="grid place-items-center">{playing ? <I.PauseIcon size={56} /> : <I.PlayIcon size={60} />}</span>
             </Btn>}
-            <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-12 w-12 drop-shadow-lg"><I.Seek dir={1} size={34} /></Btn>
+            <Btn label="Adelantar 10 segundos" onClick={() => seek(10)} className="h-16 w-16 drop-shadow-lg"><I.Seek dir={1} size={48} /></Btn>
           </div>
 
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
             <div className="vp-timeline"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex w-full items-center">
+              <div role="status" className="vp-scrub-preview" data-on={scrubPreview !== null ? "" : undefined} data-frame={previewOk ? "" : undefined} style={{ ["--p" as string]: `${pct}%` }}>
+                <video ref={preview} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} onLoadedMetadata={pushPreview} onSeeked={() => { setPreviewOk(true); pushPreview(); }} onError={() => setPreviewOk(false)} />
+                <span>{fmt(displayTime)}</span>
+              </div>
               <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
                 onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Canceled pointer. */ } }}
                 onPointerUp={() => finishScrub(true)} onPointerCancel={() => finishScrub(false)}

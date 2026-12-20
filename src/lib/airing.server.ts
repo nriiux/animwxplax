@@ -10,7 +10,7 @@ const FIELDS = "id title{romaji english native} synonyms status episodes nextAir
 async function dbClient() { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); return supabaseAdmin; }
 type Db = Awaited<ReturnType<typeof dbClient>>;
 type Json = import("@/integrations/supabase/types").Json;
-const asJson = (value: unknown): Json => JSON.parse(JSON.stringify(value)) as Json;
+const asJson = (value: object): NonNullable<Json> => JSON.parse(JSON.stringify(value)) as NonNullable<Json>;
 type Schedule = import("@/integrations/supabase/types").Database["public"]["Tables"]["airing_schedules"]["Row"];
 
 async function gql(query: string, variables: Record<string, unknown>) {
