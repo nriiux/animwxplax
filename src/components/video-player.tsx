@@ -92,12 +92,16 @@ const PLAYER_CSS = `
 .vp-root .vp-loader{width:38px;height:38px;border:3.5px solid var(--player-accent-dim);border-top-color:var(--player-accent);border-right-color:var(--player-accent);border-bottom-color:var(--player-accent);border-radius:50%;animation:vp-loader .85s linear infinite}
 .vp-root .vp-stage:not(.vp-fullscreen) .vp-panel{position:fixed;inset:auto 0 0;margin-inline:auto;width:min(100%,480px);max-height:80dvh;z-index:10002}
 .vp-root .vp-stage:not(.vp-fullscreen) .vp-panel-backdrop{position:fixed;z-index:10001}
-.vp-root .vp-scrub-preview{position:absolute;z-index:5;bottom:calc(100% + 1.5rem);left:clamp(var(--vp-preview-half),var(--p,0%),calc(100% - var(--vp-preview-half)));--vp-preview-half:72px;width:144px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:.3rem;pointer-events:none}
+/* Independent stage overlay: catalog video rules must not stretch the thumbnail. */
+.vp-root .vp-scrub-preview{position:absolute;z-index:30;bottom:78px;left:clamp(20%,var(--p,50%),80%);width:min(144px,32%);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .vp-root .vp-scrub-preview[data-on]{display:flex}
-.vp-root .vp-scrub-preview video{display:none;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--player-background);border:2px solid var(--color-foreground);box-shadow:0 6px 20px color-mix(in oklab,var(--color-background) 70%,transparent)}
-.vp-root .vp-scrub-preview[data-frame] video{display:block}
-.vp-root .vp-scrub-preview span{padding:.1rem .5rem;border-radius:4px;background:var(--color-popover);color:var(--color-popover-foreground);font-size:.8125rem;font-weight:600;font-variant-numeric:tabular-nums}
-@media(orientation:landscape){.vp-root .vp-scrub-preview{--vp-preview-half:96px;width:192px}}
+.vp-root .vp-scrub-preview video{position:static;inset:auto;display:block;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:contain;background:var(--player-background);border:1px solid color-mix(in oklab,var(--color-foreground) 80%,transparent);border-radius:4px;box-shadow:0 4px 12px color-mix(in oklab,var(--color-background) 30%,transparent);visibility:hidden}
+.vp-root .vp-scrub-preview[data-frame] video{visibility:visible}
+.vp-root .vp-scrub-preview span{color:var(--color-foreground);text-shadow:0 1px 4px var(--player-background);font-size:.75rem;font-weight:650;font-variant-numeric:tabular-nums}
+.vp-root .vp-fullscreen .vp-scrub-preview{bottom:clamp(78px,22%,120px);width:min(224px,32%,calc((100dvh - 160px) * 16 / 9))}
+.vp-root .vp-feedback{display:flex;align-items:center;gap:.55rem;padding:.4rem .75rem;border:1px solid color-mix(in oklab,var(--color-foreground) 24%,transparent);border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 10%,transparent);color:var(--color-foreground);text-shadow:0 1px 4px var(--player-background);font-size:.8125rem;font-weight:650;font-variant-numeric:tabular-nums}
+.vp-root .vp-feedback-meter{width:54px;height:3px;border-radius:99px;background:color-mix(in oklab,var(--color-foreground) 25%,transparent);overflow:hidden}
+.vp-root .vp-feedback-meter i{display:block;height:100%;background:var(--color-foreground);border-radius:inherit}
 .vp-root .vp-timeline{display:flex;justify-content:space-between;margin-bottom:2px;font-size:.75rem;font-variant-numeric:tabular-nums}
 .vp-root .vp-controls-bottom{padding:0 .75rem .15rem}
 .vp-root .range.thin::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--player-accent) var(--p,0%),var(--player-track) var(--p,0%))}
@@ -260,6 +264,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const [speed, setSpeedS] = useState(1);
   const speedRef = useRef(1); speedRef.current = speed;
   const speedTransition = useRef<() => void>(() => {});
+  const iosSpeed = useRef(false);
+  useEffect(() => { iosSpeed.current = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }, []);
   const holdReset = useRef(0);
   useEffect(() => () => { speedTransition.current(); window.clearTimeout(holdReset.current); }, []);
   const [playing, setPlaying] = useState(false);
@@ -549,7 +555,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const holdBadge = useRef<HTMLDivElement>(null);
   const endHold = (s: G) => {
     speedTransition.current();
-    const v = video.current; if (v) speedTransition.current = transitionPlaybackSpeed(v, s.prev);
+    const v = video.current; if (v) speedTransition.current = transitionPlaybackSpeed(v, s.prev, iosSpeed.current);
     window.clearTimeout(holdReset.current);
     holdReset.current = window.setTimeout(() => { holdRef.current = false; }, 300);
     holdBadge.current?.removeAttribute("data-on");
@@ -567,7 +573,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       window.clearTimeout(holdReset.current);
       g.current.mode = "hold"; holdRef.current = true;
       speedTransition.current();
-      speedTransition.current = transitionPlaybackSpeed(v, 2);
+      speedTransition.current = transitionPlaybackSpeed(v, 2, iosSpeed.current);
       holdBadge.current?.setAttribute("data-on", "");
     }, 450);
     g.current = st;
@@ -691,6 +697,11 @@ export function VideoPlayer(props: VideoPlayerProps) {
         </video>
 
 
+        <div role="status" aria-label="Vista previa del capítulo" className="vp-scrub-preview" data-on={scrubPreview !== null ? "" : undefined} data-frame={previewOk ? "" : undefined} style={{ ["--p" as string]: `${pct}%` }}>
+          <video ref={preview} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} onLoadedMetadata={pushPreview} onSeeked={() => { setPreviewOk(true); pushPreview(); }} onError={() => setPreviewOk(false)} />
+          <span>{fmt(displayTime)}</span>
+        </div>
+
         {/* capa de gestos */}
         <div className="absolute inset-0 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel}
           onDoubleClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== "touch" && !("ontouchstart" in window)) void toggleFs(); }} />
@@ -713,9 +724,13 @@ export function VideoPlayer(props: VideoPlayerProps) {
           <div className="pointer-events-none absolute inset-0 grid place-items-center px-8 text-center"><p className="rounded-2xl bg-background/70 px-4 py-3 text-sm font-medium text-foreground">{props.errorMsg}</p></div>
         )}
 
-        <div ref={holdBadge} className="vp-hold-badge pointer-events-none absolute inset-x-0 top-5 flex justify-center" aria-live="polite"><span className="flex items-center gap-2 rounded-full bg-popover px-4 py-1.5 text-sm font-semibold text-foreground"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
+        <div ref={holdBadge} className="vp-hold-badge pointer-events-none absolute inset-x-0 top-5 flex justify-center" aria-live="polite"><span className="vp-feedback"><I.SpeedIcon size={16} /> Velocidad 2x</span></div>
         {hud && (
-          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="rounded-full bg-popover px-4 py-1.5 text-sm font-semibold tabular-nums text-foreground">{hud}</span></div>
+          <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"><span className="vp-feedback">
+            {hud.startsWith("Volumen") ? <I.VolumeIcon size={18} level={volLevel} /> : hud.startsWith("Brillo") ? <I.SunIcon size={18} /> : null}
+            {hud}
+            {(hud.startsWith("Volumen") || hud.startsWith("Brillo")) && <span className="vp-feedback-meter" aria-hidden="true"><i style={{ width: `${Math.min(100, hud.startsWith("Volumen") ? volLevel * 100 : bright / 1.5 * 100)}%` }} /></span>}
+          </span></div>
         )}
         {flash && flash.side !== "c" && (
           <div key={flash.k} className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${flash.side === "l" ? "left-[12%]" : "right-[12%]"}`}>
@@ -750,10 +765,6 @@ export function VideoPlayer(props: VideoPlayerProps) {
           <div className={`vp-controls-bottom absolute inset-x-0 bottom-0 px-3 pb-2 transition-all duration-300 ease-out md:px-6 md:pb-4 ${visible ? "pointer-events-auto translate-y-0" : "translate-y-6"}`} onPointerDown={(e) => e.stopPropagation()}>
             <div className="vp-timeline"><span>{fmt(displayTime)}</span><span>{fmt(dur)}</span></div>
             <div className="relative flex w-full items-center">
-              <div role="status" className="vp-scrub-preview" data-on={scrubPreview !== null ? "" : undefined} data-frame={previewOk ? "" : undefined} style={{ ["--p" as string]: `${pct}%` }}>
-                <video ref={preview} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} onLoadedMetadata={pushPreview} onSeeked={() => { setPreviewOk(true); pushPreview(); }} onError={() => setPreviewOk(false)} />
-                <span>{fmt(displayTime)}</span>
-              </div>
               <input aria-label="Progreso" type="range" min={0} max={dur || 0} step={0.1} value={displayTime}
                 onPointerDown={(e) => { rangeDragging.current = true; previewScrub(time); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* Canceled pointer. */ } }}
                 onPointerUp={() => finishScrub(true)} onPointerCancel={() => finishScrub(false)}

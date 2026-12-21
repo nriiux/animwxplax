@@ -2,6 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 import { CONTROLS_HIDE_DELAY_MS, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 
 describe("controles del reproductor", () => {
+  it("aplica y restaura la velocidad en iOS con una sola escritura sin temporizadores", () => {
+    vi.useFakeTimers();
+    try {
+      let rate = 1; const writes: number[] = [];
+      const media = { get playbackRate() { return rate; }, set playbackRate(value: number) { writes.push(value); rate = value; }, preservesPitch: true, currentTime: 42, pause: vi.fn(), load: vi.fn() };
+      transitionPlaybackSpeed(media, 2, true)();
+      expect(writes).toEqual([2]);
+      expect(vi.getTimerCount()).toBe(0);
+      transitionPlaybackSpeed(media, 1, true)();
+      expect(writes).toEqual([2, 1]);
+      expect(media.currentTime).toBe(42);
+      expect(media.pause).not.toHaveBeenCalled();
+      expect(media.load).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("suaviza x2 y restaura la velocidad sin pausa, salto o recarga", () => {
     vi.useFakeTimers();
     try {

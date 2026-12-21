@@ -26,8 +26,9 @@ export function setPlaybackSpeed(media: PitchMedia, speed: number) {
   if (media.playbackRate !== speed) media.playbackRate = speed;
 }
 
-/** Three bounded steps soften temporary speed changes without touching the media timeline. */
-export function transitionPlaybackSpeed(media: PitchMedia, target: number) {
+/** One native write for iOS; other browsers use three bounded steps, without seeking. */
+export function transitionPlaybackSpeed(media: PitchMedia, target: number, singleStep = false) {
+  if (singleStep) { setPlaybackSpeed(media, target); return () => {}; }
   const from = media.playbackRate;
   if (from === target) return () => {};
   let step = 0;
