@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type CSSProperties, type SVGProps, type MouseEvent as RME, type PointerEvent as RPE } from "react";
 import { Button } from "@/components/ui/button";
 import { setPref, usePrefs } from "@/lib/prefs";
-import { controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
+import { createScrubPreviewSync, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 import { SUB_FONTS, type ZenServer, type ZenSource } from "@/components/zen-player";
 import { BUFFER_TIMEOUT_MS, isAutoplayBlocked, playbackFailure, startupWatch } from "@/lib/playback-recovery";
 
@@ -337,14 +337,12 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const preview = useRef<HTMLVideoElement>(null);
   const previewHls = useRef<{ destroy: () => void } | null>(null);
   const previewSrc = useRef<string | null>(null);
-  const previewWant = useRef<number | null>(null);
   const [previewOk, setPreviewOk] = useState(false);
-  const pushPreview = () => {
-    const el = preview.current, t = previewWant.current;
-    if (!el || t === null || el.seeking || el.readyState < 1) return;
-    previewWant.current = null;
-    if (Math.abs(el.currentTime - t) > 0.25) el.currentTime = t; else setPreviewOk(true);
-  };
+  const [previewTime, setPreviewTime] = useState(0);
+  const previewSync = useRef<ReturnType<typeof createScrubPreviewSync> | null>(null);
+  if (!previewSync.current) previewSync.current = createScrubPreviewSync(() => preview.current, (at) => { setPreviewTime(at); setPreviewOk(true); });
+  const previewRaf = useRef(0);
+  const pushPreview = () => previewSync.current?.flush();
   const armPreview = () => {
     const el = preview.current;
     if (!el || !source || previewSrc.current === source.src) return;
@@ -352,21 +350,25 @@ export function VideoPlayer(props: VideoPlayerProps) {
     if (source.type === "mp4" || el.canPlayType("application/vnd.apple.mpegurl")) { el.src = src; el.load(); return; }
     void import("hls.js").then(({ default: Hls }) => {
       if (previewSrc.current !== src || !Hls.isSupported() || !preview.current) return;
-      const h = new Hls({ maxBufferLength: 4, maxMaxBufferLength: 6, backBufferLength: 0 });
-      h.on(Hls.Events.MANIFEST_PARSED, () => { h.autoLevelCapping = 0; });
+      const h = new Hls({ startLevel: 0, maxBufferLength: 2, maxMaxBufferLength: 4, backBufferLength: 0 });
+      h.on(Hls.Events.MANIFEST_PARSED, () => { h.autoLevelCapping = 0; h.currentLevel = 0; });
       h.on(Hls.Events.ERROR, (_e: unknown, d: any) => { if (d.fatal) { h.destroy(); if (previewHls.current === h) previewHls.current = null; setPreviewOk(false); } });
       h.loadSource(src); h.attachMedia(preview.current); previewHls.current = h;
     }).catch(() => { /* The time label still guides the seek. */ });
   };
   useEffect(() => () => {
-    previewHls.current?.destroy(); previewHls.current = null; previewSrc.current = null; previewWant.current = null;
+    cancelAnimationFrame(previewRaf.current); previewRaf.current = 0; previewSync.current?.reset();
+    previewHls.current?.destroy(); previewHls.current = null; previewSrc.current = null;
     const el = preview.current; if (el?.getAttribute("src")) { el.removeAttribute("src"); el.load(); }
     setPreviewOk(false);
-  }, [source]);
+  }, [source?.src]);
 
   const previewScrub = (target: number) => {
-    scrubRef.current = target; setScrubPreview(target);
-    armPreview(); previewWant.current = target; pushPreview();
+    scrubRef.current = target;
+    armPreview(); previewSync.current?.request(target);
+    if (!previewRaf.current) previewRaf.current = requestAnimationFrame(() => {
+      previewRaf.current = 0; setScrubPreview(scrubRef.current); pushPreview();
+    });
     setShow(true); window.clearTimeout(hideT.current);
   };
   const finishScrub = (commit: boolean) => {
@@ -375,6 +377,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
       video.current.currentTime = target; setTime(target);
       onProgress(target, video.current.duration || 0);
     }
+    cancelAnimationFrame(previewRaf.current); previewRaf.current = 0; previewSync.current?.reset();
     scrubRef.current = null; rangeDragging.current = false; setScrubPreview(null); poke();
   };
 
@@ -686,6 +689,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
           onWaiting={() => { if (!holdRef.current) setWaiting(true); }} onPlaying={() => setWaiting(false)} onCanPlay={() => setWaiting(false)}
           onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
           onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
+          onLoadedData={armPreview}
           onError={() => mediaFailure.current?.fail()}
           onEnded={handleEnded}
           onTimeUpdate={(e) => {
@@ -698,8 +702,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
 
 
         <div role="status" aria-label="Vista previa del capítulo" className="vp-scrub-preview" data-on={scrubPreview !== null ? "" : undefined} data-frame={previewOk ? "" : undefined} style={{ ["--p" as string]: `${pct}%` }}>
-          <video ref={preview} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} onLoadedMetadata={pushPreview} onSeeked={() => { setPreviewOk(true); pushPreview(); }} onError={() => setPreviewOk(false)} />
-          <span>{fmt(displayTime)}</span>
+          <video ref={preview} muted playsInline preload="auto" aria-hidden="true" tabIndex={-1} onLoadedData={() => previewSync.current?.settled()} onCanPlay={pushPreview} onSeeked={() => previewSync.current?.settled()} onError={() => { previewSync.current?.reset(); setPreviewOk(false); }} />
+          <span>{fmt(previewOk ? previewTime : displayTime)}</span>
         </div>
 
         {/* capa de gestos */}

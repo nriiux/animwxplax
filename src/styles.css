@@ -2093,9 +2093,6 @@ button.ad-season { cursor: pointer; }
 .ax-back { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border); background: var(--color-surface-raised); color: var(--foreground); }
 @media(min-width:768px) { .ex-genres { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; } .ex-sheet { max-width: 620px; left: 50%; transform: translateX(-50%); height: min(85dvh,800px); border: 1px solid var(--border); } .ax-poster-wrap { flex-basis: 11rem; } .home-feature { max-width: 780px; margin-inline: auto; } }
 
-.hx-rotation { position: absolute; z-index: 3; right: 1.25rem; bottom: .5rem; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--foreground); background: var(--color-surface-raised); border: 1px solid var(--border); }
-.hx-rotation svg { width: 18px; height: 18px; }
-.hx-cinema .hx-dots { right: 5rem; }
 
 :root { --catalog-accent: oklch(0.71 0.19 48); --catalog-accent-foreground: oklch(0.08 0 0); }
 .ex-page, .ex-sheet, .home-feature, .hx-cinema { --primary: var(--catalog-accent); --primary-foreground: var(--catalog-accent-foreground); --color-primary: var(--catalog-accent); --color-primary-foreground: var(--catalog-accent-foreground); }

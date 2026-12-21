@@ -1,5 +1,32 @@
 export const CONTROLS_HIDE_DELAY_MS = 3000;
 
+/** Only one decode/seek at a time; replace queued positions instead of replaying a drag's backlog. */
+export function createScrubPreviewSync(getMedia: () => Pick<HTMLVideoElement, "currentTime" | "duration" | "readyState" | "seeking"> | null, onFrame: (time: number) => void) {
+  let wanted: number | null = null;
+  let inFlight = false;
+  const flush = () => {
+    const media = getMedia();
+    if (!media || wanted === null || inFlight || media.seeking || media.readyState < 2) return;
+    const target = Math.max(0, Math.min(wanted, Number.isFinite(media.duration) ? Math.max(0, media.duration - 0.05) : wanted));
+    wanted = null;
+    if (Math.abs(media.currentTime - target) < 0.04) { onFrame(media.currentTime); return; }
+    inFlight = true;
+    media.currentTime = target;
+  };
+  return {
+    request: (time: number) => { if (Number.isFinite(time)) wanted = time; },
+    flush,
+    settled: () => {
+      const media = getMedia();
+      if (!media || media.seeking || media.readyState < 2) return;
+      inFlight = false;
+      onFrame(media.currentTime);
+      flush();
+    },
+    reset: () => { wanted = null; inFlight = false; },
+  };
+}
+
 export function controlsHideDelay(_landscape: boolean) {
   return CONTROLS_HIDE_DELAY_MS;
 }

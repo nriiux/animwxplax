@@ -1,4 +1,5 @@
 # Tasks
+- [ ] Remove the marked featured pause button and episode reactions; verify latest-only synchronized scrub preview in the browser.
 - [x] Show complete scrub preview and translucent speed/volume indicators: portrait/landscape real-playback checks passed; single-step iOS rate helper tested, 114 tests passed. Physical iPhone fluency remains unverified.
 
 - [ ] Match reference home, explore tabs, genre tiles, ordering and recent-search screen; straighten catalog covers and verify phone/desktop.

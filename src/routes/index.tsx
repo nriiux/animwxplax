@@ -2,7 +2,7 @@ import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { VideoShell } from "@/components/video-shell";
-import { Bookmark, Pause } from "lucide-react";
+import { Bookmark } from "lucide-react";
 import { Heart, Play, Search } from "@/components/app-icons";
 import { Button } from "@/components/ui/button";
 import { toggleSaved, useCollection } from "@/lib/animex-store";
@@ -58,14 +58,7 @@ function TrendingHero() {
   const q = useQuery(listQuery("trending"));
   const collection = useCollection();
   const [i, setI] = useState(0);
-  const [rotating, setRotating] = useState(false);
-  useEffect(() => setRotating(!window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
   const slides = q.data ?? [];
-  useEffect(() => {
-    if (!rotating || slides.length < 2) return;
-    const t = setInterval(() => setI((v) => (v + 1) % slides.length), 5000);
-    return () => clearInterval(t);
-  }, [slides.length, rotating]);
   if (q.isPending) return <section className="hx ax-hero-skel" aria-busy="true"><Skel className="ax-skel-hero" /></section>;
   if (q.isError) return <div className="ax-pad-top"><AxError error={q.error} onRetry={() => q.refetch()} /></div>;
   if (!slides.length) return null;
@@ -93,10 +86,9 @@ function TrendingHero() {
           <Button variant="outline" size="icon" className="hx-save" aria-label={saved ? "Quitar de colección" : "Guardar en colección"} aria-pressed={saved} onClick={() => toggleSaved({ slug: cur.slug, anilistId: cur.anilistId, title: cur.title, cover: animeCover(cur.anilistId, cur.cover) })}><Heart fill={saved ? "currentColor" : "none"} /></Button>
         </div>
       </div>
-      <button type="button" className="hx-rotation" aria-label={rotating ? "Pausar destacados" : "Reanudar destacados"} onClick={() => setRotating(v => !v)}>{rotating ? <Pause/> : <Play/>}</button>
       <div className="hx-dots">
         {slides.map((x, n) => (
-          <Button variant="ghost" key={x.anilistId} type="button" aria-label={`Mostrar ${x.title}`} aria-pressed={n === i} data-on={n === i} onClick={() => {setI(n);setRotating(false);}}><span /></Button>
+          <Button variant="ghost" key={x.anilistId} type="button" aria-label={`Mostrar ${x.title}`} aria-pressed={n === i} data-on={n === i} onClick={() => setI(n)}><span /></Button>
         ))}
       </div>
     </section>

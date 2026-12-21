@@ -1,7 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
-import { CONTROLS_HIDE_DELAY_MS, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
+import { createScrubPreviewSync, CONTROLS_HIDE_DELAY_MS, controlsHideDelay, fullscreenAction, scrubTarget, setPlaybackSpeed, transitionPlaybackSpeed, shouldAutoHideControls } from "@/lib/player-controls";
 
 describe("controles del reproductor", () => {
+  it("sincroniza el fotograma y descarta posiciones intermedias al deslizar rápido", () => {
+    const frames: number[] = [];
+    const media = { currentTime: 0, duration: 100, readyState: 2, seeking: false };
+    const sync = createScrubPreviewSync(() => media, at => frames.push(at));
+    sync.request(10); sync.flush();
+    expect(media.currentTime).toBe(10);
+    sync.request(20); sync.flush(); sync.request(30); sync.flush();
+    expect(media.currentTime).toBe(10);
+    sync.settled();
+    expect(frames).toEqual([10]);
+    expect(media.currentTime).toBe(30);
+    sync.settled();
+    expect(frames).toEqual([10, 30]);
+  });
+
+  it("espera datos y cancela los saltos pendientes al soltar", () => {
+    const media = { currentTime: 0, duration: 100, readyState: 1, seeking: false };
+    const sync = createScrubPreviewSync(() => media, vi.fn());
+    sync.request(50); sync.flush(); expect(media.currentTime).toBe(0);
+    media.readyState = 2; sync.flush(); expect(media.currentTime).toBe(50);
+    sync.request(80); sync.reset(); sync.settled(); expect(media.currentTime).toBe(50);
+  });
   it("aplica y restaura la velocidad en iOS con una sola escritura sin temporizadores", () => {
     vi.useFakeTimers();
     try {
