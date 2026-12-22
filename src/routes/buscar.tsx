@@ -43,13 +43,23 @@ function SearchPage() {
   const [seasonDraft, setSeasonDraft] = useState(s.season ?? '');
   useEffect(() => setRecent(sessionSearches()), []);
   useEffect(() => setDraft(s.q ?? ''), [s.q]);
+  useEffect(() => {
+    if (!searching) return;
+    const term = draft.trim().slice(0, 200);
+    if (term === (s.q ?? '')) return;
+    const timer = setTimeout(() => {
+      void navigate({ to: '.', search: prev => ({ ...prev, q: term || undefined }), replace: true, resetScroll: false });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [draft, searching, s.q, navigate]);
   const updateRecent = (items: string[]) => { setRecent(items); setSessionSearches(items); };
   const runSearch = (term: string) => { setDraft(term); patch({ q: term.trim() || undefined }); updateRecent(addRecentSearch(recent, term)); };
   const tab = s.tab ?? 'all';
   return <VideoShell><div className="ex-page">
     {searching ? <>
       <form className="ex-searchbar" role="search" onSubmit={e => { e.preventDefault(); runSearch(draft); }}>
-        <label className="ex-input"><Search aria-hidden="true"/><input autoFocus type="search" aria-label="Buscar anime" placeholder="¿Qué te gustaría ver?" value={draft} onChange={e => setDraft(e.target.value)} /></label>
+        <label className="ex-input"><Search aria-hidden="true"/><input autoFocus type="search" aria-label="Buscar anime" placeholder="¿Qué te gustaría ver?" maxLength={200} value={draft} onChange={e => setDraft(e.target.value)} /></label>
+        <button type="submit" aria-label="Buscar" disabled={draft.trim().length < 3}><Search aria-hidden="true"/></button>
         <button type="button" onClick={() => { setSearching(false); setDraft(''); patch({q: undefined}); }}>Cancelar</button>
       </form>
       {s.q ? <TextResults term={s.q}/> : <section className="ex-recent"><header><h2>Búsquedas recientes</h2><button type="button" onClick={() => updateRecent([])} disabled={!recent.length}>Borrar</button></header>
@@ -79,7 +89,7 @@ function SearchPage() {
 function TextResults({term}:{term:string}) {
   const q = useQuery(searchQuery(term));
   if(term.length < 3) return <p className="ex-note">Escribe al menos 3 letras.</p>;
-  if(q.isPending) return <SkelGrid/>;
+  if(q.isPending) return <><p className="ex-note" role="status">Buscando animes…</p><SkelGrid/></>;
   if(q.isError) return <AxError error={q.error} onRetry={() => q.refetch()}/>;
   return q.data.length ? <AnimeGrid items={q.data}/> : <p className="ex-note">Sin resultados</p>;
 }

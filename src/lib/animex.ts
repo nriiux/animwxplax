@@ -2,6 +2,7 @@
 // Every AnimeX request in the app goes through animexGet so errors are handled the same way.
 import { queryOptions, infiniteQueryOptions } from "@tanstack/react-query";
 import { animeBanner, animeCover, staticAnime } from "./anime-images";
+import { getAnimeSearch } from './anime-search.functions';
 
 export const ANIMEX_BASE = "https://animexapi.lovable.app";
 export const SERVERS = ["koto", "anmx", "zoro", "nero", "yuki", "loli", "zen"] as const;
@@ -246,12 +247,13 @@ export const streamQuery = (slug: string, anilistId: number, episode: number) =>
 });
 
 export const searchQuery = (q: string) => queryOptions({
-  queryKey: ["animex", "search", q],
+  queryKey: ["animex", "search", "v2", q.trim()],
   queryFn: async ({ signal }) => {
-    const page = await animexGet<MediaPage>(`/api/search?q=${encodeURIComponent(q)}`, signal);
-    return enrich(page.media);
+    const items = await getAnimeSearch({ data: { term: q.trim() }, signal });
+    return localizeImages(items) as MediaItem[];
   },
-  enabled: q.length >= 3,
+  enabled: q.trim().length >= 3,
+  retry: false,
   staleTime: 5 * 60_000,
 });
 
