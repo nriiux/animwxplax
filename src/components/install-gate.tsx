@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isStandalone } from "@/lib/push";
 
 type Env = { browser: string; os: "iOS" | "Android"; steps: { t: string; d: string; i: "share" | "plus" | "check" | "menu" }[] };
+const SESSION_ACCESS = "anivell:install-session-access";
 
 function detect(): Env | null {
   if (isStandalone() || window.self !== window.top) return null;
@@ -37,9 +38,11 @@ const Ico = ({ k }: { k: Env["steps"][number]["i"] }) => (
 
 export function InstallGate() {
   const [env, setEnv] = useState<Env | null>(null);
+  const dismissed = useRef(false);
   const [pulse, setPulse] = useState(0);
   useEffect(() => {
-    const check = () => setEnv(detect());
+    try { dismissed.current = sessionStorage.getItem(SESSION_ACCESS) === "1"; } catch { /* Storage can be unavailable in private browsers. */ }
+    const check = () => setEnv(dismissed.current ? null : detect());
     check();
     const mq = window.matchMedia("(display-mode: standalone)");
     mq.addEventListener?.("change", check);
@@ -52,12 +55,19 @@ export function InstallGate() {
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = o; };
   }, [env]);
+  const enter = () => {
+    dismissed.current = true;
+    try { sessionStorage.setItem(SESSION_ACCESS, "1"); } catch { /* In-memory dismissal still works. */ }
+    setEnv(null);
+  };
   if (!env) return null;
   return (
     <div className="ig-root" role="dialog" aria-modal="true" aria-labelledby="ig-title">
       <style>{CSS}</style>
       <div className="ig-scroll">
-        <div className="ig-chip">{env.browser} · {env.os}</div>
+        {env.browser === "Safari" && env.os === "iOS" ? (
+          <button type="button" className="ig-chip" onClick={enter}>{env.browser} · {env.os}</button>
+        ) : <div className="ig-chip">{env.browser} · {env.os}</div>}
         <div className="ig-icon">
           <img src="/app-icon-512.png" alt="" />
           <span className="ig-bell"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg></span>
@@ -82,7 +92,9 @@ export function InstallGate() {
 const CSS = `
 .ig-root{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--color-background);color:var(--color-foreground);padding:max(1rem,env(safe-area-inset-top)) 1.25rem max(1rem,env(safe-area-inset-bottom));animation:ig-in .45s cubic-bezier(.2,.9,.3,1) both}
 .ig-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:30rem;margin:0 auto;width:100%}
-.ig-chip{align-self:flex-start;padding:.45rem .9rem;border-radius:999px;background:color-mix(in oklab,var(--color-foreground) 10%,transparent);font-size:.82rem;font-weight:600;color:var(--color-muted-foreground)}
+.ig-chip{align-self:flex-start;padding:.45rem .9rem;border:0;border-radius:999px;background:color-mix(in oklab,var(--color-foreground) 10%,transparent);font-family:inherit;font-size:.82rem;font-weight:600;color:var(--color-muted-foreground)}
+button.ig-chip{min-height:44px;cursor:pointer}
+button.ig-chip:focus-visible{outline:2px solid var(--color-primary);outline-offset:3px}
 .ig-icon{position:relative;margin:2.2rem 0 1.4rem;width:86px;height:86px;border-radius:22px;box-shadow:0 0 70px -10px color-mix(in oklab,var(--color-primary) 55%,transparent)}
 .ig-icon img{width:100%;height:100%;border-radius:22px;object-fit:cover}
 .ig-bell{position:absolute;right:-12px;bottom:-12px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--color-primary);color:var(--color-primary-foreground);border:3px solid var(--color-background)}

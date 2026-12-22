@@ -1,4 +1,5 @@
 # Tasks
+- [x] Refine Emisión with square corners; Safari · iOS dismisses the gate for this session, verified on reload/visibility change with four passing tests. Visual schedule checks used fixtures because AnimeX did not respond; physical Safari remains unverified.
 - [ ] Remove the marked featured pause button and episode reactions; verify latest-only synchronized scrub preview in the browser.
 - [x] Show complete scrub preview and translucent speed/volume indicators: portrait/landscape real-playback checks passed; single-step iOS rate helper tested, 114 tests passed. Physical iPhone fluency remains unverified.
 
