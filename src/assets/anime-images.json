@@ -40,7 +40,7 @@
         "Psychological"
       ],
       "synopsis": "Kudo Shinichi is a seventeen year-old high school detective whom people call the \"Modern Sherlock Holmes.\" However, one night after a date with his childhood sweetheart, Ran, Shinichi witnessed an illegal trade and, caught off his guard, was knocked unconscious and fed a drug that was supposed to kill him... but he woke up and found himself shrunken to a seven year-old. In order to track down the men who did this to him, Shinichi hid his identity and lived with Ran, whose father happened to be a hopeless detective, and with that came a series of murders and mysteries that he must solve. \n(Source: Anime News Network)\n\nNote:\n- Includes Keisatsu Gakkou-hen - Wild Police Story in episodes 1029, 1038, 1042, 1061\n- Episodes 11, 52, 76, 118, 162, 184, 208, 342, 356, 449, 452, 487, 488, 489, 490, 515, 516, 521, 522, 651, 734, 804, 805, 927, 928, 1187 aired with a runtime of ~50 minutes as opposed to the standard 25 minute long episode.\n- Episodes 96, 129, 174, 219, 263, 304, 383, 479 aired with a runtime of ~90 minutes as opposed to the standard 25 minute long episode.\n- Episode 345, 425 aired with a runtime of ~115 minutes as opposed to the standard 25 minute long episode.",
-      "score": 82,
+      "score": 81,
       "year": 1996,
       "cover": "/anime/235/cover-eb24b6cf7bcc.webp",
       "banner": "/anime/235/banner-5e329d3e55f3.webp"
@@ -65,7 +65,7 @@
         "Slice of Life"
       ],
       "synopsis": "Crayon Shin-chan follows the wacky antics and adventures of five-year-old Shinnosuke \"Shin\" Nohara and his parents, neighbors, and friends and is set in Kasukabe, Saitama Prefecture, Japan.\nMany of the jokes in the series stem from Shin-chan's occasionally weird, unnatural and inappropriate use of language, as well as from his inappropriate behavior. A typical gag involves Shin-chan confounding his parents by using the wrong phrase for the occasion; for example, saying \"Welcome back!\" instead of \"I am back!\" when he comes home.\nDuring the beginning of the series, the TV show was mostly based on the storyline in the original manga. As the show progressed, more and more episodes became anime-original.",
-      "score": 77,
+      "score": 78,
       "year": 1992,
       "cover": "/anime/966/cover-1019268d1940.webp",
       "banner": "/anime/966/banner-f521952190a4.webp"
@@ -1352,7 +1352,7 @@
       "genres": [
         "Music"
       ],
-      "synopsis": "The latest entry in the Pretty Series franchise and a new chapter in the AiPri series.\n\nNote: Relations are provisional and will be updated when more info is announced.",
+      "synopsis": "The latest entry in the Pretty Series franchise and a new chapter in the AiPri series.",
       "score": 58,
       "year": 2026,
       "cover": "/anime/206523/cover-6ceb07200f1c.webp"
@@ -1483,7 +1483,7 @@
         "Romance"
       ],
       "synopsis": "On her way home from school one day, Noriko is unexpectedly plunged into a strange and extraordinary fantasy world. Her troubles compound exponentially when she is rescued and befriended by a handsome young man by the name of Izark. He may be brave and courageous, but inside Izark lurks the darkest evil imaginable. And according to an ancient prophecy, Noriko possesses the power to unleash that evil. Now, inexorably bound together, these two unlikely allies must navigate a world both wondrous and hostile.\n\n(Source: VIZ Media)",
-      "score": 69,
+      "score": 71,
       "year": 2026,
       "cover": "/anime/209463/cover-75687c11b9cc.webp"
     },
@@ -1592,6 +1592,18 @@
       "score": 66,
       "year": 2026,
       "cover": "/anime/212503/cover-f0432d167401.webp"
+    },
+    "212799": {
+      "title": "The Seven Knights of the Marronnier Kingdom",
+      "genres": [
+        "Drama",
+        "Fantasy",
+        "Romance"
+      ],
+      "synopsis": "At the heart of a continent of eight kingdoms lies the Marronnier Kingdom. Its general, Baribara, has seven sons, each with a unique gift and serving as a knight commander. Bound by a single noble cause of heroically rescuing a princess someday, the brothers set out as goodwill ambassadors to the seven neighboring kingdoms. What encounters, trials, and destinies await them in these unknown lands?\n\n(Source: Amazon Prime Video)",
+      "score": 72,
+      "year": 2026,
+      "cover": "/anime/212799/cover-b2c01d60a5a6.webp"
     },
     "212888": {
       "title": "Overgeared",
@@ -2146,6 +2158,8 @@
     "https://serveproxy.com/?url=https%3A%2F%2Fs4.anilist.co%2Ffile%2Fanilistcdn%2Fmedia%2Fanime%2Fcover%2Flarge%2Fbx204738-1XTZMgqStFXc.jpg": "/anime/204738/cover-8d34bf665b8c.webp",
     "https://s4.anilist.co/file/anilistcdn/media/anime/banner/186822-Yc29pXPlbirt.jpg": "/anime/186822/banner-e62285f83c9e.webp",
     "https://s4.anilist.co/file/anilistcdn/media/anime/banner/185874-1fOE8qTR5aaH.jpg": "/anime/185874/banner-3d6c058babbf.webp",
-    "https://s4.anilist.co/file/anilistcdn/media/anime/banner/204738-t2YSlnKEhBiF.jpg": "/anime/204738/banner-2d2d2f4dcae7.webp"
+    "https://s4.anilist.co/file/anilistcdn/media/anime/banner/204738-t2YSlnKEhBiF.jpg": "/anime/204738/banner-2d2d2f4dcae7.webp",
+    "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212799-n7WDdic7IL1z.png": "/anime/212799/cover-b2c01d60a5a6.webp",
+    "https://serveproxy.com/?url=https%3A%2F%2Fs4.anilist.co%2Ffile%2Fanilistcdn%2Fmedia%2Fanime%2Fcover%2Flarge%2Fbx212799-n7WDdic7IL1z.png": "/anime/212799/cover-b2c01d60a5a6.webp"
   }
 }
