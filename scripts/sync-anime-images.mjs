@@ -11,11 +11,18 @@ const manifestPath = resolve(root, 'src/assets/anime-images.json');
 const publicDir = resolve(root, 'public');
 
 async function json(url, options = {}) {
-  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`Image catalog request failed (${response.status})`);
-  const body = await response.json();
-  if (body.success === false) throw new Error('Image catalog returned an error');
-  return body.data ?? body;
+  // The catalog can take tens of seconds to answer; a slow list must not leave its covers remote.
+  let last;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(60000) });
+      if (!response.ok) throw new Error(`Image catalog request failed (${response.status})`);
+      const body = await response.json();
+      if (body.success === false) throw new Error('Image catalog returned an error');
+      return body.data ?? body;
+    } catch (error) { last = error; }
+  }
+  throw last;
 }
 
 export async function syncAnimeImages(env = process.env) {
@@ -30,16 +37,19 @@ export async function syncAnimeImages(env = process.env) {
     items.set(String(id), { ...old, ...item });
   };
   let failures = 0;
+  const missing = [];
   await Promise.all([
     ...['trending', 'popular', 'top-rated'].map(async (list) => {
       try { const page = await json(`${BASE}/api/list/${list}?p=1`); (page.media ?? []).forEach(put); }
       catch { failures++; console.warn(`No se pudo actualizar la lista ${list}; se conservan las imágenes anteriores.`); }
     }),
     (async () => {
-      try { (await json(`${BASE}/api/list/latest-episodes`)).forEach(put); } catch { failures++; }
+      try { (await json(`${BASE}/api/list/latest-episodes`)).forEach(put); }
+      catch { failures++; console.warn('No se pudo actualizar la lista de últimos episodios; se conservan las imágenes anteriores.'); }
     })(),
     (async () => {
-      try { for (const day of await json(`${BASE}/api/schedule`)) (day.items ?? []).forEach(put); } catch { failures++; }
+      try { for (const day of await json(`${BASE}/api/schedule`)) (day.items ?? []).forEach(put); }
+      catch { failures++; console.warn('No se pudo actualizar el horario; se conservan las imágenes anteriores.'); }
     })(),
     (async () => {
       const url = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL;
@@ -91,12 +101,12 @@ export async function syncAnimeImages(env = process.env) {
             if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) throw new Error('Unavailable image');
             const raw = Buffer.from(await response.arrayBuffer());
             if (raw.length > 15_000_000) throw new Error('Oversized image');
-            const output = await sharp(raw).rotate().resize({ width: role === 'banner' ? 1920 : 1200, withoutEnlargement: true }).webp({ quality: 90, effort: 5 }).toBuffer();
+            const output = await sharp(raw).rotate().resize({ width: role === 'banner' ? 1920 : 1200, withoutEnlargement: true }).webp({ quality: 82, effort: 6 }).toBuffer();
             await mkdir(resolve(file, '..'), { recursive: true });
             await writeFile(`${file}.tmp`, output);
             await rename(`${file}.tmp`, file);
             downloaded++;
-          } catch { failures++; console.warn(`Imagen no disponible para ${id} (${role}); se conserva la anterior.`); continue; }
+          } catch { failures++; missing.push({ id, role, title: entry.title }); console.warn(`Imagen no disponible para ${id} (${role}); se conserva la anterior.`); continue; }
         }
         entry[role] = local;
         for (const candidate of candidates.filter(Boolean)) {
@@ -112,7 +122,7 @@ export async function syncAnimeImages(env = process.env) {
   await mkdir(resolve(manifestPath, '..'), { recursive: true });
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`Portadas físicas: ${Object.keys(manifest.byId).length} animes; ${downloaded} archivos nuevos, ${skipped} existentes, ${failures} incidencias.`);
-  return { downloaded, skipped, failures };
+  return { downloaded, skipped, failures, missing };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

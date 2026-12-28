@@ -112,7 +112,7 @@ function LatestRow() {
           {q.data.map((e) => (
             <Link key={`${e.anilistId}-${e.episode}`} to="/episodio/$slug/$anilistId/$episode" params={{ slug: e.slug, anilistId: String(e.anilistId), episode: String(e.episode) }} className="ax-ep-card" onPointerDown={() => warm(e)}>
               <span className="ax-ep-thumb">
-                <Cover src={latestEpisodeImage(e)} fallback={e.cover || e.thumbnail} alt="" />
+                <Cover id={e.anilistId} src={latestEpisodeImage(e)} fallback={e.cover || e.thumbnail} alt="" />
                 <span className="ax-ep-badges">
                   {e.hasSub && <b>SUB</b>}
                   {e.hasDub && <b>DUB</b>}

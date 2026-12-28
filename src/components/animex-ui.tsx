@@ -5,7 +5,7 @@ import type { MediaItem } from "@/lib/animex";
 import { MoreHorizontal, Bookmark } from "lucide-react";
 import { toggleSaved, useCollection } from "@/lib/animex-store";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { localImage } from "@/lib/anime-images";
+import { localImage, staticAnime } from "@/lib/anime-images";
 
 export function errorText(e: unknown) {
   return e instanceof Error && e.message ? e.message : "No se pudo cargar el contenido.";
@@ -41,10 +41,12 @@ export function SkelGrid({ n = 9 }: { n?: number }) {
   );
 }
 
-export function Cover({ src, alt, fallback }: { src?: string | null | undefined; alt: string; fallback?: string | null | undefined }) {
+export function Cover({ src, alt, fallback, id }: { src?: string | null | undefined; alt: string; fallback?: string | null | undefined; id?: number | string | undefined }) {
   const [bad, setBad] = useState(0);
   // HD cover first; if it fails, the API's own cover; then the placeholder.
-  const url = localImage(bad === 0 ? src || fallback : bad === 1 && fallback && fallback !== src ? fallback : null);
+  // The file stored for this anime wins over any remote address, so a changed source URL never goes back to the network.
+  const stored = id != null && bad === 0 ? staticAnime(id)?.cover : undefined;
+  const url = stored ?? localImage(bad === 0 ? src || fallback : bad === 1 && fallback && fallback !== src ? fallback : null);
   if (!url) return <span className="ax-cover-empty"><Film aria-hidden="true" /></span>;
   return <img key={url} src={url} alt={alt} loading="eager" decoding="async" fetchPriority="low" referrerPolicy="no-referrer" onError={() => setBad((b) => b + 1)} />;
 }
@@ -54,7 +56,7 @@ export function PosterCard({ m, rank }: { m: MediaItem; rank?: number }) {
   return (
     <div className="ax-poster-wrap"><Link to="/anime/$slug" params={{ slug: m.slug }} className="ax-poster">
       <span className="ax-poster-img">
-        <Cover src={m.hdCover || m.cover} fallback={m.cover} alt={m.title} />
+        <Cover id={m.anilistId} src={m.hdCover || m.cover} fallback={m.cover} alt={m.title} />
         {typeof m.score === "number" && <span className="ax-score">{m.score}%</span>}
         {rank != null && <span className="ax-rank">{rank}</span>}
       </span>
