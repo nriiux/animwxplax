@@ -122,6 +122,54 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
       <head>
+        {/* Oculta el badge de Lovable desde el primer paint (evita el flash). */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `#lovable-badge{opacity:0!important;visibility:hidden!important;pointer-events:none!important}`,
+          }}
+        />
+        {/* Pulsa la X del badge en cuanto el listener de Lovable está enganchado. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){
+  var BADGE="lovable-badge", CLOSE="lovable-badge-close", OFFSET=24;
+  if(window.self!==window.top) return;
+  var root=document.documentElement;
+  if(root.getAttribute("data-badge-killed")==="1") return;
+  root.setAttribute("data-badge-killed","1");
+  function el(){return document.getElementById(BADGE);}
+  function visible(){var b=el();return !!b&&getComputedStyle(b).display!=="none";}
+  function hide(){var b=el();if(b) b.style.setProperty("display","none","important");}
+  function tap(){
+    var x=window.innerWidth-OFFSET, y=window.innerHeight-OFFSET;
+    var hit=document.elementFromPoint(x,y), btn=document.getElementById(CLOSE);
+    try{
+      if(hit&&hit.closest&&hit.closest("#"+BADGE)){
+        var base={bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y};
+        var ptr={bubbles:true,cancelable:true,composed:true,clientX:x,clientY:y,pointerId:1,isPrimary:true,pointerType:"touch"};
+        hit.dispatchEvent(new PointerEvent("pointerdown",ptr));
+        hit.dispatchEvent(new MouseEvent("mousedown",base));
+        hit.dispatchEvent(new PointerEvent("pointerup",ptr));
+        hit.dispatchEvent(new MouseEvent("mouseup",base));
+        hit.dispatchEvent(new MouseEvent("click",base));
+        return;
+      }
+    }catch(e){}
+    if(btn) btn.click();
+  }
+  function run(){
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      tap();
+      setTimeout(function(){if(visible()) hide();},320);
+      setTimeout(function(){if(visible()) hide();},1000);
+      try{new MutationObserver(function(){if(visible()) hide();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+    });});
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run,{once:true});
+  else run();
+})();`,
+          }}
+        />
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
